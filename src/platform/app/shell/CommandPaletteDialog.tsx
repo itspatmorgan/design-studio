@@ -1,6 +1,6 @@
 // The ⌘K palette's dialog. It loads shortly after the app starts (CommandPalette.tsx), so cmdk
 // isn't in the main bundle.
-import { Fragment, type RefObject } from 'react';
+import { Fragment, useContext, type RefObject } from 'react';
 import { getRouteApi, useMatches, useMatchRoute, useNavigate, type NavigateOptions } from '@tanstack/react-router';
 import {
   Command,
@@ -13,6 +13,14 @@ import {
 } from '@/platform/systems/studio/components/command';
 import { moduleApps, type PaletteContext } from '@/platform/app/modules';
 import type { Artifact, Prototype } from '@/platform/app/data/types';
+import { ColorModeContext, type ColorPreference } from '@/platform/app/shell/appPrefs';
+
+// Appearance: Studio follows the device unless you pick light or dark here.
+const APPEARANCE: { preference: ColorPreference; label: string; keywords: string }[] = [
+  { preference: 'system', label: 'Match device appearance', keywords: 'system automatic' },
+  { preference: 'light', label: 'Light mode', keywords: 'bright' },
+  { preference: 'dark', label: 'Dark mode', keywords: 'night' },
+];
 
 const rootApi = getRouteApi('__root__');
 
@@ -27,6 +35,7 @@ export default function CommandPaletteDialog({
 }) {
   const manifest = rootApi.useLoaderData();
   const matchRoute = useMatchRoute();
+  const { preference, setPreference } = useContext(ColorModeContext);
   const navigate = useNavigate();
 
   const go = (to: NavigateOptions) => {
@@ -100,6 +109,22 @@ export default function CommandPaletteDialog({
                     </Fragment>
                   ),
               )}
+
+            <CommandGroup heading='Appearance'>
+              {APPEARANCE.map(option => (
+                <CommandItem
+                  key={option.preference}
+                  value={'appearance theme color mode ' + option.label + ' ' + option.keywords}
+                  disabled={preference === option.preference}
+                  onSelect={() => {
+                    setOpen(false);
+                    setPreference(option.preference);
+                  }}
+                >
+                  {option.label}
+                </CommandItem>
+              ))}
+            </CommandGroup>
           </CommandList>
         </Command>
       </CommandDialog>

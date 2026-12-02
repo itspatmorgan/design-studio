@@ -15,7 +15,7 @@ For installation or returning to work, see [Working environment](/documentation/
 
 Your studio is a folder on your computer. A preview URL does not select that folder in your agent app. Ask the agent to show the folder it is editing.
 
-Use **⌘K / Ctrl+K** to search Studio. **⌘; / Ctrl+;** shows or hides navigation. Right-click a file-backed item to copy its link or path, reveal it in Finder, or open it in an editor where available.
+Use **⌘K / Ctrl+K** to search Studio. **⌘; / Ctrl+;** shows or hides navigation. Studio matches your device's light or dark mode; to choose one, search for **Light mode**, **Dark mode**, or **Match device appearance**. Right-click a file-backed item to copy its link or path, reveal it in Finder, or open it in an editor where available.
 
 ## Why is a tool or artifact missing?
 

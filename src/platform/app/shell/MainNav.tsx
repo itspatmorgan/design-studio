@@ -2,11 +2,9 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Cancel01Icon,
   Menu01Icon,
-  Moon02Icon,
   PanelLeftCloseIcon,
   PanelLeftOpenIcon,
   Search01Icon,
-  Sun01Icon,
   Settings01Icon,
 } from '@hugeicons/core-free-icons';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/platform/systems/studio/components/tooltip';
@@ -74,17 +72,15 @@ function RailButton({ label, onClick, children }: { label: string; onClick: () =
 // buttons: the logo and places on the left, actions on the right, ending in the menu button that opens
 // the navigation sheet below it, where a thumb reaches.
 // Top: the logo (the front page), search, Prototypes, Systems, and Documentation. Bottom: navigation
-// visibility and the color mode toggle. Module entries come from
+// visibility. Light and dark follow the device, or a choice in search (Appearance). Module entries come from
 // <module folder>/app.tsx, so the rail has exactly the ones installed and on. sectionNav is set only
 // while a page has a section navigation (shell/nav/), to show or hide it.
 type MainNavProps = {
-  colorMode: string;
-  onToggleColorMode: () => void;
   sectionNav: { open: boolean; toggle: () => void } | null;
   phone: boolean;
 };
 
-export default function MainNav({ colorMode, onToggleColorMode, sectionNav, phone }: MainNavProps) {
+export default function MainNav({ sectionNav, phone }: MainNavProps) {
   const openPalette = useOpenPalette();
   const pathname = useRouterState({ select: s => s.location.pathname });
   const moduleLinks = (place: 'top' | 'bottom') =>
@@ -105,11 +101,6 @@ export default function MainNav({ colorMode, onToggleColorMode, sectionNav, phon
       <HugeiconsIcon icon={Settings01Icon} size={16} />
     </RailLink>
   );
-  const colorModeButton = (
-    <RailButton label={colorMode === 'dark' ? 'Light mode' : 'Dark mode'} onClick={onToggleColorMode}>
-      <HugeiconsIcon icon={colorMode === 'dark' ? Sun01Icon : Moon02Icon} size={16} />
-    </RailButton>
-  );
   if (phone)
     return (
       <TooltipSide.Provider value='bottom'>
@@ -129,7 +120,6 @@ export default function MainNav({ colorMode, onToggleColorMode, sectionNav, phon
           <RailButton label='Search' onClick={openPalette}>
             <HugeiconsIcon icon={Search01Icon} size={16} />
           </RailButton>
-          {colorModeButton}
           {sectionNav && (
             <RailButton label={`${sectionNav.open ? 'Hide' : 'Show'} navigation`} onClick={sectionNav.toggle}>
               <HugeiconsIcon icon={sectionNav.open ? Cancel01Icon : Menu01Icon} size={18} />
@@ -164,7 +154,6 @@ export default function MainNav({ colorMode, onToggleColorMode, sectionNav, phon
       )}
       {moduleLinks('bottom')}
       {settingsLink}
-      {colorModeButton}
     </nav>
   );
 }

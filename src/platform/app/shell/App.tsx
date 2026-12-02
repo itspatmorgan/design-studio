@@ -7,6 +7,7 @@ import { CommandPaletteProvider } from '@/platform/app/shell/CommandPalette';
 import { MODULES } from '@/platform/app/data/modules';
 import { downloaded } from '@/platform/app/data/downloaded';
 import {
+  ColorModeContext,
   SectionNavContext,
   SectionNavPresenceContext,
   useColorMode,
@@ -17,7 +18,8 @@ import NavigationProgress from './NavigationProgress';
 
 // The root route's layout: the rail (a top bar on a phone), the current page, and the ⌘K palette.
 export default function App() {
-  const { colorMode, toggleColorMode } = useColorMode();
+  const { preference, setPreference } = useColorMode();
+  const colorModeState = useMemo(() => ({ preference, setPreference }), [preference, setPreference]);
   const sectionNav = useSectionNav();
   // How many section navigations are on the page (each SectionNav registers itself), so the rail
   // offers its hide/show toggle exactly when there is one.
@@ -42,25 +44,20 @@ export default function App() {
   return (
     <TooltipProvider>
       <HeadContent />
-      <SectionNavContext.Provider value={navState}>
-        <SectionNavPresenceContext.Provider value={registerNav}>
-          <CommandPaletteProvider>
-            <div className={sectionNav.phone ? 'flex h-dvh flex-col overflow-hidden' : 'flex h-dvh overflow-hidden'}>
-              {!standaloneApp && (
-                <MainNav
-                  colorMode={colorMode}
-                  onToggleColorMode={toggleColorMode}
-                  sectionNav={navs > 0 ? sectionNav : null}
-                  phone={sectionNav.phone}
-                />
-              )}
-              <div className='flex min-h-0 min-w-0 flex-1 flex-col overflow-auto overscroll-contain'>
-                <Outlet />
+      <ColorModeContext.Provider value={colorModeState}>
+        <SectionNavContext.Provider value={navState}>
+          <SectionNavPresenceContext.Provider value={registerNav}>
+            <CommandPaletteProvider>
+              <div className={sectionNav.phone ? 'flex h-dvh flex-col overflow-hidden' : 'flex h-dvh overflow-hidden'}>
+                {!standaloneApp && <MainNav sectionNav={navs > 0 ? sectionNav : null} phone={sectionNav.phone} />}
+                <div className='flex min-h-0 min-w-0 flex-1 flex-col overflow-auto overscroll-contain'>
+                  <Outlet />
+                </div>
               </div>
-            </div>
-          </CommandPaletteProvider>
-        </SectionNavPresenceContext.Provider>
-      </SectionNavContext.Provider>
+            </CommandPaletteProvider>
+          </SectionNavPresenceContext.Provider>
+        </SectionNavContext.Provider>
+      </ColorModeContext.Provider>
       <NavigationProgress />
       <Toaster />
     </TooltipProvider>

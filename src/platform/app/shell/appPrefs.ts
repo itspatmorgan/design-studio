@@ -19,10 +19,18 @@ const SHOW_ALL_FILES_KEY = 'design-studio:show-all-files'; // "shown" | "hidden"
 
 const systemMode = () => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 
-// Studio follows the global mode. Rendered systems resolve it within their ThemeScope.
-// Follows the system until you pick a mode with the toggle.
+// Studio follows the device's light or dark mode unless you pick one in search (⌘K, Appearance). Rendered
+// systems resolve it within their ThemeScope.
+export type ColorPreference = 'light' | 'dark' | 'system';
+const savedPreference = (): ColorPreference => {
+  const saved = localStorage.getItem(COLOR_MODE_KEY);
+  return saved === 'light' || saved === 'dark' ? saved : 'system';
+};
+
 export function useColorMode() {
-  const [colorMode, setColorMode] = useState(() => localStorage.getItem(COLOR_MODE_KEY) ?? systemMode());
+  const [preference, setPreferenceState] = useState(savedPreference);
+  const [system, setSystem] = useState(systemMode);
+  const colorMode = preference === 'system' ? system : preference;
 
   useLayoutEffect(() => {
     document.documentElement.classList.toggle('dark', colorMode === 'dark');
@@ -30,30 +38,32 @@ export function useColorMode() {
 
   useEffect(() => {
     const query = matchMedia('(prefers-color-scheme: dark)');
-    const onChange = () => {
-      if (!localStorage.getItem(COLOR_MODE_KEY)) setColorMode(systemMode());
-    };
+    const onChange = () => setSystem(systemMode());
     query.addEventListener('change', onChange);
     return () => query.removeEventListener('change', onChange);
   }, []);
 
-  const toggleColorMode = useCallback(() => {
-    const flip = () =>
-      flushSync(() =>
-        setColorMode(mode => {
-          const next = mode === 'dark' ? 'light' : 'dark';
-          localStorage.setItem(COLOR_MODE_KEY, next);
-          return next;
-        }),
-      );
+  const setPreference = useCallback((next: ColorPreference) => {
+    const apply = () =>
+      flushSync(() => {
+        if (next === 'system') localStorage.removeItem(COLOR_MODE_KEY);
+        else localStorage.setItem(COLOR_MODE_KEY, next);
+        setPreferenceState(next);
+      });
     // Cross-fade when the browser supports it and motion is welcome.
     if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      document.startViewTransition(flip);
-    } else flip();
+      document.startViewTransition(apply);
+    } else apply();
   }, []);
 
-  return { colorMode, toggleColorMode };
+  return { colorMode, preference, setPreference };
 }
+
+// The color mode preference, for the search palette's Appearance commands.
+export const ColorModeContext = createContext<{
+  preference: ColorPreference;
+  setPreference: (preference: ColorPreference) => void;
+}>({ preference: 'system', setPreference: () => {} });
 
 // True when focus is in a text field, so shortcuts don't steal keystrokes.
 export const isTyping = (target: EventTarget | null) =>
