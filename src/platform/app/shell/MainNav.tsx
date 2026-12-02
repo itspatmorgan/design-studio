@@ -71,7 +71,8 @@ function RailButton({ label, onClick, children }: { label: string; onClick: () =
 }
 
 // Main navigation: a narrow icon rail, visible on every page. On a phone it is a top bar with the same
-// buttons, the navigation toggle first as a menu button, since there the navigation is a sheet below it.
+// buttons: the logo and places on the left, actions on the right, ending in the menu button that opens
+// the navigation sheet below it, where a thumb reaches.
 // Top: the logo (the front page), search, Prototypes, Systems, and Documentation. Bottom: navigation
 // visibility and the color mode toggle. Module entries come from
 // <module folder>/app.tsx, so the rail has exactly the ones installed and on. sectionNav is set only
@@ -117,23 +118,23 @@ export default function MainNav({ colorMode, onToggleColorMode, sectionNav, phon
           data-testid='main-nav'
           className='flex h-12 shrink-0 items-center gap-1 border-b border-sidebar-border bg-sidebar px-2 [&_a]:size-10 [&_button]:size-10'
         >
+          <RailLink to='/' label={APP_NAME} className='active:scale-95'>
+            <Logo className='h-3.5 w-auto' />
+          </RailLink>
+          <div className='flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'>
+            {moduleLinks('top')}
+            {moduleLinks('bottom')}
+            {settingsLink}
+          </div>
+          <RailButton label='Search' onClick={openPalette}>
+            <HugeiconsIcon icon={Search01Icon} size={16} />
+          </RailButton>
+          {colorModeButton}
           {sectionNav && (
             <RailButton label={`${sectionNav.open ? 'Hide' : 'Show'} navigation`} onClick={sectionNav.toggle}>
               <HugeiconsIcon icon={sectionNav.open ? Cancel01Icon : Menu01Icon} size={18} />
             </RailButton>
           )}
-          <RailLink to='/' label={APP_NAME} className='active:scale-95'>
-            <Logo className='h-3.5 w-auto' />
-          </RailLink>
-          <div className='flex min-w-0 flex-1 items-center justify-end gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'>
-            {moduleLinks('top')}
-            {moduleLinks('bottom')}
-            {settingsLink}
-            <RailButton label='Search' onClick={openPalette}>
-              <HugeiconsIcon icon={Search01Icon} size={16} />
-            </RailButton>
-            {colorModeButton}
-          </div>
         </nav>
       </TooltipSide.Provider>
     );
