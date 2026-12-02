@@ -3,6 +3,7 @@
 ## Unreleased
 
 - The published site is designed for phones. On a phone, the rail becomes a top bar and navigation opens as a full-screen sheet from its menu button. Picking something closes the sheet, and its rows are sized for a finger. A view whose system has no screen as narrow as the phone shows its layout at the system's narrowest screen, scaled to fit, rather than squeezed; views of systems with a phone screen stay live. A downloaded prototype gets the same menu on a phone. Desktop and tablet widths are unchanged.
+- The search box on Prototypes and Systems widens in place, so focusing it no longer pushes the page's controls onto another line; on a phone it fills its line. Both pages have shorter descriptions.
 - Studio follows your device's light or dark mode, and the toggle has left the navigation. To choose a mode, search (⌘K) for **Light mode**, **Dark mode**, or **Match device appearance**. A mode you picked before stays picked.
 
 ## 0.5.0 (2026-11-24)

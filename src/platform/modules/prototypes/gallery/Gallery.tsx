@@ -36,8 +36,9 @@ import { useMe } from '@/platform/app/data/files';
 
 const rootApi = getRouteApi('__root__');
 
-// Search box: filters by title and contributor. The text lives in ?q=. It's short until
-// you use it, then widens: while it's focused, and while it holds a search.
+// Search box: filters by title and contributor. The text lives in ?q=. Its slot is always as wide as the open box, so
+// the box widens leftward into it (while focused, or holding a search) without moving the header around it. On a
+// phone, where the controls take their own line, it simply fills that line.
 function SearchBox({ value, system }: { value: string; system?: string }) {
   const navigate = useNavigate();
   // replace: typing doesn't add a history entry per keystroke. (The gallery's route is added by the module,
@@ -47,12 +48,14 @@ function SearchBox({ value, system }: { value: string; system?: string }) {
     <form
       role='search'
       onSubmit={e => e.preventDefault()}
-      className={cn(
-        'shrink-0 transition-[width] duration-200 ease-out motion-reduce:transition-none',
-        value ? 'w-64' : 'w-36 focus-within:w-64',
-      )}
+      className='group/search flex w-64 shrink-0 justify-end max-sm:w-auto max-sm:min-w-0 max-sm:flex-1'
     >
-      <InputGroup>
+      <InputGroup
+        className={cn(
+          'transition-[width] duration-200 ease-out motion-reduce:transition-none',
+          value ? 'w-full' : 'w-36 group-focus-within/search:w-full max-sm:w-full',
+        )}
+      >
         <InputGroupAddon>
           <HugeiconsIcon icon={Search01Icon} />
         </InputGroupAddon>
@@ -209,9 +212,9 @@ export default function Gallery() {
         {/* The subtitle's line is as tall as the controls (32px), so all of them centre on the same line. */}
         <div className='mt-0.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-3'>
           <p className='min-w-0 truncate text-sm leading-8 text-muted-foreground'>
-            Explore ideas, build interactive prototypes, and document your thinking.
+            Interactive ideas and the thinking behind them.
           </p>
-          <div className='flex flex-wrap items-center gap-2'>
+          <div className='flex flex-wrap items-center gap-2 max-sm:w-full max-sm:flex-nowrap'>
             {!empty && <SearchBox value={search} system={system} />}
             <SystemFilter value={system} search={search} />
             {!empty && <ViewToggle />}
