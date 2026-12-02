@@ -99,6 +99,10 @@ export function useSectionNav() {
 
   const toggle = useCallback(() => (phone ? setSheet(o => !o) : setOpen(o => !o)), [phone]);
   const close = useCallback(() => setSheet(false), []);
+  // Leaving phone width closes the sheet, so it doesn't reappear by itself on the way back.
+  useEffect(() => {
+    if (!phone) setSheet(false);
+  }, [phone]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {

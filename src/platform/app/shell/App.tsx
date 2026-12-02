@@ -49,7 +49,11 @@ export default function App() {
           <SectionNavPresenceContext.Provider value={registerNav}>
             <CommandPaletteProvider>
               <div className={sectionNav.phone ? 'flex h-dvh flex-col overflow-hidden' : 'flex h-dvh overflow-hidden'}>
-                {!standaloneApp && <MainNav sectionNav={navs > 0 ? sectionNav : null} phone={sectionNav.phone} />}
+                <MainNav
+                  sectionNav={navs > 0 ? sectionNav : null}
+                  phone={sectionNav.phone}
+                  standalone={standaloneApp}
+                />
                 <div className='flex min-h-0 min-w-0 flex-1 flex-col overflow-auto overscroll-contain'>
                   <Outlet />
                 </div>

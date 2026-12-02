@@ -122,6 +122,9 @@ export default function CommandPaletteDialog({
                   }}
                 >
                   {option.label}
+                  {preference === option.preference && (
+                    <span className='ml-auto shrink-0 text-xs text-muted-foreground'>Current</span>
+                  )}
                 </CommandItem>
               ))}
             </CommandGroup>

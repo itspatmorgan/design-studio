@@ -57,10 +57,24 @@ function RailLink({ to, label, active, children, className }: RailLinkProps) {
 }
 
 // One square button on the rail that runs an action, like opening search.
-function RailButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
+function RailButton({
+  label,
+  onClick,
+  expanded,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  expanded?: boolean;
+  children: ReactNode;
+}) {
   return (
     <Tooltip>
-      <TooltipTrigger render={<button type='button' onClick={onClick} aria-label={label} className={railButton} />}>
+      <TooltipTrigger
+        render={
+          <button type='button' onClick={onClick} aria-label={label} aria-expanded={expanded} className={railButton} />
+        }
+      >
         {children}
       </TooltipTrigger>
       <TooltipContent side={useContext(TooltipSide)}>{label}</TooltipContent>
@@ -75,12 +89,16 @@ function RailButton({ label, onClick, children }: { label: string; onClick: () =
 // visibility. Light and dark follow the device, or a choice in search (Appearance). Module entries come from
 // <module folder>/app.tsx, so the rail has exactly the ones installed and on. sectionNav is set only
 // while a page has a section navigation (shell/nav/), to show or hide it.
+// standalone: a page that fills the window without the rest of the studio (a downloaded prototype, a standalone
+// section item on the deployed site). It has no rail; on a phone it keeps only the menu button, if it has a
+// navigation, since that is the only way to reach the navigation sheet.
 type MainNavProps = {
   sectionNav: { open: boolean; toggle: () => void } | null;
   phone: boolean;
+  standalone: boolean;
 };
 
-export default function MainNav({ sectionNav, phone }: MainNavProps) {
+export default function MainNav({ sectionNav, phone, standalone }: MainNavProps) {
   const openPalette = useOpenPalette();
   const pathname = useRouterState({ select: s => s.location.pathname });
   const moduleLinks = (place: 'top' | 'bottom') =>
@@ -101,6 +119,27 @@ export default function MainNav({ sectionNav, phone }: MainNavProps) {
       <HugeiconsIcon icon={Settings01Icon} size={16} />
     </RailLink>
   );
+  const menuButton = sectionNav && (
+    <RailButton
+      label={`${sectionNav.open ? 'Hide' : 'Show'} navigation`}
+      onClick={sectionNav.toggle}
+      expanded={sectionNav.open}
+    >
+      <HugeiconsIcon icon={sectionNav.open ? Cancel01Icon : Menu01Icon} size={18} />
+    </RailButton>
+  );
+  if (standalone)
+    return phone && menuButton ? (
+      <TooltipSide.Provider value='bottom'>
+        <nav
+          aria-label='Main'
+          data-testid='main-nav'
+          className='flex h-12 shrink-0 items-center justify-end border-b border-sidebar-border bg-sidebar px-2 [&_button]:size-10'
+        >
+          {menuButton}
+        </nav>
+      </TooltipSide.Provider>
+    ) : null;
   if (phone)
     return (
       <TooltipSide.Provider value='bottom'>
@@ -120,11 +159,7 @@ export default function MainNav({ sectionNav, phone }: MainNavProps) {
           <RailButton label='Search' onClick={openPalette}>
             <HugeiconsIcon icon={Search01Icon} size={16} />
           </RailButton>
-          {sectionNav && (
-            <RailButton label={`${sectionNav.open ? 'Hide' : 'Show'} navigation`} onClick={sectionNav.toggle}>
-              <HugeiconsIcon icon={sectionNav.open ? Cancel01Icon : Menu01Icon} size={18} />
-            </RailButton>
-          )}
+          {menuButton}
         </nav>
       </TooltipSide.Provider>
     );
@@ -148,7 +183,11 @@ export default function MainNav({ sectionNav, phone }: MainNavProps) {
 
       <div className='mt-auto' />
       {sectionNav && (
-        <RailButton label={`${sectionNav.open ? 'Hide' : 'Show'} navigation (⌘;)`} onClick={sectionNav.toggle}>
+        <RailButton
+          label={`${sectionNav.open ? 'Hide' : 'Show'} navigation (⌘;)`}
+          onClick={sectionNav.toggle}
+          expanded={sectionNav.open}
+        >
           <HugeiconsIcon icon={sectionNav.open ? PanelLeftCloseIcon : PanelLeftOpenIcon} size={16} />
         </RailButton>
       )}
