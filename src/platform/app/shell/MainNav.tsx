@@ -1,5 +1,7 @@
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
+  Cancel01Icon,
+  Menu01Icon,
   Moon02Icon,
   PanelLeftCloseIcon,
   PanelLeftOpenIcon,
@@ -9,7 +11,7 @@ import {
 } from '@hugeicons/core-free-icons';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/platform/systems/studio/components/tooltip';
 import { cn } from '#studio/runtime';
-import type { ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { Link, useRouterState, type LinkProps } from '@tanstack/react-router';
 import { useOpenPalette } from '@/platform/app/shell/paletteContext';
 import { Logo } from '@/platform/app/shell/Logo';
@@ -22,6 +24,9 @@ const railButton = cn(
   railShape,
   'text-sidebar-foreground transition-colors hover:bg-sidebar-foreground/5 hover:text-sidebar-accent-foreground',
 );
+
+// Where the rail's tooltips open: beside a rail, below a phone's top bar.
+const TooltipSide = createContext<'right' | 'bottom'>('right');
 
 // One square button on the rail: a link with a tooltip to its right.
 type RailLinkProps = { to: LinkProps['to']; label: string; active?: boolean; children: ReactNode; className?: string };
@@ -48,7 +53,7 @@ function RailLink({ to, label, active, children, className }: RailLinkProps) {
       >
         {children}
       </TooltipTrigger>
-      <TooltipContent side='right'>{label}</TooltipContent>
+      <TooltipContent side={useContext(TooltipSide)}>{label}</TooltipContent>
     </Tooltip>
   );
 }
@@ -60,12 +65,13 @@ function RailButton({ label, onClick, children }: { label: string; onClick: () =
       <TooltipTrigger render={<button type='button' onClick={onClick} aria-label={label} className={railButton} />}>
         {children}
       </TooltipTrigger>
-      <TooltipContent side='right'>{label}</TooltipContent>
+      <TooltipContent side={useContext(TooltipSide)}>{label}</TooltipContent>
     </Tooltip>
   );
 }
 
-// Main navigation: a narrow icon rail, visible on every page.
+// Main navigation: a narrow icon rail, visible on every page. On a phone it is a top bar with the same
+// buttons, the navigation toggle first as a menu button, since there the navigation is a sheet below it.
 // Top: the logo (the front page), search, Prototypes, Systems, and Documentation. Bottom: navigation
 // visibility and the color mode toggle. Module entries come from
 // <module folder>/app.tsx, so the rail has exactly the ones installed and on. sectionNav is set only
@@ -74,9 +80,10 @@ type MainNavProps = {
   colorMode: string;
   onToggleColorMode: () => void;
   sectionNav: { open: boolean; toggle: () => void } | null;
+  phone: boolean;
 };
 
-export default function MainNav({ colorMode, onToggleColorMode, sectionNav }: MainNavProps) {
+export default function MainNav({ colorMode, onToggleColorMode, sectionNav, phone }: MainNavProps) {
   const openPalette = useOpenPalette();
   const pathname = useRouterState({ select: s => s.location.pathname });
   const moduleLinks = (place: 'top' | 'bottom') =>
@@ -92,6 +99,44 @@ export default function MainNav({ colorMode, onToggleColorMode, sectionNav }: Ma
           <HugeiconsIcon icon={app.icon} size={16} />
         </RailLink>
       ));
+  const settingsLink = import.meta.env.DEV && (
+    <RailLink to={'/settings' as never} label='Studio settings' active={pathname === '/settings'}>
+      <HugeiconsIcon icon={Settings01Icon} size={16} />
+    </RailLink>
+  );
+  const colorModeButton = (
+    <RailButton label={colorMode === 'dark' ? 'Light mode' : 'Dark mode'} onClick={onToggleColorMode}>
+      <HugeiconsIcon icon={colorMode === 'dark' ? Sun01Icon : Moon02Icon} size={16} />
+    </RailButton>
+  );
+  if (phone)
+    return (
+      <TooltipSide.Provider value='bottom'>
+        <nav
+          aria-label='Main'
+          data-testid='main-nav'
+          className='flex h-12 shrink-0 items-center gap-1 border-b border-sidebar-border bg-sidebar px-2 [&_a]:size-10 [&_button]:size-10'
+        >
+          {sectionNav && (
+            <RailButton label={`${sectionNav.open ? 'Hide' : 'Show'} navigation`} onClick={sectionNav.toggle}>
+              <HugeiconsIcon icon={sectionNav.open ? Cancel01Icon : Menu01Icon} size={18} />
+            </RailButton>
+          )}
+          <RailLink to='/' label={APP_NAME} className='active:scale-95'>
+            <Logo className='h-3.5 w-auto' />
+          </RailLink>
+          <div className='flex min-w-0 flex-1 items-center justify-end gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'>
+            {moduleLinks('top')}
+            {moduleLinks('bottom')}
+            {settingsLink}
+            <RailButton label='Search' onClick={openPalette}>
+              <HugeiconsIcon icon={Search01Icon} size={16} />
+            </RailButton>
+            {colorModeButton}
+          </div>
+        </nav>
+      </TooltipSide.Provider>
+    );
   return (
     <nav
       aria-label='Main'
@@ -117,14 +162,8 @@ export default function MainNav({ colorMode, onToggleColorMode, sectionNav }: Ma
         </RailButton>
       )}
       {moduleLinks('bottom')}
-      {import.meta.env.DEV && (
-        <RailLink to={'/settings' as never} label='Studio settings' active={pathname === '/settings'}>
-          <HugeiconsIcon icon={Settings01Icon} size={16} />
-        </RailLink>
-      )}
-      <RailButton label={colorMode === 'dark' ? 'Light mode' : 'Dark mode'} onClick={onToggleColorMode}>
-        <HugeiconsIcon icon={colorMode === 'dark' ? Sun01Icon : Moon02Icon} size={16} />
-      </RailButton>
+      {settingsLink}
+      {colorModeButton}
     </nav>
   );
 }

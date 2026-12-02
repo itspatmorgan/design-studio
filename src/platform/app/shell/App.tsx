@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { HeadContent, Outlet, useRouterState } from '@tanstack/react-router';
 import MainNav from '@/platform/app/shell/MainNav';
 import { TooltipProvider } from '@/platform/systems/studio/components/tooltip';
@@ -15,7 +15,7 @@ import {
 
 import NavigationProgress from './NavigationProgress';
 
-// The root route's layout: the rail, the current page, and the ⌘K palette.
+// The root route's layout: the rail (a top bar on a phone), the current page, and the ⌘K palette.
 export default function App() {
   const { colorMode, toggleColorMode } = useColorMode();
   const sectionNav = useSectionNav();
@@ -33,18 +33,25 @@ export default function App() {
         MODULES.some(m => m.section?.standalone && s.location.pathname.startsWith(`/${m.section.key}/`))),
   });
 
+  // Going somewhere closes the phone navigation sheet.
+  const pathname = useRouterState({ select: s => s.location.pathname });
+  const { close } = sectionNav;
+  useEffect(close, [pathname, close]);
+  const navState = useMemo(() => ({ open: sectionNav.open, close }), [sectionNav.open, close]);
+
   return (
     <TooltipProvider>
       <HeadContent />
-      <SectionNavContext.Provider value={sectionNav.open}>
+      <SectionNavContext.Provider value={navState}>
         <SectionNavPresenceContext.Provider value={registerNav}>
           <CommandPaletteProvider>
-            <div className='flex h-dvh overflow-hidden'>
+            <div className={sectionNav.phone ? 'flex h-dvh flex-col overflow-hidden' : 'flex h-dvh overflow-hidden'}>
               {!standaloneApp && (
                 <MainNav
                   colorMode={colorMode}
                   onToggleColorMode={toggleColorMode}
                   sectionNav={navs > 0 ? sectionNav : null}
+                  phone={sectionNav.phone}
                 />
               )}
               <div className='flex min-h-0 min-w-0 flex-1 flex-col overflow-auto overscroll-contain'>

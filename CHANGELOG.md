@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The published site is designed for phones. On a phone, the rail becomes a top bar and navigation opens as a full-screen sheet from its menu button. Picking something closes the sheet, and its rows are sized for a finger. A view whose system has no screen as narrow as the phone shows its layout at the system's narrowest screen, scaled to fit, rather than squeezed; views of systems with a phone screen stay live. Desktop and tablet widths are unchanged.
+
 ## 0.5.0 (2026-11-24)
 
 - Views on canvases and in documents are laid out at the screen your design system is made for, instead of always at 1440 px desktop width. Each system declares its screen widths in `system.ts` (`screens`, the main one first), and each view on a canvas records the width it shows. Ask your agent to show a view at another screen, or the same view at Phone, Tablet and Desktop side by side, to review responsive layouts; it only adds them when you ask. **Breaking:** add `screens` to each system and a screen width to each view on your canvases (below).

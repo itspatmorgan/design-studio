@@ -60,16 +60,35 @@ export const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
 
+// Phone width: below Tailwind's `sm`. The shell turns its rail into a top bar and the section navigation
+// into a sheet, and views whose system declares no screen this narrow are scaled to fit (view/ViewFrame.tsx).
+const PHONE_QUERY = '(max-width: 639px)';
+export function usePhone() {
+  return useSyncExternalStore(
+    listener => {
+      const query = matchMedia(PHONE_QUERY);
+      query.addEventListener('change', listener);
+      return () => query.removeEventListener('change', listener);
+    },
+    () => matchMedia(PHONE_QUERY).matches,
+  );
+}
+
 // The section navigation's open/closed state, shared by every section (Prototypes, the system content,
-// Systems, and any module's section). ⌘; (Ctrl+; on Windows) and the rail's toggle change it.
+// Systems, and any module's section). ⌘; (Ctrl+; on Windows) and the rail's toggle change it. On a phone it
+// is a sheet over the page instead: closed until asked for, not saved, and closed again by Escape or by
+// going somewhere (App.tsx, SectionNav.tsx).
 export function useSectionNav() {
+  const phone = usePhone();
   const [open, setOpen] = useState(() => localStorage.getItem(SECTION_NAV_KEY) !== 'closed');
+  const [sheet, setSheet] = useState(false);
 
   useEffect(() => {
     localStorage.setItem(SECTION_NAV_KEY, open ? 'open' : 'closed');
   }, [open]);
 
-  const toggle = useCallback(() => setOpen(o => !o), []);
+  const toggle = useCallback(() => (phone ? setSheet(o => !o) : setOpen(o => !o)), [phone]);
+  const close = useCallback(() => setSheet(false), []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -93,7 +112,14 @@ export function useSectionNav() {
     return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [toggle]);
 
-  return { open, toggle };
+  useEffect(() => {
+    if (!phone || !sheet) return;
+    const onKeyDown = (e: KeyboardEvent) => e.key === 'Escape' && setSheet(false);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [phone, sheet]);
+
+  return { open: phone ? sheet : open, toggle, close, phone };
 }
 
 // Whether the prototype navigation lists every file, not just what the app opens (dev only). Shared
@@ -116,9 +142,10 @@ export function useShowAllFiles() {
   return [showAll, toggle] as const;
 }
 
-// Whether the section navigation is showing. Each SectionNav (shell/nav/) reads it and hides itself.
-export const SectionNavContext = createContext(true);
-export const useSectionNavOpen = () => useContext(SectionNavContext);
+// Whether the section navigation is showing, and how to close its phone sheet. Each SectionNav (shell/nav/)
+// reads it and hides itself.
+export const SectionNavContext = createContext<{ open: boolean; close: () => void }>({ open: true, close: () => {} });
+export const useSectionNavState = () => useContext(SectionNavContext);
 
 // A SectionNav tells the shell it is on the page, hidden or not, so the rail shows the toggle
 // exactly when there is a navigation to toggle.

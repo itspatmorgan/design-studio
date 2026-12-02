@@ -19,7 +19,12 @@ export function artifactHref({ proto, item }: ArtifactContext) {
     : addressOf(proto.contributorKey, proto.id) + '/' + artifactSlug(item.path);
 }
 export function loadPreview(context: ArtifactContext) {
-  return { target: previewTarget(context), href: artifactHref(context), title: context.proto.title };
+  return {
+    target: previewTarget(context),
+    href: artifactHref(context),
+    title: context.proto.title,
+    screens: context.proto.screens,
+  };
 }
 export async function resolveTarget(target: Target): Promise<ArtifactContext> {
   const refs = allPrototypes(await loadManifest()).filter(proto =>
