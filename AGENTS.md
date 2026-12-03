@@ -18,7 +18,7 @@ Read [Contributor scope](src/platform/context/contributor-scope.md) before chang
 
 Honor enabled module declarations. A visible file or skill does not enable an unavailable capability. Use the owning module's technical contract before changing formats, dependencies, or lifecycle behavior. Product guidance cannot relax platform boundaries. When changing behavioral declarations or scaffolds, follow [explicit declaration](src/platform/context/principles.md#declare-what-the-system-provides): write defaults visibly and validate missing required fields.
 
-Choose checks with the [minimum sufficient verification policy](src/platform/context/maintainers/checks.md#minimum-sufficient-verification); repeat passed checks only when new changes or unresolved failures justify it. Run `pnpm build` before committing completed changes. Inspect rendered results for interface or prototype changes. When adding or changing static assets, follow the [asset convention and guard](src/platform/context/assets.md).
+Run `pnpm build` before committing completed changes. Inspect rendered results for interface or prototype changes. When adding or changing static assets, follow the [asset convention and guard](src/platform/context/assets.md).
 
 Commit finished work with a concise message. Push only when requested. When you open a pull request, answer every section of the [pull request template](.github/pull_request_template.md). For interface changes, include before and after screenshots and a short recording of the changed flow, and link the pull request's Codespace so a reviewer can try editing without a local studio. Sharing and [publishing](src/platform/context/publishing.md) are separate actions.
 

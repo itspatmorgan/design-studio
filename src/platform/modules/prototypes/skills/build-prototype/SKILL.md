@@ -17,7 +17,6 @@ Inspect an existing prototype with `pnpm studio context src/prototypes/<key>/<id
 - For `systemId: null`, use local components and CSS Modules; no existing system is assigned. Do not replace this explicit choice with the studio default.
 - Follow that system's component APIs, token conventions, and icon library. For starter components, use Base UI's `render` prop instead of `asChild`.
 - Rebuild system-consuming views when the assignment changes. Preserve independent documents, diagrams and canvas scenes unless their content needs revision. A missing system does not prevent reading these artifacts locally; publication still waits for the rebuild.
-- For an assigned system, use the [authoring context](../../../systems/context/authoring.md) to select contract sections for components, themes, or pop-ups.
 - When changing files directly, update metadata and internal links using the prototype contract. Report incoming links for other owners to update.
 
 ## Dependencies and styles
