@@ -1,5 +1,4 @@
 import { systemPath } from '#studio/systems';
-import { cn } from '#studio/runtime';
 
 import { useEffect } from 'react';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
@@ -139,14 +138,9 @@ export default function SystemsIndex() {
             <form
               role='search'
               onSubmit={event => event.preventDefault()}
-              className='group/search flex w-64 shrink-0 justify-end max-sm:w-auto max-sm:min-w-0 max-sm:flex-1'
+              className='w-56 shrink-0 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1'
             >
-              <InputGroup
-                className={cn(
-                  'transition-[width] duration-200 ease-out motion-reduce:transition-none',
-                  q ? 'w-full' : 'w-36 group-focus-within/search:w-full max-sm:w-full',
-                )}
-              >
+              <InputGroup>
                 <InputGroupAddon>
                   <HugeiconsIcon icon={Search01Icon} />
                 </InputGroupAddon>

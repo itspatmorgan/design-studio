@@ -21,7 +21,6 @@ import { getSystems } from '#studio/systems';
 const PROTOTYPE_SYSTEMS = getSystems({ role: 'prototype' });
 import { newestFirst } from '@/platform/app/data/manifest';
 import type { PrototypeInfo } from '@/platform/app/data/types';
-import { cn } from '#studio/runtime';
 import { ArchivedHeading, Collection, ViewToggle } from '@/platform/app/items/Collection';
 import NewPrototypeButton from '@/platform/modules/prototypes/gallery/NewPrototypeDialog';
 import PrototypeCard, { PrototypeRow } from './PrototypeCard';
@@ -36,9 +35,8 @@ import { useMe } from '@/platform/app/data/files';
 
 const rootApi = getRouteApi('__root__');
 
-// Search box: filters by title and contributor. The text lives in ?q=. Its slot is always as wide as the open box, so
-// the box widens leftward into it (while focused, or holding a search) without moving the header around it. On a
-// phone, where the controls take their own line, it simply fills that line.
+// Search box: filters by title and contributor. The text lives in ?q=. One fixed width, so focusing or typing never
+// moves the header around it; on a phone, where the controls take their own line, it fills that line.
 function SearchBox({ value, system }: { value: string; system?: string }) {
   const navigate = useNavigate();
   // replace: typing doesn't add a history entry per keystroke. (The gallery's route is added by the module,
@@ -48,14 +46,9 @@ function SearchBox({ value, system }: { value: string; system?: string }) {
     <form
       role='search'
       onSubmit={e => e.preventDefault()}
-      className='group/search flex w-64 shrink-0 justify-end max-sm:w-auto max-sm:min-w-0 max-sm:flex-1'
+      className='w-56 shrink-0 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1'
     >
-      <InputGroup
-        className={cn(
-          'transition-[width] duration-200 ease-out motion-reduce:transition-none',
-          value ? 'w-full' : 'w-36 group-focus-within/search:w-full max-sm:w-full',
-        )}
-      >
+      <InputGroup>
         <InputGroupAddon>
           <HugeiconsIcon icon={Search01Icon} />
         </InputGroupAddon>
