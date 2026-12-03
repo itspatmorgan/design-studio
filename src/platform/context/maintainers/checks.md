@@ -9,7 +9,7 @@ Checks help keep the shared studio consistent. Give your agent the warning or er
 | Stage | Checks and effect |
 | --- | --- |
 | Before commit | Staged asset sizes can block the commit. |
-| `pnpm build` | Manifest validation, module checks, type checking, and the production bundle. |
+| `pnpm build` | Manifest validation, including identity edits not yet committed against the last commit; module checks, including no type or lint suppressions in prototype code; type checking; and the production bundle. |
 | `pnpm test` | Focused platform and enabled-module regression tests. |
 | `pnpm test:release` | All regression tests, including disposable setup/production fixtures. |
 | `pnpm build:release` | Full regression suite followed by the production build. |

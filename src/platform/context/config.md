@@ -26,7 +26,7 @@ You can also ask your agent to configure the studio. The configuration command p
 
 Use `pnpm studio configure --system <id>` to preview a default-system change. Apply with `--yes` after reviewing the preview. Creation writes the chosen system ID to each prototype. Changing the default affects future prototypes; existing assignments remain unchanged.
 
-Every prototype must declare `systemId`, including `null` for no system. Missing assignments fail validation. Migrating an existing prototype requires changing its component imports and explicit assignment together.
+Migrating an existing prototype requires changing its component imports and explicit assignment together.
 
 For manually edited module configuration, run `pnpm studio sync` to refresh agent task routes. Coordinate shared configuration changes with your Admin.
 
@@ -38,7 +38,7 @@ The settings server checks the current role before applying each save. Only exis
 
 Use `pnpm studio configure --admins sam,alex --yes` to assign team Admins. Applied shared CLI changes require the current Admin. For explicitly authorized initial setup or recovery, use `configure --recovery --admins sam --yes`. This visible repository-level recovery bypass is limited to configuration and does not bypass Git review. Direct file edits remain possible.
 
-Keep shared choices in `studio.config.json`. Contributor profiles live in `contributors/<key>.json`; `pnpm join` creates these files. Each file declares one contributor, with a permanent `studioId` and its filename as the current source key. There is no combined roster file. Profiles declare `formatVersion` (`2`), a permanent `studioId`, a nonempty `name`, plus `email` and `github` strings. An empty string explicitly means that identity is unavailable. Nonempty emails and GitHub usernames must be unique, ignoring case. When Onboarding is enabled, profiles also declare `preferences.onboarding.welcomeDismissed`. The shipped sample author's profile also declares `"sample": true`, the only way code recognizes it; the field must be `true` when present, and real contributors omit it. Other preference fields stay with the profile. Profiles do not declare authority. Use `pnpm studio configure --maintainers product=sam,alex --yes` to assign one system. Use `product=` to clear it. The command preserves other system assignments.
+Keep shared choices in `studio.config.json`. Contributor profiles live in `contributors/<key>.json`; `pnpm join` creates these files. Each file declares one contributor, with a permanent `studioId` and its filename as the current source key. There is no combined roster file. Profiles declare `formatVersion` (`1`), a permanent `studioId`, a nonempty `name`, plus `email` and `github` strings. An empty string explicitly means that identity is unavailable. Nonempty emails and GitHub usernames must be unique, ignoring case. When Onboarding is enabled, profiles also declare `preferences.onboarding.welcomeDismissed`. The shipped sample author's profile also declares `"sample": true`, the only way code recognizes it; the field must be `true` when present, and real contributors omit it. Other preference fields stay with the profile. Profiles do not declare authority. Use `pnpm studio configure --maintainers product=sam,alex --yes` to assign one system. Use `product=` to clear it. The command preserves other system assignments.
 
 CLI and settings controls use current readable source keys for selection. Managed saves serialize relationships as permanent IDs. The `systems` registration list describes source locations; it is intentionally separate from `defaultSystem`, Admin IDs, and maintainer grants. Unknown IDs are errors. See [Resource identity](maintainers/resource-identity.md).
 
@@ -50,21 +50,7 @@ Upstream maintainers may keep a real profile and prototype folder excluded throu
 
 ## Configuration fields
 
-| Setting | Declaration |
-| --- | --- |
-| `$schema` | Optional path of the JSON Schema for editors, `./src/platform/core/studio.config.schema.json`. It has no effect at run time. |
-| `formatVersion` | Required version of this file's format, `1`. A missing or unknown version is a validation error. |
-| `name` | Required studio name, used by the app. |
-| `usage` | Required `personal` or `team`. Personal derives local Admin authority and skips team Git scope checks. Team requires Contributors & Permissions enabled and explicit Admin assignments. |
-| `admins` | Unique permanent registered contributor IDs. Required and nonempty in team use; personal use derives Admin access from local identity. |
-| `systemMaintainers` | Required object with every registered prototype-system permanent ID explicitly mapped to unique permanent contributor IDs. Use `[]` for unassigned systems. Studio cannot have an entry. Rename retains the entry, deletion removes it, and archiving preserves it for restoration. |
-| `tagline` | Optional line on the published front page, up to 140 characters. |
-| `modules` | Installed module IDs set to `true` or `false`. Every installed module needs an explicit entry; omission is invalid and never enables it. Required modules cannot be disabled. |
-| `systems` | Required list of the source-folder keys of the team's own design systems, such as `["product"]`. Every installed prototype system must be listed; discovery does not register a system. Studio's own system, the platform system, is always available and is never listed: listing it is a validation error. |
-| `defaultSystem` | System selected when creating a prototype without a different requested choice. Required permanent registered prototype-system ID; no alphabetical fallback. |
-| `assetLimitKB` | Required. The largest file, in KB, a commit may add or change (750 in a new studio). Files tracked by Git LFS pass at any size. See [Asset Guard](assets.md#asset-guard). |
-
-Other settings are errors, so a misspelled name is reported instead of ignored.
+Each setting's rules and guidance are in the descriptions of [the schema](../core/studio.config.schema.json), which editors show while you type. Other settings are errors, so a misspelled name is reported instead of ignored.
 
 ## The platform system
 

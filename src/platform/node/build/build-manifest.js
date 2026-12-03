@@ -635,7 +635,15 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           `[identity] Assigned ${result.changed} missing identit${result.changed === 1 ? 'y' : 'ies'} in ${result.folder}.`,
         );
   }
-  const { errors } = buildManifest({ deploy: process.argv.includes('--deploy') });
+  let { errors } = buildManifest({ deploy: process.argv.includes('--deploy') });
+  if (process.argv.includes('--strict')) {
+    // CI applies the same policy between commits; checking uncommitted edits here reports it before a commit.
+    const { uncommittedIdentityChangeProblems } = await import('../lib/resource-identity-changes.js');
+    for (const problem of uncommittedIdentityChangeProblems(ROOT, INSTALLED_FILE_TYPES)) {
+      console.error(`[identity] ${problem} (Compared with the last commit; CI applies the same rule.)`);
+      errors++;
+    }
+  }
   // pnpm build passes --strict, so a broken meta.json or Manual page fails the build. In dev it's only a warning.
   if (errors && process.argv.includes('--strict')) process.exit(1);
 }

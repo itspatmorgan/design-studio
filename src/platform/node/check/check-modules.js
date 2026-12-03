@@ -28,6 +28,7 @@ import { themeUsageProblems } from '../lib/theme-usage.js';
 import { inventories } from '../build/vite-css-plugin.js';
 import { TEAM_MODULES_ROOT, TEAM_SYSTEMS_ROOT, moduleIdOfPath } from '../../core/roots.ts';
 import { tailwindThemeProblems } from '../lib/tailwind-theme.js';
+import { suppressionProblems } from '../lib/check-suppressions.js';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pathToFileURL } from 'node:url';
@@ -142,6 +143,7 @@ problems.push(...contributorPreferenceProblems(contributorMap, ENABLED_MODULES))
 const contributors = Object.keys(contributorMap);
 problems.push(...adminProblems(CONFIG, contributors).filter(problem => !problems.includes(problem)));
 problems.push(...contributorProblems);
+problems.push(...suppressionProblems(ROOT, prototypeThemeFiles));
 const protoDir = path.join(ROOT, 'src', 'prototypes');
 const folders = fs.existsSync(protoDir)
   ? fs

@@ -6,7 +6,7 @@ toc: true
 
 ## Ownership
 
-Platform guidance lives in `src/platform/`; each module and system owns its README, context, and skills. Use the owner's README as the index. Browsers read those original files. Product guidance cannot relax platform boundaries.
+Platform guidance lives in `src/platform/`; each module and system owns its README, context, and skills. Use the owner's README as the index. Browsers read those original files.
 
 ## Author for the right reader
 

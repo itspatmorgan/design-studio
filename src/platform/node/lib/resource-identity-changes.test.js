@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { resourceIdentityChangeProblems } from './resource-identity-changes.js';
+import { resourceIdentityChangeProblems, uncommittedIdentityChangeProblems } from './resource-identity-changes.js';
 import { gitResourceIdentities } from './git-resource-identities.js';
 import { markdownIdentity } from '../../core/resourceIdentity.ts';
 
@@ -301,4 +301,48 @@ test('the first repository commit has no before-side grants to authorize itself'
   const accepted = check('maintain');
   assert.equal(accepted.status, 0, accepted.stderr + accepted.stdout);
   assert.ok(!accepted.stdout.includes('team ownership checks are skipped'));
+});
+
+test('a strict build compares uncommitted identity edits with the last commit', t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-uncommitted-identity-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const types = {
+    document: { systemUsage: 'independent', inPrototype: true, extensions: ['.md'], identity: markdownIdentity },
+  };
+  const write = (relative, content) => {
+    const file = path.join(root, relative);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, content);
+  };
+  write('contributors/pat.json', JSON.stringify({ studioId: owner, name: 'Pat' }));
+  write(
+    'src/prototypes/pat/example/meta.json',
+    JSON.stringify({ studioId: parent, ownerContributorId: owner, systemId: null, title: 'Example' }),
+  );
+  write('src/prototypes/pat/example/notes.md', `---\nstudioId: ${artifact}\n---\n# Notes\n`);
+  // Without Git history there is nothing to compare.
+  assert.deepEqual(uncommittedIdentityChangeProblems(root, types), []);
+  const git = args =>
+    execFileSync('git', args, { cwd: root, encoding: 'utf8', env: { ...process.env, GIT_CONFIG_NOSYSTEM: '1' } });
+  git(['init', '-q']);
+  git(['add', '.']);
+  git([
+    '-c',
+    'user.name=Fixture',
+    '-c',
+    'user.email=fixture@example.test',
+    '-c',
+    'core.hooksPath=/dev/null',
+    'commit',
+    '-qm',
+    'Before',
+  ]);
+  assert.deepEqual(uncommittedIdentityChangeProblems(root, types), []);
+  write('src/prototypes/pat/example/notes.md', `---\nstudioId: ${replacement}\n---\n# Rewritten\n`);
+  assert.match(uncommittedIdentityChangeProblems(root, types).join('\n'), /cannot be replaced/);
+  // A rename keeps identities; a new file without one is the audit's to report.
+  write('src/prototypes/pat/example/notes.md', `---\nstudioId: ${artifact}\n---\n# Restored\n`);
+  fs.renameSync(path.join(root, 'src/prototypes/pat/example'), path.join(root, 'src/prototypes/pat/renamed'));
+  write('src/prototypes/pat/renamed/new.md', '# New\n');
+  assert.deepEqual(uncommittedIdentityChangeProblems(root, types), []);
 });

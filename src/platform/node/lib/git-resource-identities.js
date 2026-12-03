@@ -56,17 +56,22 @@ export function gitResourceIdentities(ref, types, { cwd = process.cwd(), staged 
       else if (mode === '100644' || mode === '100755') fs.writeFileSync(target, git(['cat-file', 'blob', oid]));
       else throw new Error(`${file}: resource declarations must be ordinary Git files.`);
     }
-    const inventory = auditResourceIdentities(root, types);
-    // Ownership participates in before/after comparison as well as the audit's
-    // owner-to-folder validation. Missing owners are checked by the change policy.
-    for (const resource of inventory.resources)
-      if (resource.kind === 'prototype') {
-        const metadata = JSON.parse(fs.readFileSync(path.join(root, resource.path), 'utf8'));
-        const ownerContributorId = metadata.ownerContributorId;
-        if (ownerContributorId !== undefined) resource.ownerContributorId = ownerContributorId;
-      }
-    return inventory;
+    return checkoutResourceIdentities(root, types);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
+}
+
+// The same inventory from a directory's files. Ownership participates in before/after
+// comparison as well as the audit's owner-to-folder validation. Missing owners are
+// checked by the change policy.
+export function checkoutResourceIdentities(root, types) {
+  const inventory = auditResourceIdentities(root, types);
+  for (const resource of inventory.resources)
+    if (resource.kind === 'prototype') {
+      const metadata = JSON.parse(fs.readFileSync(path.join(root, resource.path), 'utf8'));
+      const ownerContributorId = metadata.ownerContributorId;
+      if (ownerContributorId !== undefined) resource.ownerContributorId = ownerContributorId;
+    }
+  return inventory;
 }

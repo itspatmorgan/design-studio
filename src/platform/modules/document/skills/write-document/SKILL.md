@@ -20,8 +20,6 @@ This skill applies to prototype Markdown when Documents is enabled. Format and r
 
 Write the file directly for the person. The local app discovers it and reflects edits.
 
-For new directly authored artifacts, preview and apply [identity assignment](../../../../context/maintainers/resource-identity.md#direct-authoring-and-verification). Preserve existing identity metadata when editing.
-
 ## Verify
 
 Inspect the rendered artifact, its links, and any embeds. Repair reported rendering errors and follow platform working context for required checks. Report the artifact link and unresolved content.

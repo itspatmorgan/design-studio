@@ -12,7 +12,7 @@ Design Studio uses source identities independent of location, ownership, and nam
 
 Prototype and system public routes use permanent IDs. Source metadata, assignments, ownership, default selection, archive/rebuild relationships, and central grants persist IDs. Browser and Node readers resolve them to current source locations without a mutable-name fallback. Reads, builds, and ordinary saves never invent identities.
 
-Creation and duplication allocate identities explicitly. Copies remap their own permanent references; renames and moves retain identity and preserve supported filesystem dependency repair. Builds reject missing, malformed, and duplicate identities, including archived resources and disabled installed file types. Source writes and Git checks protect retained identities and ownership.
+Creation and duplication allocate identities explicitly. Copies remap their own permanent references; renames and moves retain identity and preserve supported filesystem dependency repair. Builds reject missing, malformed, and duplicate identities, including archived resources and disabled installed file types, and identities that uncommitted edits replaced or transferred. Source writes and Git checks protect retained identities and ownership.
 
 Directly authored prototype files use a scoped assignment command with a read-only preview. It preserves existing identities and refuses malformed metadata or unresolved relationships.
 

@@ -20,12 +20,6 @@ Root `AGENTS.md` is generated from `src/platform/AGENTS.md`, the module routing 
 
 ## Resolve a prototype's system
 
-| Metadata | Resolved system |
-| --- | --- |
-| `systemId: "<system-id>"` | The permanent ID of the registered prototype system, resolved to its current source folder. |
-| `systemId: null` | No system; use local components and styling. |
-| Assignment omitted | Invalid; declare a system ID or `null`. |
-
 Read the assigned system's entry point and relevant context and skills. A duplicate with pending `rebuild` also needs its target system's guidance. Preserve the original and migrate implementation and assignment together. The current assignment remains the runtime boundary until migration completes.
 
 Use `pnpm studio context src/prototypes/<contributor>/<prototype> --json` for an existing contributor-owned prototype. The read-only report resolves current identity and edit scope, explicit assignment, rebuild target, enabled modules, and system entry paths. It shares assignment validation with the manifest and rejects invalid assignments and symbolic-link paths. A deleted system is reported as missing; it is not replaced with the default. This command does not read an instruction bundle, infer task relevance, authorize changes, or verify the artifact. Other module-owned sections use their owning contract.

@@ -1,3 +1,5 @@
+import { checkoutResourceIdentities, gitResourceIdentities } from './git-resource-identities.js';
+
 // Identity invariants apply before permission checks, including personal studios.
 // A proposed grant or ownership declaration cannot authorize its own mutation.
 export function resourceIdentityChangeProblems(before, after) {
@@ -50,4 +52,18 @@ export function resourceIdentityChangeProblems(before, after) {
       problems.push(`${resource.path}: an identified prototype must declare its contributor ownerContributorId.`);
   }
   return [...new Set(problems)];
+}
+
+// Uncommitted edits checked against the last commit, so a build catches a replaced or
+// transferred identity before CI does. The audit reports missing IDs and malformed
+// metadata itself, so only changes are returned. Without Git history there is nothing to compare.
+export function uncommittedIdentityChangeProblems(root, types) {
+  let before;
+  try {
+    before = gitResourceIdentities('HEAD', types, { cwd: root });
+  } catch {
+    return [];
+  }
+  const after = checkoutResourceIdentities(root, types);
+  return resourceIdentityChangeProblems({ ...before, problems: [] }, { ...after, missing: [], problems: [] });
 }
