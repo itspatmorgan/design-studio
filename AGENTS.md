@@ -8,13 +8,13 @@ Before editing an existing contributor-owned prototype, use `pnpm studio context
 
 Use the [platform README](src/platform/README.md) as an index when locating shared context, skills, or implementation. For platform product or architecture decisions, read [Principles](src/platform/context/principles.md) and [Personas](src/platform/context/personas.md). For Studio interface work, read [Studio instructions](src/platform/systems/studio/AGENTS.md).
 
-Use pnpm. Reuse unchanged instructions already read; read source before editing. Save verbose check output to a temporary log and report results and warnings concisely.
+Use pnpm.
 
 The human Manual lives in `src/platform/modules/documentation/pages/`; technical requirements live in owner READMEs and context documents. Update affected guidance with platform behavior changes. For routing work, consult [TanStack Router](https://tanstack.com/router/latest/docs/framework/react/overview).
 
 ## Working in Studio
 
-Read [Contributor scope](src/platform/context/contributor-scope.md) before changing prototype content or shared files. Existing task authorization covers necessary shared changes. Preserve user edits; do not reset, overwrite, or delete work to simplify a task.
+Work within the contributor's [scope](src/platform/context/contributor-scope.md); `pnpm check` warns about edits outside it, and a task that asks for a shared change authorizes it. Preserve user edits; do not reset, overwrite, or delete work to simplify a task.
 
 Honor enabled module declarations. A visible file or skill does not enable an unavailable capability. Use the owning module's technical contract before changing formats, dependencies, or lifecycle behavior. Product guidance cannot relax platform boundaries. When changing behavioral declarations or scaffolds, follow [explicit declaration](src/platform/context/principles.md#declare-what-the-system-provides): write defaults visibly and validate missing required fields.
 
