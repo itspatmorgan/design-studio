@@ -5,11 +5,11 @@ description: "Curate a studio design system for a prototype, or assess and impor
 
 ## Scope and input
 
-Read the [system authoring context](../../context/authoring.md) and the contract sections it selects. Use [manage-modules](../../../../skills/manage-modules/SKILL.md) when creation, registration, default changes, or retirement are needed.
+Read the system authoring context ([src/platform/modules/systems/context/authoring.md](../../context/authoring.md)) and the contract sections it selects. Use manage-modules ([src/platform/skills/manage-modules/SKILL.md](../../../../skills/manage-modules/SKILL.md)) when creation, registration, default changes, or retirement are needed.
 
 Inspect the target system, configuration, component destinations, and packages. For replacement or retirement, inspect all consumers, including disabled module content.
 
-Read [System curation](../../context/curation.md) when establishing or resuming setup. Overview provides the initial prompt builder and the system's metrics. Keep agreed direction, sources, and next action in the saved curation record, and guide reviews in chat using system navigation and prototype links. Inspect existing records before asking the person to repeat decisions.
+Read System curation ([src/platform/modules/systems/context/curation.md](../../context/curation.md)) when establishing or resuming setup. Overview provides the initial prompt builder and the system's metrics. Keep agreed direction, sources, and next action in the saved curation record, and guide reviews in chat using system navigation and prototype links. Inspect existing records before asking the person to repeat decisions.
 
 Overview prompts carry the person's source choice, preset, context, and requested next step. This skill owns the setup procedure and technical constraints. Resolve the target by its supplied system key. Preserve other systems, existing prototypes, and the default unless the person requests changes. A continuation of an assessment remains assessment-only until import is authorized.
 
@@ -37,9 +37,9 @@ When the person selects an existing target system, save the assessment summary t
 
 1. Adapt the chosen installed system in place if requested. Otherwise, preview `pnpm studio create-system` and apply authorized creation.
 2. Import components or connect the package. Avoid unnecessary copies of package code.
-3. Adapt aliases, dependencies, themes, and portals to the system contract. Place fonts, logos, and imagery using the [static asset convention](../../../../context/assets.md).
-   Install packages in the target system's workspace, following [System libraries and dependencies](../../context/libraries.md). Expose library APIs deliberately when prototypes need capabilities beyond the documented components. Record the selected component sources, foundations, icon sets, fonts, and other meaningful libraries in the library inventory. Omit implementation helpers and transitive dependencies. Listing a source does not expose its package API.
-4. Follow [document-component](../document-component/SKILL.md) for component pages and examples.
+3. Adapt aliases, dependencies, themes, and portals to the system contract. Place fonts, logos, and imagery using the static asset convention ([src/platform/context/assets.md](../../../../context/assets.md)).
+   Install packages in the target system's workspace, following System libraries and dependencies ([src/platform/modules/systems/context/libraries.md](../../context/libraries.md)). Expose library APIs deliberately when prototypes need capabilities beyond the documented components. Record the selected component sources, foundations, icon sets, fonts, and other meaningful libraries in the library inventory. Omit implementation helpers and transitive dependencies. Listing a source does not expose its package API.
+4. Follow document-component ([src/platform/modules/systems/skills/document-component/SKILL.md](../document-component/SKILL.md)) for component pages and examples.
 5. Create or reuse one representative prototype in the person's folder. Verify the kit there and on its Systems pages.
 
 Add shadcn components only for demonstrated gaps. Use the target system's configuration through isolated preparation; consult [shadcn configuration and DESIGN.md guidance](references/shadcn.md). Save reviewed resolved configuration separately from runtime integration. Never treat a CLI destination override as isolation of all writes.
@@ -52,13 +52,13 @@ The command preserves existing system choices. Migrate retained prototypes by up
 
 If cleanup is authorized, inspect all dependencies of each system being retired, including Product or Marketing. Include sample content and disabled modules.
 
-Preserve recoverable copies when replacing content. Use the [system lifecycle](../../README.md#system-lifecycle) to archive or permanently delete a retired system. Shadcn configuration belongs to each system; preserve the retained system's choices when retiring another. Preview changes and resolve dependencies instead of using `--force`.
+Preserve recoverable copies when replacing content. Use the system lifecycle ([src/platform/modules/systems/README.md#system-lifecycle](../../README.md#system-lifecycle)) to archive or permanently delete a retired system. Shadcn configuration belongs to each system; preserve the retained system's choices when retiring another. Preview changes and resolve dependencies instead of using `--force`.
 
 Do not remove another person's work merely because a contributor joined. Explain proposed starter cleanup and obtain unresolved choices.
 
 ## Completion
 
-Local creation registers the system and maintainer entry; external source is integrated into that scaffold. Set the intended [system declarations](../../README.md#structure), including the screen widths the product is designed for, its main one first, and [theme inventory](../../README.md#theme); validators check their structure. Adjust components and examples to those choices.
+Local creation registers the system and maintainer entry; external source is integrated into that scaffold. Set the intended system declarations ([src/platform/modules/systems/README.md#structure](../../README.md#structure)), including the screen widths the product is designed for, its main one first, and theme inventory ([src/platform/modules/systems/README.md#theme](../../README.md#theme)); validators check their structure. Adjust components and examples to those choices.
 
 Review representative components and pop-ups in every supported color mode. Verify that a single-mode system keeps its mode when Studio toggles. Follow the Working in Studio section of `AGENTS.md` for build and save requirements after migration.
 

@@ -3,7 +3,7 @@ name: maintain-documentation
 description: "Author or audit READMEs, context, and task skills for the platform, modules, and systems; coordinate human Manual updates."
 ---
 
-Read the owner's README and [Documentation standards](../../context/documentation-standards.md). Check implementation and command help before documenting behavior. For human Manual chapters, use [write-manual](../../modules/documentation/skills/write-manual/SKILL.md) when Documentation is enabled.
+Read the owner's README and Documentation standards ([src/platform/context/documentation-standards.md](../../context/documentation-standards.md)). Check implementation and command help before documenting behavior. For human Manual chapters, use write-manual ([src/platform/modules/documentation/skills/write-manual/SKILL.md](../../modules/documentation/skills/write-manual/SKILL.md)) when Documentation is enabled.
 
 Update the canonical source and affected links; subtract repetition of code, types, or other guidance. Preserve supplied intent, unusual constraints, and data-protection guarantees. Context explains decisions; skills hold task judgment. Do not invent product facts or add catalogs and tracking systems. An audit alone does not authorize edits.
 

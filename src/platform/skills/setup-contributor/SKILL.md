@@ -5,7 +5,7 @@ description: "Register someone joining an existing studio and verify local acces
 
 ## Scope and input
 
-Read the [contributor scope](../../context/contributor-scope.md). Inspect configuration, contributors, and Git identity before changing registration.
+Read the contributor scope ([src/platform/context/contributor-scope.md](../../context/contributor-scope.md)). Inspect configuration, contributors, and Git identity before changing registration.
 
 Preserve shared configuration, systems, samples, and system content. Install missing pinned tools and dependencies as needed.
 

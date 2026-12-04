@@ -11,7 +11,7 @@ Review the requested surface against its actual system, combining source checks 
 
 Start with the supplied URL, screenshot, file, module, or prototype. Trace it to its implementation. If the target cannot be identified from the request and current context, ask for the surface to review.
 
-Use the [authoring context](../../modules/systems/context/authoring.md) to select relevant system-contract sections for the reviewed surface. Read additional sections only when its behavior or dependencies require them. Resolve registration and declarations from `studio.config.json` and each relevant `system.ts`; do not assume the platform system's folder is named `studio`. Systems are in `src/platform/systems/` (Studio's own) and `src/systems/` (the team's); use the folder where each was found.
+Use the authoring context ([src/platform/modules/systems/context/authoring.md](../../modules/systems/context/authoring.md)) to select relevant system-contract sections for the reviewed surface. Read additional sections only when its behavior or dependencies require them. Resolve registration and declarations from `studio.config.json` and each relevant `system.ts`; do not assume the platform system's folder is named `studio`. Systems are in `src/platform/systems/` (Studio's own) and `src/systems/` (the team's); use the folder where each was found.
 
 | Surface | Applicable system |
 | --- | --- |
@@ -26,7 +26,7 @@ For an explicit no-system prototype, review local styling and platform boundarie
 
 ## Read the applicable guidance
 
-Read the resolved system's `README.md`, `AGENTS.md`, theme, relevant component APIs, and context covering the reviewed work. Read the owning module's README for presentation or embedding behavior. For platform conventions such as icons, consult [Technology stack](../../context/stack.md).
+Read the resolved system's `README.md`, `AGENTS.md`, theme, relevant component APIs, and context covering the reviewed work. Read the owning module's README for presentation or embedding behavior. For platform conventions such as icons, consult Technology stack ([src/platform/context/stack.md](../../context/stack.md)).
 
 Use the resolved system's guidance rather than applying starter conventions to every system. Distinguish explicit requirements, supplied defaults, and recommendations. If guidance and implementation disagree, report the conflict and identify the authoritative source.
 

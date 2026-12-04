@@ -5,13 +5,13 @@ description: "Import or document a prototype-system component with a page and li
 
 ## Scope and input
 
-Read the [system authoring context](../../context/authoring.md) and [component contract](../../README.md#component-pages).
+Read the system authoring context ([src/platform/modules/systems/context/authoring.md](../../context/authoring.md)) and component contract ([src/platform/modules/systems/README.md#component-pages](../../README.md#component-pages)).
 
 Identify the target system and component. Preserve existing source, examples, and documentation. Follow the user's library rather than assuming every system uses shadcn.
 
 ## Import when needed
 
-For shadcn components, read the target system's `components.json` and follow [Curate from libraries](../setup-design-system/references/curated-libraries.md#import-selected-components). Generate selected components through [Manual staging](../setup-design-system/references/shadcn.md#manual-staging). A `--path` override alone does not isolate theme, helper, or dependency writes. Do not run upstream initialization or preset application in the Studio checkout.
+For shadcn components, read the target system's `components.json` and follow Curate from libraries ([src/platform/modules/systems/skills/setup-design-system/references/curated-libraries.md#import-selected-components](../setup-design-system/references/curated-libraries.md#import-selected-components)). Generate selected components through Manual staging ([src/platform/modules/systems/skills/setup-design-system/references/shadcn.md#manual-staging](../setup-design-system/references/shadcn.md#manual-staging)). A `--path` override alone does not isolate theme, helper, or dependency writes. Do not run upstream initialization or preset application in the Studio checkout.
 
 Apply the system's theme and portal requirements. Skip import when documenting an existing component.
 

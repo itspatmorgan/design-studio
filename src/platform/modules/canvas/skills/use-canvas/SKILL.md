@@ -5,7 +5,7 @@ description: "Create or edit a Design Studio canvas containing views, diagrams, 
 
 # Use Canvas
 
-This skill applies when Canvases is enabled. The [module README](../../README.md) describes rendering and storage.
+This skill applies when Canvases is enabled. The module README ([src/platform/modules/canvas/README.md](../../README.md)) describes rendering and storage.
 
 - Keep embedded artifacts within the canvas's own prototype. Copy another prototype's artifact before embedding it.
 - Do not store images in a canvas. Embed the working view instead.
@@ -33,7 +33,7 @@ Use `describe` before and after changes. For live tools, use `context` when the 
 
 Prefer tools over manual JSON edits. They maintain element bindings and versions. Use `point` to identify an artifact when live access supports it.
 
-Canvas tools edit existing scenes. Create a canvas through the file menu, or use the empty-scene `template` from this module's [file-type declaration](../../type.ts) for direct authoring.
+Canvas tools edit existing scenes. Create a canvas through the file menu, or use the empty-scene `template` from this module's file-type declaration ([src/platform/modules/canvas/type.ts](../../type.ts)) for direct authoring.
 
 ## Verify
 

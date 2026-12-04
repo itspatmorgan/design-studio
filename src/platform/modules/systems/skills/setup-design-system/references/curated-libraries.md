@@ -11,7 +11,7 @@ Show the proposed kit and its purpose. Let designers specify components and them
 
 ## Direct and review in the browser
 
-Use [System curation](../../../context/curation.md) for the Overview summary and saved decisions. Read an existing curation record and inspect actual progress before restarting setup.
+Use System curation ([src/platform/modules/systems/context/curation.md](../../../context/curation.md)) for the Overview summary and saved decisions. Read an existing curation record and inspect actual progress before restarting setup.
 
 1. For shadcn, offer its [builder](https://ui.shadcn.com/create) to explore themes, fonts, icons, and styles. Reuse a supplied preset or builder link. Recommend Base UI unless the person chooses another base. Do not recreate upstream controls in Studio.
 2. Establish the first useful direction. For supplied DESIGN.md, follow [shadcn configuration and design guidance](shadcn.md). A preset and DESIGN.md can be used together. Separate explicit design values from proposals and missing materials.

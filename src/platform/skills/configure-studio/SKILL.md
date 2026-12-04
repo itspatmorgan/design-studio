@@ -5,19 +5,19 @@ description: "Configure a running studio for the first time, update requested st
 
 ## Scope and input
 
-Use this skill when someone is ready to configure a running studio. The first-run install and launch steps are in the [installation guide](../../context/installing.md); do not make configuration a prerequisite for launching the starter. Preserve existing work and confirmed choices.
+Use this skill when someone is ready to configure a running studio. The first-run install and launch steps are in the installation guide ([src/platform/context/installing.md](../../context/installing.md)); do not make configuration a prerequisite for launching the starter. Preserve existing work and confirmed choices.
 
-Read the relevant [configuration contract](../../context/config.md) sections. Use [manage-modules](../manage-modules/SKILL.md) only when changing module availability or system registration or lifecycle. Run `pnpm studio status --json` and inspect current configuration. Settings live in `studio.config.json`; `pnpm studio configure` and Studio settings edit it, and `pnpm check` validates hand edits.
+Read the relevant configuration contract ([src/platform/context/config.md](../../context/config.md)) sections. Use manage-modules ([src/platform/skills/manage-modules/SKILL.md](../manage-modules/SKILL.md)) only when changing module availability or system registration or lifecycle. Run `pnpm studio status --json` and inspect current configuration. Settings live in `studio.config.json`; `pnpm studio configure` and Studio settings edit it, and `pnpm check` validates hand edits.
 
 Distinguish initial configuration from a settings update. Missing dependencies or a stock name do not establish initialization intent. Collect only unresolved choices needed for the requested work. Initial configuration can include identity, personal or team use, toolkit materials, and supplied product context.
 
 ## Prepare and configure
 
 1. Inspect the affected contributors, systems, and prototypes. Resume from actual state rather than restarting completed setup.
-2. If registration is needed, follow [setup-contributor](../setup-contributor/SKILL.md) in **registration-only mode**. Return here after identity verification.
+2. If registration is needed, follow setup-contributor ([src/platform/skills/setup-contributor/SKILL.md](../setup-contributor/SKILL.md)) in **registration-only mode**. Return here after identity verification.
 3. Preview requested choices with `pnpm studio configure`, passing only the settings to change; omitted settings are kept (`pnpm studio --help` lists every option). Enable Contributors & Permissions before switching to team use, and provide registered Admin keys with `--admins key,key`. Preserve existing grants when resuming. Use `--recovery` only for authorized initial setup without an Admin or permission recovery. Apply confirmed choices with `--yes`; the command validates configuration and preserves existing prototype assignments. Restart the server as required.
-4. If the person wants to curate or import a kit now, follow [setup-design-system](../../modules/systems/skills/setup-design-system/SKILL.md). Reuse its representative prototype for final verification. If they choose to explore with an installed starter, preserve that choice and continue without requiring a replacement system.
-5. If supplied product context needs saving, use [maintain-documentation](../maintain-documentation/SKILL.md) in the selected product system. Preserve platform personas, principles, and skills. Keep unresolved materials explicit.
+4. If the person wants to curate or import a kit now, follow setup-design-system ([src/platform/modules/systems/skills/setup-design-system/SKILL.md](../../modules/systems/skills/setup-design-system/SKILL.md)). Reuse its representative prototype for final verification. If they choose to explore with an installed starter, preserve that choice and continue without requiring a replacement system.
+5. If supplied product context needs saving, use maintain-documentation ([src/platform/skills/maintain-documentation/SKILL.md](../maintain-documentation/SKILL.md)) in the selected product system. Preserve platform personas, principles, and skills. Keep unresolved materials explicit.
 
 The setup-design-system skill owns system migration and starter cleanup. Do not perform a second cleanup here.
 
@@ -37,4 +37,4 @@ Report completed choices, verified local links, and unresolved input. Leave the 
 
 ## Update to a newer release
 
-Follow [manual upgrade guidance](../../context/ownership.md#updating-a-studio). Preserve current work, use a separate branch, review the complete merge including cleanly merged content and settings, install and sync, then verify the affected workflows and production build. The release notes and Git history are the source of truth. Do not push or publish without a request.
+Follow manual upgrade guidance ([src/platform/context/ownership.md#updating-a-studio](../../context/ownership.md#updating-a-studio)). Preserve current work, use a separate branch, review the complete merge including cleanly merged content and settings, install and sync, then verify the affected workflows and production build. The release notes and Git history are the source of truth. Do not push or publish without a request.

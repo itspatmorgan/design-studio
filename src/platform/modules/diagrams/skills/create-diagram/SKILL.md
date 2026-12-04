@@ -5,7 +5,7 @@ description: "Create or edit standalone Mermaid diagrams in a Design Studio prot
 
 # Create Diagram
 
-This skill applies to standalone prototype diagrams when Diagrams is enabled. Read the [module README](../../README.md) for file and rendering behavior.
+This skill applies to standalone prototype diagrams when Diagrams is enabled. Read the module README ([src/platform/modules/diagrams/README.md](../../README.md)) for file and rendering behavior.
 
 - Use a `.mermaid` file by default. Existing `.mmd` files work too.
 - Write plain Mermaid source without Markdown fences. One file holds one diagram.

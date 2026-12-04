@@ -5,7 +5,7 @@ description: Add, tune, save, or remove DialKit dials on a Design Studio prototy
 
 # Use DialKit
 
-Read the [module README](../../README.md) and the prototype build skill. Resolve the view's contributor scope and system before editing it.
+Read the module README ([src/platform/modules/dialkit/README.md](../../README.md)) and the prototype build skill. Resolve the view's contributor scope and system before editing it.
 
 When the person asks for dials on a view:
 

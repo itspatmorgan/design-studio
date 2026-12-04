@@ -41,3 +41,24 @@ test('broken files, anchors, and Studio pages are reported; valid and external l
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("a skill link that leaves the skill's folder shows its repository path", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-skill-links-'));
+  try {
+    write(root, 'src/platform/context/assets.md', '## Large files\n');
+    write(root, 'src/platform/skills/demo/references/notes.md', '# Notes\n');
+    write(
+      root,
+      'src/platform/skills/demo/SKILL.md',
+      [
+        '[assets](../../context/assets.md) [notes](references/notes.md)',
+        '[src/platform/context/assets.md#large-files](../../context/assets.md#large-files)',
+      ].join('\n'),
+    );
+    assert.deepEqual(markdownLinkProblems(root), [
+      "src/platform/skills/demo/SKILL.md: [assets](../../context/assets.md) leaves the skill's folder; write it as [src/platform/context/assets.md](../../context/assets.md)",
+    ]);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

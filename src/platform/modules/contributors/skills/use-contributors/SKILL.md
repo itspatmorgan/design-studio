@@ -3,7 +3,7 @@ name: use-contributors
 description: Assign or review team Admins, system maintainers, and contributor permissions when Contributors & Permissions is enabled.
 ---
 
-Read this module’s [contract](../../README.md) and the platform’s [contributor scope](../../../../context/contributor-scope.md).
+Read this module’s contract ([src/platform/modules/contributors/README.md](../../README.md)) and the platform’s contributor scope ([src/platform/context/contributor-scope.md](../../../../context/contributor-scope.md)).
 
 1. Resolve the current contributor and read the current configuration and profiles. Use platform setup-contributor for registration, including personal use.
 2. Identify the requested person and systems. Admin authority covers the entire studio. A non-admin needs an explicit grant for each system they will manage.

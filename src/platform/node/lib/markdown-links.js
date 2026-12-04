@@ -1,5 +1,7 @@
 // Finds broken links in Markdown guidance: a relative link whose file is missing, a link to a heading
 // that isn't there, and a Studio browser link (/documentation/...) that names no page.
+// In a skill's folder, a link that climbs out of it (../) must show its repository path as its text:
+// agents read skills as text from the repository root, and resolve ../ chains wrongly.
 // Anchors follow rehype-slug (github-slugger), which gives rendered headings their ids.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -49,6 +51,10 @@ export function anchorsOf(text) {
   return anchors;
 }
 
+const SKILL_FILE = /(?:^|\/)skills\/[^/]+\/(?:.+\/)?[^/]+\.md$/;
+const climbingLinks = text =>
+  [...prose(text).matchAll(/\[([^\]]+)\]\(\s*<?(\.\.\/[^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g)].map(m => [m[1], m[2]]);
+
 export function linksOf(text) {
   return [...prose(text).matchAll(/\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g)].map(match => match[1]);
 }
@@ -79,6 +85,16 @@ export function markdownLinkProblems(root, files = markdownFiles(root)) {
   const pages = browserPages(files);
   const problems = [];
   for (const [file, text] of texts) {
+    if (SKILL_FILE.test(file))
+      for (const [label, link] of climbingLinks(text)) {
+        const hashAt = link.indexOf('#');
+        const target = hashAt < 0 ? link : link.slice(0, hashAt);
+        const expected =
+          path.posix.normalize(path.posix.join(path.posix.dirname(file), target)) +
+          (hashAt < 0 ? '' : link.slice(hashAt));
+        if (label !== expected)
+          problems.push(`${file}: [${label}](${link}) leaves the skill's folder; write it as [${expected}](${link})`);
+      }
     for (const link of linksOf(text)) {
       if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(link)) continue;
       const hashAt = link.indexOf('#');

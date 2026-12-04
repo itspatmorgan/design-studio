@@ -2,6 +2,7 @@
 //   --staged                 files staged for the next commit
 //   --push                   files in commits not yet on the remote
 //   --ci <before> <after>    files in a pushed range (only the latest commit on a branch's first push)
+//   --worktree               files changed since the last commit, committed or not, including new untracked files
 // filter: a git --diff-filter, like 'AM' for added or modified files only.
 // Returns { files, baseRef }: baseRef is the "before" side, or null if there isn't one.
 import { execFileSync } from 'node:child_process';
@@ -17,6 +18,13 @@ const ZERO = /^0+$/;
 
 export function changedFiles(mode, before, after, { filter } = {}) {
   const f = filter ? [`--diff-filter=${filter}`] : [];
+  if (mode === '--worktree') {
+    const files = [
+      ...gitPaths('diff', '--name-only', ...f, 'HEAD'),
+      ...(filter && !filter.includes('A') ? [] : gitPaths('ls-files', '--others', '--exclude-standard')),
+    ];
+    return { files: [...new Set(files)], baseRef: 'HEAD' };
+  }
   if (mode === '--staged') return { files: gitPaths('diff', '--cached', '--name-only', ...f), baseRef: 'HEAD' };
   if (mode === '--push') {
     let upstream = null;

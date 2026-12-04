@@ -7,7 +7,7 @@ description: "Create or revise human Manual chapters for Design Studio. Use only
 
 Documentation offers a curated Manual for people; the shared Context and Skills browser displays owner files. The Manual describes capabilities, defaults, and boundaries. Keep agent requirements in owning context and task procedures in skills.
 
-Follow the [documentation standard](../../../../context/documentation-standards.md) and the [Manual chapter contract](../../README.md#manual-pages).
+Follow the documentation standard ([src/platform/context/documentation-standards.md](../../../../context/documentation-standards.md)) and the Manual chapter contract ([src/platform/modules/documentation/README.md#manual-pages](../../README.md#manual-pages)).
 
 - Put all human chapters in `src/platform/modules/documentation/pages/`.
 - Organize the Manual as a compact reference for capabilities, controls, consequences, and troubleshooting. Keep tutorials, exercises, and guided projects separate.
@@ -17,6 +17,6 @@ Follow the [documentation standard](../../../../context/documentation-standards.
 - Describe the environment without prescribing a team's design process.
 - Validate chapter links and anchors after changes. Consider optional-module availability.
 
-The sidebar follows enabled pages automatically. There is no sequential reading navigation. The Documentation module's [README](../../README.md) explains source editing and discovery.
+The sidebar follows enabled pages automatically. There is no sequential reading navigation. The Documentation module's README ([src/platform/modules/documentation/README.md](../../README.md)) explains source editing and discovery.
 
 Inspect the rendered chapter and follow the Working in Studio section of `AGENTS.md` for shared scope, checks, and saving.
