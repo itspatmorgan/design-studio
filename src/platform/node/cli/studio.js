@@ -14,6 +14,9 @@ const HELP = `Usage: pnpm studio <command> [options]
   download <prototype-folder> [--out <file>]
                                       save the prototype as one HTML file that opens without Studio
                                       (the menu's Download; ~/Downloads/<id>.html unless --out)
+  render <prototype-folder> [--view <file>] [--url <running studio>] [--json]
+                                      open its views in a headless browser, light and dark; report console
+                                      errors, page errors and failed requests, and save a screenshot of each
   rename <prototype-folder> --title "..."
   duplicate <prototype-folder> [--title "..."] [--system <id> | --no-system]
                                       the prototype menu's Rename and Duplicate, for a prototype you own
