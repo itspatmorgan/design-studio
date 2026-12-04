@@ -1,7 +1,8 @@
 // Finds broken links in Markdown guidance: a relative link whose file is missing, a link to a heading
 // that isn't there, and a Studio browser link (/documentation/...) that names no page.
-// In a skill's folder, a link that climbs out of it (../) must show its repository path as its text:
-// agents read skills as text from the repository root, and resolve ../ chains wrongly.
+// In an upstream skill's folder (src/platform/), a link that climbs out of it (../) must show its repository
+// path as its text: agents read skills as text from the repository root, and resolve ../ chains wrongly.
+// Team skills are left alone, so taking a release never fails a studio's own guidance.
 // Anchors follow rehype-slug (github-slugger), which gives rendered headings their ids.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -51,7 +52,7 @@ export function anchorsOf(text) {
   return anchors;
 }
 
-const SKILL_FILE = /(?:^|\/)skills\/[^/]+\/(?:.+\/)?[^/]+\.md$/;
+const SKILL_FILE = /^src\/platform\/(?:.+\/)?skills\/[^/]+\/(?:.+\/)?[^/]+\.md$/;
 const climbingLinks = text =>
   [...prose(text).matchAll(/\[([^\]]+)\]\(\s*<?(\.\.\/[^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g)].map(m => [m[1], m[2]]);
 
