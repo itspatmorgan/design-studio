@@ -21,7 +21,6 @@ import { getSystems } from '#studio/systems';
 const PROTOTYPE_SYSTEMS = getSystems({ role: 'prototype' });
 import { newestFirst } from '@/platform/app/data/manifest';
 import type { PrototypeInfo } from '@/platform/app/data/types';
-import { cn } from '#studio/runtime';
 import { ArchivedHeading, Collection, ViewToggle } from '@/platform/app/items/Collection';
 import NewPrototypeButton from '@/platform/modules/prototypes/gallery/NewPrototypeDialog';
 import PrototypeCard, { PrototypeRow } from './PrototypeCard';
@@ -36,8 +35,8 @@ import { useMe } from '@/platform/app/data/files';
 
 const rootApi = getRouteApi('__root__');
 
-// Search box: filters by title and contributor. The text lives in ?q=. It's short until
-// you use it, then widens: while it's focused, and while it holds a search.
+// Search box: filters by title and contributor. The text lives in ?q=. One fixed width, so focusing or typing never
+// moves the header around it; on a phone, where the controls take their own line, it fills that line.
 function SearchBox({ value, system }: { value: string; system?: string }) {
   const navigate = useNavigate();
   // replace: typing doesn't add a history entry per keystroke. (The gallery's route is added by the module,
@@ -47,10 +46,7 @@ function SearchBox({ value, system }: { value: string; system?: string }) {
     <form
       role='search'
       onSubmit={e => e.preventDefault()}
-      className={cn(
-        'shrink-0 transition-[width] duration-200 ease-out motion-reduce:transition-none',
-        value ? 'w-64' : 'w-36 focus-within:w-64',
-      )}
+      className='w-56 shrink-0 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1'
     >
       <InputGroup>
         <InputGroupAddon>
@@ -209,9 +205,9 @@ export default function Gallery() {
         {/* The subtitle's line is as tall as the controls (32px), so all of them centre on the same line. */}
         <div className='mt-0.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-3'>
           <p className='min-w-0 truncate text-sm leading-8 text-muted-foreground'>
-            Explore ideas, build interactive prototypes, and document your thinking.
+            Interactive ideas and the thinking behind them.
           </p>
-          <div className='flex flex-wrap items-center gap-2'>
+          <div className='flex flex-wrap items-center gap-2 max-sm:w-full max-sm:flex-nowrap'>
             {!empty && <SearchBox value={search} system={system} />}
             <SystemFilter value={system} search={search} />
             {!empty && <ViewToggle />}

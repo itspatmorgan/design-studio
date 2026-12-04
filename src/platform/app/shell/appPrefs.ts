@@ -19,10 +19,18 @@ const SHOW_ALL_FILES_KEY = 'design-studio:show-all-files'; // "shown" | "hidden"
 
 const systemMode = () => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 
-// Studio follows the global mode. Rendered systems resolve it within their ThemeScope.
-// Follows the system until you pick a mode with the toggle.
+// Studio follows the device's light or dark mode unless you pick one in search (⌘K, Appearance). Rendered
+// systems resolve it within their ThemeScope.
+export type ColorPreference = 'light' | 'dark' | 'system';
+const savedPreference = (): ColorPreference => {
+  const saved = localStorage.getItem(COLOR_MODE_KEY);
+  return saved === 'light' || saved === 'dark' ? saved : 'system';
+};
+
 export function useColorMode() {
-  const [colorMode, setColorMode] = useState(() => localStorage.getItem(COLOR_MODE_KEY) ?? systemMode());
+  const [preference, setPreferenceState] = useState(savedPreference);
+  const [system, setSystem] = useState(systemMode);
+  const colorMode = preference === 'system' ? system : preference;
 
   useLayoutEffect(() => {
     document.documentElement.classList.toggle('dark', colorMode === 'dark');
@@ -30,46 +38,71 @@ export function useColorMode() {
 
   useEffect(() => {
     const query = matchMedia('(prefers-color-scheme: dark)');
-    const onChange = () => {
-      if (!localStorage.getItem(COLOR_MODE_KEY)) setColorMode(systemMode());
-    };
+    const onChange = () => setSystem(systemMode());
     query.addEventListener('change', onChange);
     return () => query.removeEventListener('change', onChange);
   }, []);
 
-  const toggleColorMode = useCallback(() => {
-    const flip = () =>
-      flushSync(() =>
-        setColorMode(mode => {
-          const next = mode === 'dark' ? 'light' : 'dark';
-          localStorage.setItem(COLOR_MODE_KEY, next);
-          return next;
-        }),
-      );
+  const setPreference = useCallback((next: ColorPreference) => {
+    const apply = () =>
+      flushSync(() => {
+        if (next === 'system') localStorage.removeItem(COLOR_MODE_KEY);
+        else localStorage.setItem(COLOR_MODE_KEY, next);
+        setPreferenceState(next);
+      });
     // Cross-fade when the browser supports it and motion is welcome.
     if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      document.startViewTransition(flip);
-    } else flip();
+      document.startViewTransition(apply);
+    } else apply();
   }, []);
 
-  return { colorMode, toggleColorMode };
+  return { colorMode, preference, setPreference };
 }
+
+// The color mode preference, for the search palette's Appearance commands.
+export const ColorModeContext = createContext<{
+  preference: ColorPreference;
+  setPreference: (preference: ColorPreference) => void;
+}>({ preference: 'system', setPreference: () => {} });
 
 // True when focus is in a text field, so shortcuts don't steal keystrokes.
 export const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
 
+// Phone width: below Tailwind's `sm`. The shell turns its rail into a top bar and the section navigation
+// into a sheet, and views whose system declares no screen this narrow are scaled to fit (view/ViewFrame.tsx).
+const PHONE_QUERY = '(max-width: 639px)';
+export function usePhone() {
+  return useSyncExternalStore(
+    listener => {
+      const query = matchMedia(PHONE_QUERY);
+      query.addEventListener('change', listener);
+      return () => query.removeEventListener('change', listener);
+    },
+    () => matchMedia(PHONE_QUERY).matches,
+  );
+}
+
 // The section navigation's open/closed state, shared by every section (Prototypes, the system content,
-// Systems, and any module's section). ⌘; (Ctrl+; on Windows) and the rail's toggle change it.
+// Systems, and any module's section). ⌘; (Ctrl+; on Windows) and the rail's toggle change it. On a phone it
+// is a sheet over the page instead: closed until asked for, not saved, and closed again by Escape or by
+// going somewhere (App.tsx, SectionNav.tsx).
 export function useSectionNav() {
+  const phone = usePhone();
   const [open, setOpen] = useState(() => localStorage.getItem(SECTION_NAV_KEY) !== 'closed');
+  const [sheet, setSheet] = useState(false);
 
   useEffect(() => {
     localStorage.setItem(SECTION_NAV_KEY, open ? 'open' : 'closed');
   }, [open]);
 
-  const toggle = useCallback(() => setOpen(o => !o), []);
+  const toggle = useCallback(() => (phone ? setSheet(o => !o) : setOpen(o => !o)), [phone]);
+  const close = useCallback(() => setSheet(false), []);
+  // Leaving phone width closes the sheet, so it doesn't reappear by itself on the way back.
+  useEffect(() => {
+    if (!phone) setSheet(false);
+  }, [phone]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -93,7 +126,14 @@ export function useSectionNav() {
     return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [toggle]);
 
-  return { open, toggle };
+  useEffect(() => {
+    if (!phone || !sheet) return;
+    const onKeyDown = (e: KeyboardEvent) => e.key === 'Escape' && setSheet(false);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [phone, sheet]);
+
+  return { open: phone ? sheet : open, toggle, close, phone };
 }
 
 // Whether the prototype navigation lists every file, not just what the app opens (dev only). Shared
@@ -116,9 +156,10 @@ export function useShowAllFiles() {
   return [showAll, toggle] as const;
 }
 
-// Whether the section navigation is showing. Each SectionNav (shell/nav/) reads it and hides itself.
-export const SectionNavContext = createContext(true);
-export const useSectionNavOpen = () => useContext(SectionNavContext);
+// Whether the section navigation is showing, and how to close its phone sheet. Each SectionNav (shell/nav/)
+// reads it and hides itself.
+export const SectionNavContext = createContext<{ open: boolean; close: () => void }>({ open: true, close: () => {} });
+export const useSectionNavState = () => useContext(SectionNavContext);
 
 // A SectionNav tells the shell it is on the page, hidden or not, so the rail shows the toggle
 // exactly when there is a navigation to toggle.
