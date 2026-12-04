@@ -20,6 +20,12 @@ import { MODULE_ROOTS, SYSTEM_ROOTS } from '../../core/roots.ts';
 const [mode, before, after, policy] = process.argv.slice(2);
 const review = mode === '--ci' && policy === '--review';
 const worktree = mode === '--worktree';
+// The local warning must never fail pnpm check or pnpm build, whatever the repository looks like.
+if (worktree)
+  process.on('uncaughtException', error => {
+    console.warn(`Scope warning skipped: ${error.message}`);
+    process.exit(0);
+  });
 const platformMaintainer = mode === '--ci' && ['admin', 'maintain'].includes(process.env.STUDIO_PLATFORM_ROLE);
 let changed;
 try {

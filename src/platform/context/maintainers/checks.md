@@ -9,7 +9,7 @@ Checks help keep the shared studio consistent. Give your agent the warning or er
 | Stage | Checks and effect |
 | --- | --- |
 | Before commit | Staged asset sizes can block the commit. |
-| `pnpm build` | Manifest validation, including identity edits not yet committed against the last commit; module checks, including no type or lint suppressions in prototype code; a team-studio warning for uncommitted edits outside the contributor's scope; type checking; and the production bundle. |
+| `pnpm build` | Manifest validation, including identity edits not yet committed against the last commit; module checks; a team-studio warning for uncommitted edits outside the contributor's scope; type checking; and the production bundle. |
 | `pnpm check` | Module checks and the same scope warning. The warning never blocks: proposals outside scope are allowed, and CI decides. |
 | `pnpm test` | Focused platform and enabled-module regression tests. |
 | `pnpm test:release` | All regression tests, including disposable setup/production fixtures. |

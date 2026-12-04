@@ -23,7 +23,7 @@ Inspect an existing prototype with `pnpm studio context src/prototypes/<key>/<id
 
 Follow the static asset convention ([src/platform/context/assets.md](../../../../context/assets.md)) when adding images, logos, fonts, or shared static files.
 
-Follow the prototype contract's dependency boundaries ([src/platform/modules/prototypes/README.md#dependency-boundaries](../../README.md#dependency-boundaries)). Use permitted dependencies and local styles.
+Follow the prototype contract's dependency boundaries ([src/platform/modules/prototypes/README.md#dependency-boundaries](../../README.md#dependency-boundaries)). Use permitted dependencies and local styles; fix boundary errors instead of bypassing checks.
 
 A prototype imports only React and React DOM by package name. Icons come from the assigned system's icon library entry (for example `import { Plus } from '@/systems/<system>/libraries/icons'`; read the system's `system.ts` `libraries` for its entries). Links and navigation come from `@module/prototypes`: `<Link to="app/main">` and `navigate('app/main')` from `useNavigate()` take a prototype-relative path. Never import `lucide-react` or `@tanstack/react-router` directly. If the system has no icon entry, ask for one to be added to the system rather than importing the package.
 
