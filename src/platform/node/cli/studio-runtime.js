@@ -29,7 +29,6 @@ import { planSettings } from '../lib/studio-settings.js';
 import { renderAgents } from '../lib/agents-file.js';
 import { resolveContributor } from './resolve-contributor.js';
 import { downloadPrototype } from '../../modules/prototypes/node/download.js';
-import { renderPrototype } from '../../modules/prototypes/node/render.js';
 import { renamePrototype } from '../../modules/prototypes/node/create.js';
 import { duplicatePrototype } from '../../modules/prototypes/node/duplicate.js';
 import { ownedPrototype } from '../build/files/policy.js';
@@ -74,19 +73,9 @@ for (let i = 0; i < rest.length; i++) {
   )
     flags[a.slice(2)] = true;
   else if (
-    [
-      '--label',
-      '--name',
-      '--tagline',
-      '--usage',
-      '--system',
-      '--admins',
-      '--maintainers',
-      '--out',
-      '--title',
-      '--view',
-      '--url',
-    ].includes(a)
+    ['--label', '--name', '--tagline', '--usage', '--system', '--admins', '--maintainers', '--out', '--title'].includes(
+      a,
+    )
   ) {
     flags[a.slice(2)] = rest[++i];
     if (flags[a.slice(2)] === undefined) fail(`${a} needs a value.`);
@@ -700,36 +689,7 @@ async function download() {
   }
 }
 
-// Opens the prototype's views in a headless browser, light and dark, and reports console errors, page errors and
-// failed requests, with a screenshot of each for the agent to look at. Exits 1 when anything went wrong.
-async function render() {
-  const { key, id, folder } = prototypeArg(' [--view <file>] [--url <running studio>] [--json]');
-  let report;
-  try {
-    report = await renderPrototype({ key, id, only: flags.view, url: flags.url });
-  } catch (error) {
-    fail(error.message);
-  }
-  const failed = report.results.filter(result => result.problems.length);
-  if (flags.json) console.log(JSON.stringify(report, null, 2));
-  else {
-    for (const result of report.results) {
-      say(
-        `${result.problems.length ? 'Problems' : 'Rendered'}: ${result.path} (${result.scheme}) ${result.screenshot}`,
-      );
-      for (const problem of result.problems) say(`  ${problem}`);
-    }
-    say(
-      failed.length
-        ? `${failed.length} of ${report.results.length} renders of ${folder} had problems. Fix them and run this again.`
-        : `All ${report.results.length} renders of ${folder} loaded cleanly. Look at the screenshots to judge the result.`,
-    );
-  }
-  if (failed.length) process.exitCode = 1;
-}
-
 const commands = {
-  render,
   configure,
   status,
   context,

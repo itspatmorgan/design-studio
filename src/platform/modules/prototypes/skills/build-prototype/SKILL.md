@@ -31,4 +31,4 @@ Keep experiments local until an authorized shared change moves them into the sys
 
 ## Verify and save
 
-Run `pnpm studio render src/prototypes/<key>/<id>` (`--view <file>` for one view). It opens each view in light and dark, reports console errors, page errors and failed requests, and saves screenshots. Repair what it reports and look at the screenshots. Check changed interactions and pop-ups too. Follow the Working in Studio section of `AGENTS.md` for build, asset, commit, and sharing requirements.
+Inspect changed views, relevant interactions, and pop-ups in supported color modes. Repair rendering errors. Follow the Working in Studio section of `AGENTS.md` for build, asset, commit, and sharing requirements.

@@ -117,8 +117,6 @@ Individual artifacts and folders have no separate archival status. Organizing th
 
 ## Download
 
-`pnpm studio render <prototype folder>` opens the prototype's views in a headless browser (Playwright's Chromium; install it once with `pnpm exec playwright install chromium`) on a temporary dev server, or on a running studio with `--url`. Each view loads in light and dark; console errors, page errors, failed requests and an error state fail the command, and a screenshot of each view is saved to a temporary folder for the agent to look at. `--view <file>` limits it to one file of any type. New files get their identity first, as the dev server would give them. `node/render.js` implements it.
-
 Locally, **Download** in a prototype's **…** menu, or `pnpm studio download <prototype folder>` for agents, saves it as one HTML file that opens in a browser without Studio, for someone who can't reach a published site. `node/download.js` runs the production build with only that prototype (`STUDIO_DOWNLOAD`, applied by `forDeploy` in `src/platform/core/archive.ts`) and folds the script, styles, and manifest into the page. The app finds the embedded manifest (`src/platform/app/data/downloaded.ts`), so it uses hash URLs, opens on the prototype, and leaves out the rail, Copy link, and the system link. Views, documents, diagrams and canvases render through the same viewer as the published site. Files a prototype fetches at run time, such as from `public/`, are not included.
 
 ## Validation
