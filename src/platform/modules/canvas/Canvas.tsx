@@ -25,7 +25,15 @@ import {
 } from './embeds';
 import { parseCanvas } from './format';
 import { useHelpDialogPruning } from './helpDialog';
-import { MOUNT_INTERVAL_MS, SWEEP_INTERVAL_MS, createMountGate, pickEvictions } from './liveViews';
+import {
+  MOUNT_INTERVAL_MS,
+  SWEEP_INTERVAL_MS,
+  createMountGate,
+  fits,
+  inFocus,
+  liveBudget,
+  pickEvictions,
+} from './liveViews';
 import { useCanvasOpening, CanvasOpeningSurface } from './CanvasOpening';
 import { CanvasMenu, UI_OPTIONS } from './menu';
 import { useCanvasShortcuts } from './shortcuts';
@@ -44,6 +52,15 @@ import {
 type Props = { proto: Prototype; item: Artifact; text: string; version: string };
 
 // The page is keyed by its file, so opening another canvas starts fresh.
+
+// A preview's page area in CSS pixels: the page is laid out at its viewport width and as tall as its frame, scaled
+// down to the frame, so a tall, narrow frame is a full-length page.
+function pageArea(element: ExcalidrawElement) {
+  const viewport = typeof element.customData?.viewport === 'number' ? element.customData.viewport : 1440;
+  const scale = element.width > 0 ? viewport / element.width : 1;
+  return viewport * element.height * scale;
+}
+
 export default function Canvas(props: Props) {
   return <OpenCanvas key={`${props.proto.contributorKey}/${props.proto.id}/${props.item.path}`} {...props} />;
 }
@@ -248,19 +265,42 @@ function Editor({
   );
 
   // Previews mount when they come near the viewport, one at a time, and stay live until the canvas
-  // holds more than MAX_LIVE; then the ones seen longest ago unmount (keeping their sized frame).
+  // holds more than this device's budget (liveBudget); then the ones seen longest ago unmount (keeping their sized frame).
+  // A visible preview past the budget waits as its placeholder until one makes room.
   // `lastSeen` maps live previews to when each was last visible.
   const lastSeen = useRef(new Map<string, number>());
   const [epoch, setEpoch] = useState(0);
   const gate = useRef(createMountGate());
+  const budget = useRef(liveBudget());
+  // With a small budget, only what's on screen goes live, not the margin around it, so the views someone is looking
+  // at get the room.
+  const liveMargin = useRef(budget.current.area < Infinity ? 0 : undefined);
+  // Each live preview's page area, for the budget.
+  const liveArea = useRef(new Map<string, number>());
   const admitTimer = useRef(0);
+  // On a phone, only the view tapped (selected) goes live (MOBILE_BUDGET.tap); everywhere else, anything on screen.
+  const focusedOn = (element: ExcalidrawElement, appState: AppState) =>
+    inFocus(Boolean(appState.selectedElementIds[element.id]), budget.current);
+  // A tapped view shows itself even zoomed far out, where the rest show their names: a phone opens a canvas that far out.
+  const flagsOf = (element: ExcalidrawElement, appState: AppState, margin?: number) => {
+    const flags = renderFlags(element, appState, margin);
+    const tapped = budget.current.tap && Boolean(appState.selectedElementIds[element.id]);
+    return { offscreen: flags.offscreen, overview: flags.overview && !tapped };
+  };
   const renderEmbeddable = useCallback(
     (element: ExcalidrawElement, appState: AppState) => {
-      const { offscreen, overview } = renderFlags(element, appState);
-      if (!offscreen && !overview) {
+      const { offscreen, overview } = flagsOf(element, appState);
+      const focused = focusedOn(element, appState);
+      if (!overview && focused && !flagsOf(element, appState, liveMargin.current).offscreen) {
         const now = Date.now();
-        if (lastSeen.current.has(element.id) || gate.current(now)) lastSeen.current.set(element.id, now);
-        else if (!admitTimer.current) {
+        const area = pageArea(element);
+        const room = fits(liveArea.current, area, budget.current);
+        if (lastSeen.current.has(element.id) || (room && gate.current(now))) {
+          lastSeen.current.set(element.id, now);
+          liveArea.current.set(element.id, area);
+        }
+        // Waiting on the gate retries shortly; waiting on the budget waits for the sweep to make room.
+        else if (room && !admitTimer.current) {
           admitTimer.current = window.setTimeout(() => {
             admitTimer.current = 0;
             setEpoch(n => n + 1);
@@ -276,6 +316,7 @@ function Editor({
           offscreen={offscreen}
           overview={overview}
           mounted={lastSeen.current.has(element.id)}
+          waiting={!focused}
           playing={playingId(appState) === element.id}
         />
       );
@@ -291,17 +332,31 @@ function Editor({
       const state = api.getAppState();
       const embeds = api.getSceneElements().filter(el => el.type === 'embeddable');
       const visible = new Set<string>();
+      const areas = new Map(liveArea.current);
       const now = Date.now();
       for (const el of embeds) {
-        const { offscreen, overview } = renderFlags(el, state);
-        if (!offscreen && !overview) {
+        const { offscreen, overview } = flagsOf(el, state, liveMargin.current);
+        if (!offscreen && !overview && focusedOn(el, state)) {
           visible.add(el.id);
+          areas.set(el.id, pageArea(el));
           if (seen.has(el.id)) seen.set(el.id, now);
         }
       }
-      const evict = pickEvictions({ lastSeen: seen, visible, onCanvas: new Set(embeds.map(el => el.id)), now });
-      if (!evict.length) return;
-      evict.forEach(id => seen.delete(id));
+      const evict = pickEvictions({
+        lastSeen: seen,
+        visible,
+        onCanvas: new Set(embeds.map(el => el.id)),
+        now,
+        budget: budget.current,
+        areas,
+      });
+      // Room made, or room already free for a visible preview still waiting: let it in.
+      if (!evict.length) {
+        const next = [...visible].find(id => !seen.has(id));
+        if (next && fits(liveArea.current, areas.get(next) ?? 0, budget.current)) setEpoch(n => n + 1);
+        return;
+      }
+      evict.forEach(id => (seen.delete(id), liveArea.current.delete(id)));
       setEpoch(n => n + 1);
     }, SWEEP_INTERVAL_MS);
     return () => {

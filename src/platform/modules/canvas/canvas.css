@@ -263,6 +263,14 @@
   overflow: hidden;
 }
 
+/* On a phone, a view not yet zoomed into says how to load it. */
+.canvas .canvas-overview small {
+  display: block;
+  margin-top: 0.4em;
+  font-size: 0.45em;
+  font-weight: 500;
+}
+
 /* No Library: sticky notes are a native tool, and nothing else lives there. Excalidraw has no option to
    turn it off, so its button, panel and "Add to library" (with the separator after it) are hidden. */
 .canvas .layer-ui__wrapper__top-right button:has(> .default-sidebar-trigger),

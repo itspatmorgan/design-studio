@@ -50,6 +50,10 @@ export default function PreviewHost({
   const [lifecycle, setLifecycle] = useState<ArtifactLifecycle>(initialLifecycle);
   const lifecycleOrder = useRef(-1);
   const [unresponsive, setUnresponsive] = useState(false);
+  // An embed's frame stays hidden until its view first draws (or fails), so a frame's blank page never flashes white
+  // over a dark host, as Safari paints one. Once shown it stays shown through reloads.
+  const [drawn, setDrawn] = useState(surface !== 'embed');
+  if (!drawn && state !== 'loading') setDrawn(true);
   // A saved file is briefly newer than the preview until the dev server swaps the code in. Say "out of date" only
   // when that lasts; errors and unverified previews show at once.
   const updating = freshness(lifecycle) === 'stale' && lifecycle.phase !== 'error' && !lifecycle.detail;
@@ -218,7 +222,10 @@ export default function PreviewHost({
         onLoad={send}
         tabIndex={surface === 'embed' ? -1 : undefined}
         aria-hidden={surface === 'embed' || undefined}
-        className='min-h-0 w-full flex-1 border-0 bg-background'
+        className={
+          'min-h-0 w-full flex-1 border-0 bg-background transition-opacity duration-150 ease-out motion-reduce:transition-none ' +
+          (drawn || unresponsive ? 'opacity-100' : 'opacity-0')
+        }
         style={{
           ...(width !== undefined && { width }),
           ...(height !== undefined && { height }),

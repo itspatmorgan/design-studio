@@ -3,6 +3,8 @@
 ## Unreleased
 
 - On a phone, search (⌘K) is a sheet from the bottom of the screen that knows about the keyboard: its list scrolls clear of it, the page no longer moves or zooms when you type, and you swipe it down to close. Before, it opened as a small dialog the keyboard covered. Module and system authors: `CommandDrawer` is the Command component's phone form.
+- Canvases open on phones without crashing the browser. On a touch or narrow screen, each preview shows its name and **Tap to load**; tapping one makes it live, and at most two stay live at once (fewer when they are tall pages). Before, a canvas of full-length pages could run Safari on iPhone out of memory and reload. Desktop is unchanged.
+- Views in documents and on canvases stay transparent until they first draw, so they no longer flash white over a dark studio.
 
 ## 0.6.0 (2026-12-03)
 

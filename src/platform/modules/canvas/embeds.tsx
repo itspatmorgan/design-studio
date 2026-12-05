@@ -159,11 +159,23 @@ type ItemProps = {
   overview: boolean;
   // Has been near the viewport, so its preview is live. Before that it's a sized placeholder.
   mounted: boolean;
+  // Not tapped yet, on a device where only a tapped view goes live (a phone): its placeholder names it and says so.
+  waiting: boolean;
   // The one selected item plays its motion; every other preview holds still once rendered.
   playing: boolean;
 };
 
-function CanvasItemInner({ element, manifest, current, item, offscreen, overview, mounted, playing }: ItemProps) {
+function CanvasItemInner({
+  element,
+  manifest,
+  current,
+  item,
+  offscreen,
+  overview,
+  mounted,
+  waiting,
+  playing,
+}: ItemProps) {
   const link = element.type === 'embeddable' ? element.link : null;
   const resolution = inspect(manifest, link, current);
   return (
@@ -180,9 +192,12 @@ function CanvasItemInner({ element, manifest, current, item, offscreen, overview
         hidden={offscreen || overview}
         still={!playing}
       >
-        {overview && !offscreen && (
+        {(overview || (waiting && !mounted)) && !offscreen && (
           <div className='canvas-overview'>
-            <span>{resolution.state === 'resolved' ? artifactLabel(resolution.target.item.path) : 'File'}</span>
+            <span>
+              {resolution.state === 'resolved' ? artifactLabel(resolution.target.item.path) : 'File'}
+              {waiting && !mounted && <small>Tap to load</small>}
+            </span>
           </div>
         )}
       </ArtifactHost>
@@ -204,6 +219,7 @@ export const CanvasItem = memo(
     a.offscreen === b.offscreen &&
     a.overview === b.overview &&
     a.mounted === b.mounted &&
+    a.waiting === b.waiting &&
     a.playing === b.playing,
 );
 
