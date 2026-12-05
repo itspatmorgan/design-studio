@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- On a phone, search (⌘K) is a sheet from the bottom of the screen that knows about the keyboard: its list scrolls clear of it, the page no longer moves or zooms when you type, and you swipe it down to close. Before, it opened as a small dialog the keyboard covered. Module and system authors: `CommandDrawer` is the Command component's phone form.
+
 ## 0.6.0 (2026-12-03)
 
 - The published site is designed for phones. On a phone, the rail becomes a top bar and navigation opens as a full-screen sheet from its menu button. Picking something closes the sheet, and its rows are sized for a finger. A view whose system has no screen as narrow as the phone shows its layout at the system's narrowest screen, scaled to fit, rather than squeezed; views of systems with a phone screen stay live. A downloaded prototype gets the same menu on a phone. Desktop and tablet widths are unchanged.
