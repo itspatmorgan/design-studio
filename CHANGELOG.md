@@ -2,9 +2,19 @@
 
 ## Unreleased
 
+## 0.6.1 (2026-12-05)
+
+A patch for phones, following 0.6.0, and tighter agent guidance. Nothing breaking.
+
 - On a phone, search (⌘K) is a sheet from the bottom of the screen that knows about the keyboard: its list scrolls clear of it, the page no longer moves or zooms when you type, and you swipe it down to close. Before, it opened as a small dialog the keyboard covered. Module and system authors: `CommandDrawer` is the Command component's phone form.
 - Canvases open on phones without crashing the browser. On a touch or narrow screen, each preview shows its name and **Tap to load**; tapping one makes it live, and at most two stay live at once (fewer when they are tall pages). Before, a canvas of full-length pages could run Safari on iPhone out of memory and reload. Desktop is unchanged.
 - Views in documents and on canvases stay transparent until they first draw, so they no longer flash white over a dark studio.
+- `pnpm build` now catches a permanent identity that was replaced, moved between prototypes, or given a new owner before you commit, with the same rule CI already applies. In a team studio, `pnpm check` and `pnpm build` warn (never fail) about edits outside your contributor scope.
+- Agent guidance is shorter: restated rules that checks now enforce were cut, `studio.config.json` settings are described in its schema (editors show them as you type), and links in platform skills show their repository paths. `pnpm check:links` keeps those skill links that way.
+
+### Updating from 0.6.0
+
+Follow the [manual upgrade guidance](src/platform/context/ownership.md#updating-a-studio) and preserve local content and settings. Nothing else is required.
 
 ## 0.6.0 (2026-12-03)
 
