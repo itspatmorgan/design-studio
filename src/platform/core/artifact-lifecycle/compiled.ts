@@ -54,8 +54,8 @@ export function createCompiledTracker(
           if (live)
             lifecycle.unknown('The latest preview could not be verified. Repair the files or reload this view.');
         }, timeout);
-        // After a commit, a module the view loads lazily (an import() in an effect) records its
-        // compiled inputs later, with no further commit to announce it. Look again until the deadline.
+        // After a commit, a module the view loaded lazily (an import() in an effect) and that changed
+        // records its new inputs later, with no further commit to announce it. Look again until the deadline.
         clearRetry();
         if (committed) retry = setTimeout(() => void check(), interval);
         return;
