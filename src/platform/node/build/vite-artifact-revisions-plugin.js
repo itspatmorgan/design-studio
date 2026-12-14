@@ -123,6 +123,7 @@ export default function artifactRevisions() {
             if (!entry) return send(res, 404, { error: 'This artifact is unavailable.' });
             const sources = sourceInputs(server.environments.client.moduleGraph, entry);
             return send(res, 200, {
+              entry: keyOf(entry),
               source: sources.find(([file]) => file === keyOf(entry))[1],
               inputs: inputDigest(sources),
               sources,

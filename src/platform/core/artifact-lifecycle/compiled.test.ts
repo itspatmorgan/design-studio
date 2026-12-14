@@ -2,15 +2,17 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createCompiledTracker } from './compiled.ts';
 import { freshness } from './state.ts';
-import type { RevisionSnapshot } from './inputs.ts';
+import { applied, compiledInputs, type RevisionSnapshot } from './inputs.ts';
 const a: RevisionSnapshot = {
   source: 'a'.repeat(64),
   inputs: '1'.repeat(64),
+  entry: '/screen.tsx',
   sources: [['/screen.tsx', 'a'.repeat(64)]],
 };
 const b: RevisionSnapshot = {
   source: 'b'.repeat(64),
   inputs: '2'.repeat(64),
+  entry: '/screen.tsx',
   sources: [['/screen.tsx', 'b'.repeat(64)]],
 };
 function deferred<T>() {
@@ -128,4 +130,29 @@ test('a late compilation error cannot mark already committed repaired inputs as 
   assert.equal(tracker.state.phase, 'ready');
   assert.equal(freshness(tracker.state), 'current');
   tracker.dispose();
+});
+
+test('an import() the view never runs is not waited for, and is checked once it runs', () => {
+  const records = compiledInputs();
+  (globalThis as unknown as Record<symbol, Map<string, string>>)[Symbol.for('studio.compiled-inputs')] = records;
+  const snapshot: RevisionSnapshot = {
+    ...a,
+    sources: [
+      ['/lazy.ts', 'c'.repeat(64)],
+      ['/screen.tsx', 'a'.repeat(64)],
+    ],
+  };
+  try {
+    assert.equal(applied(snapshot), false, 'the entry itself must have run');
+    records.set('/screen.tsx', 'a'.repeat(64));
+    assert.equal(applied(snapshot), true, 'an unloaded lazy module never blocks');
+    records.set('/lazy.ts', 'd'.repeat(64));
+    assert.equal(applied(snapshot), false, 'a loaded module with older inputs is stale');
+    records.set('/lazy.ts', 'c'.repeat(64));
+    assert.equal(applied(snapshot), true);
+    records.set('/screen.tsx', 'b'.repeat(64));
+    assert.equal(applied(snapshot), false);
+  } finally {
+    delete (globalThis as unknown as Record<symbol, unknown>)[Symbol.for('studio.compiled-inputs')];
+  }
 });

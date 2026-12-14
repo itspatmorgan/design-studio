@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A view that imports code with `import()` no longer shows "The latest preview could not be verified" 15 seconds after it opens when that code never runs. Studio now waits only for code the view has run, and still checks lazily loaded code once it loads. Thanks @rostislavpeska.
+
 ## 0.6.1 (2026-12-05)
 
 A patch for phones, following 0.6.0, and tighter agent guidance. Nothing breaking.
