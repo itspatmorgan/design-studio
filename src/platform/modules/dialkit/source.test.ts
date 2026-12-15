@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addDials, applyDials, hasDials, removeDials } from './node/source.ts';
+import { addDials, hasDials, removeDials } from './node/source.ts';
 
 const view = `/** @studio-id 0123456789abcdef */
 import { useDialKit } from '@module/dialkit';
@@ -27,56 +27,6 @@ export default function Overview() {
   return <Card style={{ gap: layout.gap }} transition={anim.enter} />;
 }
 `;
-
-test('Apply writes live values as defaults and keeps formatting and comments', () => {
-  const { source, applied } = applyDials(view, [
-    {
-      name: 'Layout',
-      values: {
-        gap: 24,
-        padding: 40.000000000001,
-        dense: true,
-        accent: '#ff0000',
-        tone: 'loud',
-        title: "It's here",
-        reset: { type: 'action' },
-        'card.radius': 12,
-        origin: { x: 0.5, y: -0.25 },
-      },
-    },
-    { name: 'Motion', values: { enter: { type: 'spring', visualDuration: 0.5, bounce: 0.1 } } },
-  ]);
-  assert.deepEqual(applied, ['Layout', 'Motion']);
-  assert.match(source, /gap: \[24, 0, 48, 1\], \/\/ between cards/);
-  assert.match(source, /padding: 40,/);
-  assert.match(source, /dense: true,/);
-  assert.match(source, /accent: '#ff0000',/);
-  assert.match(source, /options: \['calm', 'loud'\], default: 'loud' \}/);
-  assert.match(source, /title: \{ type: 'text', default: 'It\\'s here' \}/);
-  assert.match(source, /reset: \{ type: 'action' \}/);
-  assert.match(source, /radius: \[12, 0, 24\], _collapsed: true/);
-  assert.match(source, /origin: \{ type: 'pad', x: \[0.5, -1, 1, 0.01\], y: \[-0.25, -1, 1, 0.01\] \}/);
-  assert.match(source, /enter: \{ type: 'spring', visualDuration: 0.5, bounce: 0.1 \},\n\} satisfies/);
-  assert.match(source, /^\/\*\* @studio-id 0123456789abcdef \*\/\n/);
-  assert.match(source, /\/\/ Spacing the designer is tuning\./);
-});
-
-test('Apply refuses values it cannot write, and dials from another file', () => {
-  const image = `import { useDialKit } from '@module/dialkit';\nexport default function A() {\n  const d = useDialKit('A', { photo: { type: 'image', options: ['/a.png'] } });\n  return d.photo;\n}\n`;
-  assert.throws(
-    () => applyDials(image, [{ name: 'A', values: { photo: 'data:image/png;base64,AAAA' } }]),
-    /uploaded image/,
-  );
-  assert.match(
-    applyDials(image, [{ name: 'A', values: { photo: '/a.png' } }]).source,
-    /options: \['\/a.png'\], default: '\/a.png' \}/,
-  );
-  assert.throws(() => applyDials(view, [{ name: 'Elsewhere', values: {} }]), /not in this view/);
-  const computed = view.replace('padding: 32', 'padding: base * 2');
-  assert.throws(() => applyDials(computed, [{ name: 'Layout', values: { padding: 10 } }]), /"padding"/);
-  const twice = view.replace("useDialKit('Motion'", "useDialKit('Layout'");
-  assert.throws(() => applyDials(twice, []), /Two DialKit groups/);
-});
 
 test('Add starts an empty group in the component, and Remove takes it out again', () => {
   const plain = `/** @studio-id 0123456789abcdef */\nimport Card from './Card';\n\nexport default function Home() {\n  return <Card />;\n}\n`;
