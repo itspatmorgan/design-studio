@@ -48,11 +48,9 @@ const STYLE = `
   html:not([data-studio-dialkit-motion]) .dialkit-speed { display: none; }
 `;
 
-// DialKit's speed button slows playback; it has nothing to do without a progress, spring, easing or transition dial,
-// or a timeline.
-const MOTION = new Set(['progress', 'spring', 'easing', 'transition']);
+// DialKit's speed button slows timelines and progress dials' playback; without either it has nothing to do.
 const hasMotion = (controls: ControlMeta[]): boolean =>
-  controls.some(control => MOTION.has(control.type) || hasMotion(control.children ?? []));
+  controls.some(control => control.type === 'progress' || hasMotion(control.children ?? []));
 const showsSpeed = () =>
   DialStore.getPanels('timeline').length > 0 || DialStore.getPanels('panel').some(panel => hasMotion(panel.controls));
 
