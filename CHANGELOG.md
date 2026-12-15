@@ -3,6 +3,7 @@
 ## Unreleased
 
 - A view that imports code with `import()` no longer shows "The latest preview could not be verified" 15 seconds after it opens when that code never runs. Studio now waits only for code the view has run, and still checks lazily loaded code once it loads. Thanks @rostislavpeska.
+- In a prototype's navigation, Shift+click selects every row between the one you last clicked and the one you click, so you can drag them into a folder or reorder them together, or delete them in one step (Delete, or **Delete N items** in a row's menu). Before, Shift+click opened the artifact in a new window. ⌘ or Ctrl+click still opens it in a new tab, and Escape clears the selection. Thanks @maxmilneaus.
 
 ## 0.6.1 (2026-12-05)
 
