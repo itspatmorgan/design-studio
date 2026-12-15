@@ -111,6 +111,7 @@ These source contracts are 0.x. Review release guidance when updating them.
 | `references.ts` | Optional retained source-maintenance adapters. See [File types](file-types.md#source-reference-adapters). |
 | `server.ts` | Local routes at `POST /__studio/<module>/<route>`. |
 | `check.ts` | Module validation while enabled. |
+| `vite.ts` | Default export: a function returning Vite plugins, added to the dev server and build while the module is on and read once as Vite starts, such as DialKit's helper that saves tuned values into source. Experimental. |
 | `build.ts` | Optional manifest contribution while enabled: `manifest({ root, enabled, out })` returns `{ data, errors }`, stored as `manifest.contributions[<id>]` (its printed problems count as manifest errors); `watch` lists folders whose Markdown changes rebuild the manifest in development; `sourceFiles(data, { root })` lists repo-relative files the Documentation surface may edit. Experimental. |
 | `lib/index.ts(x)` | Public entry exposed when `lib: true`. |
 | `lib/off.ts(x)` | The public entry while the module is off: the same exports with no Studio behavior. |

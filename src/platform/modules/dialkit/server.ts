@@ -1,5 +1,5 @@
 import type { ModuleServer } from '../../core/modules/index.ts';
-import { addDials, applyDials, removeDials, type PanelValues } from './node/source.ts';
+import { addDials, removeDials, type PanelValues } from './node/source.ts';
 
 const MAX_SOURCE = 750 * 1024;
 const record = (value: unknown): value is Record<string, unknown> =>
@@ -22,10 +22,6 @@ export default {
     try {
       if (!record(body) || typeof body.source !== 'string' || body.source.length > MAX_SOURCE)
         throw new Error('Invalid DialKit request.');
-      if (body.action === 'apply') {
-        const { source, applied } = applyDials(body.source, panelsOf(body.panels));
-        return { body: { content: source, applied } };
-      }
       if (body.action === 'add') {
         if (typeof body.group !== 'string' || !body.group.trim()) throw new Error('Invalid DialKit request.');
         return { body: { content: addDials(body.source, body.group) } };

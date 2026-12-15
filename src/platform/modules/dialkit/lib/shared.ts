@@ -8,8 +8,7 @@ export type Target = { contributor: string; prototype: string; artifact: string 
 export type Panels = { name: string; values: Record<string, unknown> }[];
 export type ChannelMessage =
   | { kind: 'request'; id: string; target: Target }
-  | { kind: 'values'; id: string; panels: Panels }
-  | { kind: 'error'; message: string };
+  | { kind: 'values'; id: string; panels: Panels };
 
 export function isHidden() {
   try {

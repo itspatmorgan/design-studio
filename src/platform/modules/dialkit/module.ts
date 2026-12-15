@@ -11,6 +11,6 @@ export default {
   optional: true,
   settings: { group: 'prototyping', order: 5 },
   instructions: [{ path: 'skills/use-dialkit/', when: 'asks to add, tune, save, or remove DialKit dials on a view' }],
-  optimizeDependencies: ['dialkit', 'motion'],
-  dependencies: { dialkit: '2.2.0', motion: '14.9.0' },
+  optimizeDependencies: ['dialkit'],
+  dependencies: { dialkit: '3.0.0' },
 } satisfies ModuleSpec;
