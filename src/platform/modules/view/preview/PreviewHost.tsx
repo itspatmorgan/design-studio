@@ -102,7 +102,9 @@ export default function PreviewHost({
     lifecycleOrder.current = -1;
     armWatchdog.current();
   }, [identity]);
-  useEffect(send, [identity, currentHref, dark, config.still]);
+  // A moved or renamed view keeps its identity and address but not its path, which the preview loads and verifies.
+  const targetPath = JSON.stringify([target.contributor, target.prototype, target.artifact]);
+  useEffect(send, [identity, targetPath, currentHref, dark, config.still]);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const arm = () => {

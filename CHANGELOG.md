@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Moving or renaming the open view no longer leaves "Preview inputs could not be verified" across the bottom of its preview until you reload.
 - A view that imports code with `import()` no longer shows "The latest preview could not be verified" 15 seconds after it opens when that code never runs. Studio now waits only for code the view has run, and still checks lazily loaded code once it loads. Thanks @rostislavpeska.
 
 ## 0.6.1 (2026-12-05)
