@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Moving or renaming the open view no longer leaves "Preview inputs could not be verified" across the bottom of its preview until you reload.
 - DialKit 3. The panel on a view is now DialKit's own, in Studio's light or dark mode and popover look, so it gets DialKit's improvements as they ship: version thumbnails, locking a dial, keyboard shortcuts, and **Copy**, a prompt with the values for your agent. **Save** replaces Studio's Save to code and writes through DialKit's helper on the dev server; it also follows configs kept in a constant or another file. Move the panel by closing it to its button and dragging that. Add, Remove, and Hide DialKit work as before. `motion` is no longer a dependency.
 - Module authors: a module can add Vite plugins with a `vite.ts` beside its `module.ts`, loaded while it is on.
 - A view that imports code with `import()` no longer shows "The latest preview could not be verified" 15 seconds after it opens when that code never runs. Studio now waits only for code the view has run, and still checks lazily loaded code once it loads. Thanks @rostislavpeska.
