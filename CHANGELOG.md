@@ -2,11 +2,19 @@
 
 ## Unreleased
 
+## 0.7.0 (2026-12-21)
+
+DialKit 3, selecting several files in a prototype's navigation, and two fixes for a false "could not be verified" notice. Nothing breaking; DialKit's Save to code is now DialKit's own Save.
+
 - Moving or renaming the open view no longer leaves "Preview inputs could not be verified" across the bottom of its preview until you reload.
 - DialKit 3. The panel on a view is now DialKit's own, in Studio's light or dark mode and popover look, so it gets DialKit's improvements as they ship: version thumbnails, locking a dial, keyboard shortcuts, and **Copy**, a prompt with the values for your agent. **Save** replaces Studio's Save to code and writes through DialKit's helper on the dev server; it also follows configs kept in a constant or another file. Move the panel by closing it to its button and dragging that. Add, Remove, and Hide DialKit work as before. `motion` is no longer a dependency.
 - Module authors: a module can add Vite plugins with a `vite.ts` beside its `module.ts`, loaded while it is on.
 - A view that imports code with `import()` no longer shows "The latest preview could not be verified" 15 seconds after it opens when that code never runs. Studio now waits only for code the view has run, and still checks lazily loaded code once it loads. Thanks @rostislavpeska.
 - In a prototype's navigation, Shift+click selects every row between the one you last clicked and the one you click, so you can drag them into a folder or reorder them together, or delete them in one step (Delete, or **Delete N items** in a row's menu). Before, Shift+click opened the artifact in a new window. ⌘ or Ctrl+click still opens it in a new tab, and Escape clears the selection. Thanks @maxmilneaus.
+
+### Updating from 0.6.1
+
+Follow the [manual upgrade guidance](src/platform/context/ownership.md#updating-a-studio) and preserve local content and settings, then run `pnpm install`: `dialkit` moves to 3.0.0 and `motion` is removed. If your studio loads module Vite plugins its own way, keep one loader in `vite.config.ts`. A view's DialKit config needs no change.
 
 ## 0.6.1 (2026-12-05)
 
