@@ -1,4 +1,4 @@
-// Source changes for a view's dials: Add, Save to code (the `apply` action), and Remove (README.md). Each takes a
+// Source changes for a view's dials: Add and Remove (README.md). DialKit's own Save changes writes tuned values. Each takes a
 // view's source text and returns the new text; nothing here reads or writes files. Edits are surgical, so formatting
 // and comments stay.
 import ts from 'typescript';
@@ -135,80 +135,7 @@ const indentOf = (node: ts.Node, file: ts.SourceFile) => {
   return /^[ \t]*/.exec(file.text.slice(line))![0];
 };
 
-const isLiteral = (node: ts.Expression) =>
-  ts.isNumericLiteral(node) ||
-  ts.isStringLiteral(node) ||
-  ts.isNoSubstitutionTemplateLiteral(node) ||
-  node.kind === ts.SyntaxKind.TrueKeyword ||
-  node.kind === ts.SyntaxKind.FalseKeyword ||
-  (ts.isPrefixUnaryExpression(node) && node.operator === ts.SyntaxKind.MinusToken && ts.isNumericLiteral(node.operand));
-
 const unsafeImage = (value: unknown) => typeof value === 'string' && /^(?:data|blob):/.test(value);
-
-// The edits that make each dial's default in `config` the matching value. Dials without a value are left alone.
-function defaultEdits(
-  config: ts.ObjectLiteralExpression,
-  values: Record<string, unknown>,
-  file: ts.SourceFile,
-  quote: string,
-  prefix = '',
-) {
-  const edits: Edit[] = [];
-  const replace = (node: ts.Node, value: unknown) =>
-    edits.push({ start: node.getStart(file), end: node.end, text: literal(value, quote, indentOf(node, file)) });
-  // Set an object's `default` (or another key), adding the property when it is missing.
-  const setProperty = (object: ts.ObjectLiteralExpression, key: string, value: unknown) => {
-    const existing = object.properties.find(p => keyOf(p, file) === key) as ts.PropertyAssignment | undefined;
-    if (existing) return replace(existing.initializer, value);
-    const last = object.properties[object.properties.length - 1];
-    const at = last ? last.end : object.getStart(file) + 1;
-    edits.push({ start: at, end: at, text: `${last ? ',' : ''} ${key}: ${literal(value, quote)}` });
-  };
-  for (const property of config.properties) {
-    const key = keyOf(property, file);
-    if (key === undefined) throw new Error(`Write the dials in ${prefix || 'this group'} as plain properties.`);
-    if (key === '_collapsed') continue;
-    const path = prefix ? `${prefix}.${key}` : key;
-    const node = unwrap((property as ts.PropertyAssignment).initializer);
-    const value = values[path];
-    if (ts.isObjectLiteralExpression(node)) {
-      const type = typeOf(node);
-      if (type === undefined) {
-        edits.push(...defaultEdits(node, values, file, quote, path));
-        continue;
-      }
-      if (type === 'action' || !(path in values)) continue;
-      if (type === 'spring' || type === 'easing') replace(node, value);
-      else if (type === 'pad') {
-        const pad = value as { x: number; y: number };
-        for (const axis of ['x', 'y'] as const) {
-          const current = node.properties.find(p => keyOf(p, file) === axis) as ts.PropertyAssignment | undefined;
-          const axisNode = current && unwrap(current.initializer);
-          if (axisNode && ts.isArrayLiteralExpression(axisNode) && axisNode.elements[0])
-            replace(axisNode.elements[0], pad[axis]);
-          else if (axisNode && ts.isObjectLiteralExpression(axisNode)) setProperty(axisNode, 'default', pad[axis]);
-          else if (!axisNode) setProperty(node, axis, [pad[axis], -1, 1, 0.01]);
-          else throw new Error(`Write the "${path}" pad's ${axis} axis as [default, min, max, step].`);
-        }
-      } else {
-        if (type === 'image' && unsafeImage(value))
-          throw new Error(
-            `"${path}" holds an uploaded image, which can't be written to code. Pick one of its options instead.`,
-          );
-        setProperty(node, 'default', value);
-      }
-      continue;
-    }
-    if (!(path in values)) continue;
-    if (ts.isArrayLiteralExpression(node)) {
-      const first = node.elements[0] && unwrap(node.elements[0] as ts.Expression);
-      if (!first || !isLiteral(first)) throw new Error(`Write the default of "${path}" as a number.`);
-      replace(first, value);
-    } else if (isLiteral(node)) replace(node, value);
-    else throw new Error(`Write the default of "${path}" as a literal value, so it can be written back.`);
-  }
-  return edits;
-}
 
 // The values a group's hook returns, built from its dials' defaults (after `values`, if given): what Remove writes.
 function resolvedValues(
@@ -268,29 +195,6 @@ const firstOption = (config: unknown) => {
   const option = (config as { options?: unknown[] }).options?.[0];
   return option && typeof option === 'object' ? (option as { value: unknown }).value : (option ?? '');
 };
-
-// Save to code (the `apply` action): make every matching group's current values its new defaults. Returns the new
-// source and the groups it found.
-export function applyDials(source: string, panels: PanelValues[]) {
-  const file = parse(source);
-  syntaxCheck(file);
-  const { hooks } = libraryImports(file);
-  const calls = dialCalls(file, hooks);
-  const quote = quoteOf(file);
-  const edits: Edit[] = [];
-  const applied: string[] = [];
-  for (const panel of panels) {
-    const call = calls.find(c => c.name === panel.name);
-    if (!call) continue;
-    edits.push(...defaultEdits(call.config, panel.values, file, quote));
-    applied.push(panel.name);
-  }
-  if (panels.length && !applied.length)
-    throw new Error(
-      'These dials are not in this view’s file. Reload the view, or save them to code where they are written.',
-    );
-  return { source: apply(source, edits), applied };
-}
 
 // Add: import the hook and start an empty group at the top of the view's component, for the agent to fill.
 export function addDials(source: string, group: string) {
