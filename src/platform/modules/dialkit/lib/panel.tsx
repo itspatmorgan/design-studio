@@ -37,10 +37,17 @@ const slidersMask = `url("data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round'>${SLIDERS.map(d => `<path d='${d}'/>`).join('')}</svg>`,
 )}")`;
 
-// Studio's curation of DialKit's panel (README.md): one line in a group with no dials yet, in place of its controls;
-// the outline sliders icon when collapsed; and the playback speed button only where there is motion to slow. These
+// Studio's curation of DialKit's panel (README.md): Studio's popover look, one white (dark: near-black) card with a
+// hairline ring and a large shadow, and a hairline between groups, where DialKit 3 draws each group as its own flat
+// gray card with no shadow (the values are Studio's theme tokens written out, since the panel renders inside the view,
+// under the view's own system); one line in a group with no dials yet, in place of its controls; the outline sliders
+// icon when collapsed; and the playback speed button only where there is motion to slow. These
 // select DialKit's class names, so check them after each DialKit upgrade.
 const STYLE = `
+  .dialkit-root[data-theme='light'] { --dial-glass-bg: oklch(1 0 0); --dial-border: oklch(0.145 0 0 / 0.1); --dial-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1); --dial-shadow-collapsed: var(--dial-shadow); }
+  .dialkit-root[data-theme='dark'] { --dial-glass-bg: oklch(0.205 0 0); --dial-border: oklch(1 0 0 / 0.1); --dial-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.4), 0 4px 6px -4px rgb(0 0 0 / 0.4); --dial-shadow-collapsed: var(--dial-shadow); }
+  .dialkit-root .dialkit-panel { --join: 0px; --panel-gap: 1px; }
+  .dialkit-root .dialkit-panel .dialkit-panel-inner:not([data-bubble]):not([data-morphing]) { border-radius: var(--edge); background: linear-gradient(var(--dial-border), var(--dial-border)), var(--dial-glass-bg); box-shadow: 0 0 0 1px var(--dial-border), var(--dial-shadow) !important; transition: box-shadow 0.2s ease-out; }
   .dialkit-root .dialkit-panel-controls:not(:has(> .dialkit-folder-content .dialkit-folder-inner > *)) > .dialkit-folder-header :is(.dialkit-panel-section-toolbar-clip, .dialkit-panel-actions) { display: none; }
   .dialkit-root .dialkit-panel-controls:not(:has(> .dialkit-folder-content .dialkit-folder-inner > *)) > .dialkit-folder-header::after { content: 'No dials yet. Ask your agent to add some.'; display: block; padding: 0 var(--panel-inset, 0) 12px; font-size: 13px; line-height: 1.5; color: var(--dial-text-label); }
   .dialkit-root .dialkit-panel-inner[data-collapsed='true'] .dialkit-panel-icon { visibility: hidden; }
