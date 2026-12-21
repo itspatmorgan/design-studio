@@ -85,7 +85,7 @@ For existing code, give your agent an accessible React repository, folder, or pa
 
 ## How do I organize artifacts?
 
-Use **+** in navigation to add artifacts or folders. Drag to move or reorder them. The first available artifact is where the prototype opens.
+Use **+** in navigation to add artifacts or folders. Drag to move or reorder them. Shift+click selects everything between the row you last clicked and this one, so you can drag or delete several at once; Escape clears the selection, and ⌘ or Ctrl+click still opens an artifact in a new tab. The first available artifact is where the prototype opens.
 
 Right-click an item for file actions. Shared links use permanent prototype and artifact IDs, so renaming or moving a file within its prototype preserves that link. Navigation continues to reflect the actual filenames and folders.
 

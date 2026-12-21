@@ -8,15 +8,15 @@ toc: true
 
 ## Tune a view
 
-Right-click a view in the prototype's navigation and choose **Add DialKit**. The DialKit panel appears in the corner of the view and walks you through the next steps. Ask your agent in chat for the dials you want, such as card spacing, corner radius, or type size. They appear in the panel as the agent adds them, in a group for each part of the design, such as Card or Buttons.
+Right-click a view in the prototype's navigation and choose **Add DialKit**. The DialKit panel appears in the corner of the view. Ask your agent in chat for the dials you want, such as card spacing, corner radius, or type size. They appear in the panel as the agent adds them, in a group for each part of the design, such as Card or Buttons.
 
-Drag the dials and the view updates as you go. The versions menu at the top of each group keeps a tuning so you can compare it with others. To start a group over, press the reset button beside it: its dials go back to the values in the code. Tuning lasts until you reload the view.
+Drag the dials and the view updates as you go. Each group keeps versions of its tuning under its Save and Copy buttons: **+** starts a new one and the thumbnails switch between them, so you can compare. To start a group over, press its reset button: its dials go back to the values in the code. Tuning lasts until you reload the view. To move the panel, close it to its button and drag that; it opens again from where you leave it.
 
 ## Save it to the code
 
-When it looks right, press **Save to code**, the save button beside the versions menu. It's greyed out until you've changed something, and turns green with a check when it's done. Each group has its own button and saves just that group. The values become the dials' new defaults in the view's code, so they stay after a reload and your agent sees them too.
+When it looks right, press **Save** in that group. It's dimmed until you've changed something, and shows a check when it's done. The values become the dials' new defaults in the view's code, so they stay after a reload and your agent sees them too.
 
-If the file changed since the view loaded, Save to code stops rather than overwrite it. Wait for the view to update and press it again.
+If the file changed since the view loaded, Save won't overwrite it. Wait for the view to update and press it again. Anything Save can't write, it copies as a prompt instead: paste it to your agent. **Copy**, beside it, does the same for every value in the group.
 
 ## Hide or remove it
 

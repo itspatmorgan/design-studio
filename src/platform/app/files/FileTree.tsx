@@ -8,7 +8,8 @@ import { FileActionItems } from '@/platform/app/shell/FileActionItems';
 // edits; _helpers; images and other files) is hidden until you choose Show all
 // files (in the header's … menu), and then opens in your editor. In your own prototypes you can also create, rename (F2), move
 // (drag and drop), arrange (drag, or Move up and down), and delete (to the Trash) files and folders, like a file browser, and
-// arrange artifacts to determine the opening artifact. Every change
+// arrange artifacts to determine the opening artifact. Shift+click selects the rows between two (selection.ts), to drag
+// or delete them together; ⌘ or Ctrl+click still opens an artifact in a new tab. Every change
 // is a plain file change, so agents see the same thing. On the deployed site, it lists the
 // prototype's items, from the manifest.
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type ComponentType } from 'react';
@@ -41,6 +42,7 @@ import {
   useMe,
   type FileNode,
   type FileOp,
+  type FileOpResult,
 } from '@/platform/app/data/files';
 import type { Artifact, Manifest, Prototype } from '@/platform/app/data/types';
 import { artifactAvailability, isHelper } from '@/platform/core/fileTypes';
@@ -54,7 +56,8 @@ import {
 import { navIndent, navRow, navRowState } from '@/platform/app/shell/nav';
 import { artifactUrl } from '@/platform/app/artifacts/artifactLinks';
 import { place } from '@/platform/core/order';
-import { DRAG_KIND, DragRow, type Dropped, type Operations } from './DragRow';
+import { DRAG_KIND, DragRow, type Dropped, type Moving, type Operations } from './DragRow';
+import { outermost, range, shownOrder } from './selection';
 import { FILE_TYPES, fileTypeModules } from '@/platform/app/data/fileTypes';
 import { useShowAllFiles } from '@/platform/app/shell/appPrefs';
 import { Button } from '@/platform/systems/studio/components/button';
@@ -266,7 +269,11 @@ type TreeNavigation = {
   folderCommand: { version: number; expanded: boolean };
   onFoldersExpanded: (open: boolean) => void;
 };
-export type NewFileOption = { target: string; label: string; icon: typeof File01Icon };
+export type NewFileOption = {
+  target: string;
+  label: string;
+  icon: typeof File01Icon;
+};
 export type FileTreePolicy = {
   scope: 'prototype' | 'systemContent';
   noun: 'artifacts' | 'files';
@@ -297,7 +304,12 @@ export type FileTreeProps = {
   rememberExpansion?: boolean;
   externalFilter?: { query: string; searching: boolean };
   contentIcon?: ReactNode;
-  branch?: { label: string; path: string; active: boolean; defaultExpanded?: boolean };
+  branch?: {
+    label: string;
+    path: string;
+    active: boolean;
+    defaultExpanded?: boolean;
+  };
   navigation?: TreeNavigation;
 };
 
@@ -379,7 +391,7 @@ export default function FileTree({
   const [closed, setClosed] = useState(() => savedFolders?.closed ?? new Set<string>());
   const commandVersion = useRef(savedFolders?.commandVersion ?? -1);
   const [editing, setEditing] = useState<Editing>(null);
-  const [confirmDelete, setConfirmDelete] = useState<FileNode | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<FileNode[] | null>(null);
   const [overTop, setOverTop] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const filterRef = useRef<HTMLInputElement>(null);
@@ -402,7 +414,11 @@ export default function FileTree({
     }
   }, [navigation?.folderCommand.version, dirSignature]);
   useEffect(() => {
-    if (navigation) folderState.set(proto.id, { closed, commandVersion: commandVersion.current });
+    if (navigation)
+      folderState.set(proto.id, {
+        closed,
+        commandVersion: commandVersion.current,
+      });
   }, [proto.id, closed]);
   useEffect(() => {
     navigation?.onFoldersExpanded(allOpen);
@@ -427,41 +443,62 @@ export default function FileTree({
   // Show all files exposes helpers and assets as well as artifacts.
   const noun = showAll ? 'files' : policy.noun;
 
-  // Runs a change, then takes the new manifest. If it moved or removed the open view, go to
-  // its new place (or the prototype's first view) first, so the old address is never reloaded.
-  async function run(op: FileOp) {
-    // What a delete removed, named the way the tree shows it, for the message after.
-    const base = 'path' in op ? (op.path.split('/').pop() ?? '') : '';
-    const deleted =
-      op.op === 'delete'
-        ? findNode(files ?? [], op.path)?.dir || items.has(op.path)
-          ? artifactLabel(base)
-          : base
-        : '';
+  // Rows selected with Shift+click, to drag or delete together (selection.ts). The range runs from the anchor, the row
+  // last clicked without Shift (or the open artifact), to the clicked row. A plain click or Escape clears it, and a
+  // row that's no longer shown drops out of it.
+  const [selected, setSelected] = useState<string[]>([]);
+  const anchor = useRef<string | null>(null);
+  const order = shownOrder(shown, row => isOpen(row.path) && !policy.bundleItem?.(row as FileNode, items));
+  const selection = selected.filter(p => order.includes(p));
+  const inSelection = (path: string) => selection.length > 1 && selection.includes(path);
+  // Called first on a row's click. Shift+click selects in a tree you can change, instead of the browser opening a
+  // new window; ⌘ and Ctrl+click keep their browser meaning (a new tab).
+  const select = (node: FileNode) => (e: React.MouseEvent) => {
+    if (!editable || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.shiftKey) {
+      e.preventDefault();
+      // Keeps a folder from opening or closing (a Base UI trigger's own handler).
+      (e as { preventBaseUIHandler?: () => void }).preventBaseUIHandler?.();
+      setSelected(range(order, anchor.current ?? current?.path ?? null, node.path));
+      return;
+    }
+    anchor.current = node.path;
+    setSelected([]);
+  };
+
+  // Runs a change, or several in turn (a selection), then takes the new manifest. If one moved or removed the open
+  // view, go to its new place (or the prototype's first view) first, so the old address is never reloaded.
+  async function run(ops: FileOp | FileOp[]) {
+    const list = Array.isArray(ops) ? [...ops] : [ops];
+    if (!list.length) return;
+    let open = current?.path;
+    const affectsOpen = (op: FileOp) =>
+      Boolean(open) &&
+      (op.op === 'rename' || op.op === 'move' || op.op === 'delete' || op.op === 'reorder') &&
+      'path' in op &&
+      within(open!, op.path);
+    // Deleting the open view last, so the view opened in its place isn't one deleted after.
+    if (list.every(op => op.op === 'delete')) list.sort((a, b) => Number(affectsOpen(a)) - Number(affectsOpen(b)));
+    // What deletes removed, named the way the tree shows them, for the message after.
+    const deleted: string[] = [];
+    let trashedTo: string | undefined;
+    let relinked = false;
+    let result: FileOpResult | undefined;
     try {
-      const result = await fileOp(proto, op);
-      const open = current?.path;
-      if (
-        open &&
-        (op.op === 'rename' ||
-          op.op === 'move' ||
-          op.op === 'delete' ||
-          (op.op === 'reorder' && result.path !== op.path)) &&
-        within(open, op.path)
-      ) {
-        const moved = result.path && `${result.path}${open.slice(op.path.length)}`;
-        const next = moved && itemsOf(result.manifest, proto).find(i => i.path === moved);
-        await navigate(next ? artifactLink(proto, next) : prototypeLink(proto));
+      for (const op of list) {
+        const base = 'path' in op ? (op.path.split('/').pop() ?? '') : '';
+        if (op.op === 'delete')
+          deleted.push(findNode(files ?? [], op.path)?.dir || items.has(op.path) ? artifactLabel(base) : base);
+        result = await fileOp(proto, op);
+        if ('path' in op && affectsOpen(op) && (op.op !== 'reorder' || result.path !== op.path)) {
+          const moved = result.path && `${result.path}${open!.slice(op.path.length)}`;
+          const next = moved && itemsOf(result.manifest, proto).find(i => i.path === moved);
+          await navigate(next ? artifactLink(proto, next) : prototypeLink(proto));
+          open = next ? next.path : undefined;
+        }
+        trashedTo ??= result.trashedTo;
+        relinked ||= Boolean(result.relinkedFiles?.length);
       }
-      reload();
-      if (result.trashedTo) {
-        toast.add({
-          title: `Moved “${deleted}” to ${result.trashedTo === 'the Trash' ? 'the Trash' : `${result.trashedTo} (no Trash on this computer)`}`,
-        });
-      } else if (result.relinkedFiles?.length) {
-        toast.add({ title: op.op === 'rename' ? 'Renamed. References updated.' : 'Moved. References updated.' });
-      }
-      return result;
     } catch (e) {
       const message = (e as Error).message;
       // The name may belong to a file the nav is hiding.
@@ -473,7 +510,22 @@ export default function FileTree({
           ? " It's hidden: choose Show all files in the … menu."
           : '';
       toast.add({ type: 'error', title: message + hint });
+      return;
+    } finally {
+      // Also after a failure part way through a selection, so the tree shows what did change.
+      reload();
     }
+    if (trashedTo) {
+      const what = deleted.length === 1 ? `“${deleted[0]}”` : `${deleted.length} items`;
+      toast.add({
+        title: `Moved ${what} to ${trashedTo === 'the Trash' ? 'the Trash' : `${trashedTo} (no Trash on this computer)`}`,
+      });
+    } else if (relinked) {
+      toast.add({
+        title: list[0].op === 'rename' ? 'Renamed. References updated.' : 'Moved. References updated.',
+      });
+    }
+    return result;
   }
 
   // Switches a view to lofi or back (for a type with `fidelity`): its file carries the marker.
@@ -507,14 +559,15 @@ export default function FileTree({
     editable && node.path !== 'meta.json' && !fixed(node) && (policy.movable?.(node) ?? true);
   const canMoveTo = (source: { path: string; dir: boolean }, folder: string) =>
     policy.canMoveTo?.(source, folder) ?? true;
-  // What dropping `source` on a row may do. A folder that's open has its contents below it, so "after" it is inside it.
+  // What dropping the dragged rows on a row may do. A folder that's open has its contents below it, so "after" it is
+  // inside it.
   const operationsFor =
     (target: FileNode, open: boolean) =>
-    (source: { path: string; dir: boolean }): Operations => {
+    (group: Moving[]): Operations => {
       const ordering = policy.reorder && !q;
       return {
         combine:
-          target.dir && parentOf(source.path) !== target.path && canMoveTo(source, target.path)
+          target.dir && group.some(m => parentOf(m.path) !== target.path) && group.every(m => canMoveTo(m, target.path))
             ? 'available'
             : 'not-available',
         'reorder-before': ordering ? 'available' : 'not-available',
@@ -522,28 +575,31 @@ export default function FileTree({
       };
     };
   const siblingsOf = (path: string) => (parentOf(path) ? findNode(nodes, parentOf(path))?.children : nodes) ?? [];
-  // Puts `path` before `before` (a path in the same folder, or '' for last), in that folder or `to`.
-  function arrange(path: string, to: string, before: string) {
-    const sibs = to === parentOf(path) ? siblingsOf(path).map(n => n.path) : null;
+  // Puts `paths` before `before` (a path in the same folder, or '' for last), in their order, in that folder or `to`.
+  function arrange(paths: string[], to: string, before: string) {
+    const [path] = paths;
+    const sibs = paths.length === 1 && to === parentOf(path) ? siblingsOf(path).map(n => n.path) : null;
     if (sibs && place(sibs, path, before).every((p, i) => p === sibs[i])) return;
-    run({ op: 'reorder', path, to, before });
+    run(paths.map(path => ({ op: 'reorder', path, to, before })));
   }
-  function drop(path: string, target: string | null, operation: Dropped) {
+  function drop(group: Moving[], target: string | null, operation: Dropped) {
+    const paths = group.map(m => m.path);
     if (target === null) {
       // the empty space below the tree: the top level, last
-      if (!policy.reorder) run({ op: 'move', path, to: '' });
-      else arrange(path, '', '');
+      if (!policy.reorder)
+        run(paths.filter(p => parentOf(p) !== '' || paths.length === 1).map(path => ({ op: 'move', path, to: '' })));
+      else arrange(paths, '', '');
       return;
     }
     if (operation === 'combine') {
-      run({ op: 'move', path, to: target });
+      run(paths.filter(p => parentOf(p) !== target).map(path => ({ op: 'move', path, to: target })));
       return;
     }
     const parent = parentOf(target);
     const others = (parent ? (findNode(nodes, parent)?.children ?? []) : nodes)
       .map(n => n.path)
-      .filter(p => p !== path);
-    arrange(path, parent, operation === 'reorder-before' ? target : (others[others.indexOf(target) + 1] ?? ''));
+      .filter(p => !paths.includes(p));
+    arrange(paths, parent, operation === 'reorder-before' ? target : (others[others.indexOf(target) + 1] ?? ''));
   }
   const dropRef = useRef(drop);
   dropRef.current = drop;
@@ -555,8 +611,7 @@ export default function FileTree({
     const stops = [
       dropTargetForElements({
         element: list,
-        canDrop: ({ source }) =>
-          dragged(source) && canMoveTo({ path: String(source.data.path), dir: Boolean(source.data.dir) }, ''),
+        canDrop: ({ source }) => dragged(source) && (source.data.group as Moving[]).every(m => canMoveTo(m, '')),
         onDrag: ({ location }) => setOverTop(location.current.dropTargets[0]?.element === list),
         onDragLeave: () => setOverTop(false),
         onDrop: () => setOverTop(false),
@@ -566,14 +621,15 @@ export default function FileTree({
         onDrop: ({ source, location }) => {
           const target = location.current.dropTargets[0];
           if (!target || (target.element !== list && target.data.scope !== treeScope)) return;
-          const path = String(source.data.path);
+          const group = source.data.group as Moving[];
+          setSelected([]);
           if (target.element === list) {
-            dropRef.current(path, null, 'combine');
+            dropRef.current(group, null, 'combine');
             return;
           }
           const instruction = extractInstruction(target.data);
           if (instruction && !instruction.blocked)
-            dropRef.current(path, String(target.data.path), instruction.operation);
+            dropRef.current(group, String(target.data.path), instruction.operation);
         },
       }),
     ];
@@ -586,13 +642,27 @@ export default function FileTree({
     const at = sibs.findIndex(n => n.path === node.path);
     const can = editable && policy.reorder && !q && node.path !== 'meta.json' && at >= 0;
     return {
-      up: can && at > 0 ? () => arrange(node.path, parentOf(node.path), sibs[at - 1].path) : null,
+      up: can && at > 0 ? () => arrange([node.path], parentOf(node.path), sibs[at - 1].path) : null,
       down:
-        can && at < sibs.length - 1 ? () => arrange(node.path, parentOf(node.path), sibs[at + 2]?.path ?? '') : null,
+        can && at < sibs.length - 1 ? () => arrange([node.path], parentOf(node.path), sibs[at + 2]?.path ?? '') : null,
     };
   };
 
-  // F2 renames, Delete (or ⌘⌫) moves to the Trash, on the focused row.
+  const changeableNode = (node: FileNode) => editable && node.path !== 'meta.json' && !fixed(node);
+  // A row in a selection acts for the selection: what's dragged with it, or deleted with it.
+  const selectedNodes = (node: FileNode, can: (n: FileNode) => boolean): FileNode[] =>
+    inSelection(node.path)
+      ? outermost(selection)
+          .map(p => findNode(nodes, p))
+          .filter((n): n is FileNode => Boolean(n && can(n)))
+      : [node];
+  const dragGroup = (node: FileNode) => (): Moving[] =>
+    selectedNodes(node, movable).map(n => ({
+      path: n.path,
+      dir: Boolean(n.dir),
+    }));
+
+  // F2 renames, Delete (or ⌘⌫) moves to the Trash, on the focused row (with the rest of a selection it's in).
   const keyProps = (node: FileNode) =>
     editable && node.path !== 'meta.json' && !fixed(node)
       ? {
@@ -603,7 +673,7 @@ export default function FileTree({
             }
             if (e.key === 'Delete' || (e.key === 'Backspace' && e.metaKey)) {
               e.preventDefault();
-              setConfirmDelete(node);
+              setConfirmDelete(selectedNodes(node, changeableNode));
             }
             if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
               const move = e.key === 'ArrowUp' ? moves(node).up : moves(node).down;
@@ -669,7 +739,10 @@ export default function FileTree({
                 edit={
                   menuItem && available.source.available
                     ? () => {
-                        void navigate({ ...artifactLink(proto, menuItem), search: { mode: 'source' } } as never);
+                        void navigate({
+                          ...artifactLink(proto, menuItem),
+                          search: { mode: 'source' },
+                        } as never);
                       }
                     : undefined
                 }
@@ -732,9 +805,10 @@ export default function FileTree({
                 <ContextMenuItem
                   key='delete'
                   variant='destructive'
-                  onClick={() => setTimeout(() => setConfirmDelete(node))}
+                  onClick={() => setTimeout(() => setConfirmDelete(selectedNodes(node, changeableNode)))}
                 >
-                  <HugeiconsIcon icon={Delete02Icon} /> Delete
+                  <HugeiconsIcon icon={Delete02Icon} />{' '}
+                  {inSelection(node.path) ? `Delete ${selectedNodes(node, changeableNode).length} items` : 'Delete'}
                 </ContextMenuItem>
               ),
             ],
@@ -801,9 +875,14 @@ export default function FileTree({
                 <Link
                   {...artifactLink(proto, bundled)}
                   {...keyProps(node)}
+                  onClick={select(node)}
                   aria-current={current && within(current.path, node.path) ? 'page' : undefined}
+                  data-selected={inSelection(node.path) || undefined}
                   style={indent(depth)}
-                  className={cn(row, navRowState(Boolean(current && within(current.path, node.path))))}
+                  className={cn(
+                    row,
+                    navRowState(Boolean(current && within(current.path, node.path)) || inSelection(node.path)),
+                  )}
                 >
                   {contentIcon ?? (
                     <HugeiconsIcon
@@ -835,6 +914,7 @@ export default function FileTree({
                 path={node.path}
                 dir
                 canDrag={movable(node)}
+                group={dragGroup(node)}
                 operationsFor={operationsFor(node, open)}
               >
                 {rowMenu(
@@ -843,8 +923,14 @@ export default function FileTree({
                   <CollapsibleTrigger
                     draggable={false}
                     {...keyProps(node)}
+                    onClick={select(node)}
+                    data-selected={inSelection(node.path) || undefined}
                     style={indent(depth)}
-                    className={cn(row, 'text-left font-medium text-sidebar-foreground hover:bg-sidebar-foreground/5')}
+                    className={cn(
+                      row,
+                      'text-left font-medium text-sidebar-foreground hover:bg-sidebar-foreground/5',
+                      inSelection(node.path) && 'bg-sidebar-foreground/10 hover:bg-sidebar-foreground/10',
+                    )}
                   >
                     <HugeiconsIcon
                       icon={ArrowDown01Icon}
@@ -887,6 +973,7 @@ export default function FileTree({
             dir={false}
             canDrag={movable(node)}
             url={artifactUrl(proto, item)}
+            group={dragGroup(node)}
             operationsFor={operationsFor(node, false)}
           >
             {rowMenu(
@@ -896,9 +983,11 @@ export default function FileTree({
                 {...artifactLink(proto, item)}
                 draggable={false} // the row is what drags (DragRow.tsx), not the link
                 {...keyProps(node)}
+                onClick={select(node)}
                 aria-current={active ? 'page' : undefined}
+                data-selected={inSelection(node.path) || undefined}
                 style={indent(depth)}
-                className={cn(row, navRowState(active))}
+                className={cn(row, navRowState(active || inSelection(node.path)))}
               >
                 {contentIcon ?? (
                   <HugeiconsIcon
@@ -921,6 +1010,7 @@ export default function FileTree({
           path={node.path}
           dir={false}
           canDrag={movable(node)}
+          group={dragGroup(node)}
           operationsFor={operationsFor(node, false)}
         >
           {rowMenu(
@@ -929,13 +1019,18 @@ export default function FileTree({
             <button
               type='button'
               title='Open in editor'
-              onClick={() => openInEditor(proto, node.path)}
+              onClick={e => {
+                select(node)(e);
+                if (!e.defaultPrevented) openInEditor(proto, node.path);
+              }}
               draggable={false}
               {...keyProps(node)}
+              data-selected={inSelection(node.path) || undefined}
               style={indent(depth)}
               className={cn(
                 row,
                 'text-left text-muted-foreground hover:bg-sidebar-foreground/5 hover:text-sidebar-accent-foreground',
+                inSelection(node.path) && 'bg-sidebar-foreground/10 text-sidebar-accent-foreground',
               )}
             >
               <HugeiconsIcon icon={File01Icon} size={14} className='shrink-0 opacity-70' />
@@ -951,6 +1046,9 @@ export default function FileTree({
 
   return (
     <nav
+      onKeyDown={e => {
+        if (e.key === 'Escape' && selection.length) setSelected([]);
+      }}
       className={cn(
         'group/tree flex min-h-0 flex-col',
         branch ? 'gap-0.5' : 'space-y-1.5 px-2 pt-3 pb-3',
@@ -1077,7 +1175,10 @@ export default function FileTree({
         {/* The whole list is the drop target for the top level (the end of it). */}
         <div
           ref={listRef}
-          className={cn('flex min-h-0 flex-1 flex-col gap-0.5 rounded-md', overTop && 'bg-sidebar-foreground/5')}
+          className={cn(
+            'flex min-h-0 flex-1 flex-col gap-0.5 rounded-md select-none',
+            overTop && 'bg-sidebar-foreground/5',
+          )}
         >
           {branch && !q && !shown.length && !editing && (
             <p className='px-3 py-1 text-[12px] text-muted-foreground'>Empty folder</p>
@@ -1100,29 +1201,33 @@ export default function FileTree({
         }}
       >
         <DialogContent showCloseButton={false}>
-          <DialogHeader>
-            <DialogTitle>
-              Delete “
-              {confirmDelete &&
-                (confirmDelete.dir || items.has(confirmDelete.path)
-                  ? artifactLabel(confirmDelete.name)
-                  : confirmDelete.name)}
-              ”?
-            </DialogTitle>
-            <DialogDescription>
-              {confirmDelete?.dir ? 'The folder and everything in it move' : 'It moves'} to the Trash, where you can
-              restore it.
-              {confirmDelete?.dir &&
-                !showAll &&
-                (() => {
-                  const full = findNode(files ?? [], confirmDelete.path);
-                  const hidden = full ? hiddenInside(full, items) : [];
-                  if (!hidden.length) return null;
-                  const names = [...new Set(hidden.map(p => (p.includes('/') ? `${p.split('/')[0]}/` : p)))];
-                  return ` This includes ${hidden.length} ${hidden.length === 1 ? 'file' : 'files'} not shown in the nav: ${names.slice(0, 3).join(', ')}${names.length > 3 ? ', …' : ''}.`;
-                })()}
-            </DialogDescription>
-          </DialogHeader>
+          {(() => {
+            const pending = confirmDelete ?? [];
+            const one = pending.length === 1 ? pending[0] : null;
+            const hidden = showAll
+              ? []
+              : pending.flatMap(node => {
+                  const full = node.dir ? findNode(files ?? [], node.path) : undefined;
+                  return full ? hiddenInside(full, items) : [];
+                });
+            const names = [...new Set(hidden.map(p => (p.includes('/') ? `${p.split('/')[0]}/` : p)))];
+            return (
+              <DialogHeader>
+                <DialogTitle>
+                  {one
+                    ? `Delete “${one.dir || items.has(one.path) ? artifactLabel(one.name) : one.name}”?`
+                    : `Delete ${pending.length} items?`}
+                </DialogTitle>
+                <DialogDescription>
+                  {one
+                    ? `${one.dir ? 'The folder and everything in it move' : 'It moves'} to the Trash, where you can restore it.`
+                    : 'They move to the Trash, where you can restore them.'}
+                  {hidden.length > 0 &&
+                    ` This includes ${hidden.length} ${hidden.length === 1 ? 'file' : 'files'} not shown in the nav: ${names.slice(0, 3).join(', ')}${names.length > 3 ? ', …' : ''}.`}
+                </DialogDescription>
+              </DialogHeader>
+            );
+          })()}
           <DialogFooter>
             <Button variant='outline' onClick={() => setConfirmDelete(null)}>
               Cancel
@@ -1130,9 +1235,10 @@ export default function FileTree({
             <Button
               variant='destructive'
               onClick={() => {
-                const node = confirmDelete;
+                const pending = confirmDelete ?? [];
                 setConfirmDelete(null);
-                if (node) run({ op: 'delete', path: node.path });
+                setSelected([]);
+                run(pending.map(node => ({ op: 'delete', path: node.path })));
               }}
             >
               Delete

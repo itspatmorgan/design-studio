@@ -1,5 +1,5 @@
-// DialKit in the Studio app (README.md): Add and Remove in a view's menu, Hide and Show in the open prototype's
-// menu, and the toast for a Save to code that failed in a preview. All of it is local: published sites have no DialKit.
+// DialKit in the Studio app (README.md): Add and Remove in a view's menu, and Hide and Show in the open prototype's
+// menu. All of it is local: published sites have no DialKit.
 import { useEffect, useSyncExternalStore } from 'react';
 import { SlidersHorizontalIcon, ViewIcon, ViewOffSlashIcon } from '@hugeicons/core-free-icons';
 import type { ModuleApp } from '#studio/ui';
@@ -58,7 +58,7 @@ async function rewrite(proto: Prototype, path: string, request: object) {
   await writeSource(proto, path, next.content, version);
 }
 
-// While a prototype is open: the shortcut in the app, and a toast for a Save to code that failed in its preview.
+// While a prototype is open, the shortcut works in the app as well as in its preview.
 let listening = false;
 function listen() {
   if (listening) return;
@@ -68,9 +68,6 @@ function listen() {
     event.preventDefault();
     setHidden(!isHidden());
   });
-  new BroadcastChannel(CHANNEL).onmessage = ({ data }: MessageEvent<ChannelMessage>) => {
-    if (data?.kind === 'error') toast.add({ type: 'error', title: data.message });
-  };
 }
 
 export default {
@@ -91,7 +88,7 @@ export default {
           mutates: true,
           async run({ proto, item }) {
             await rewrite(proto, item.path, { action: 'add', group: artifactLabel(item.path) });
-            toast.add({ title: 'DialKit added' });
+            toast.add({ title: 'DialKit added. Ask your agent for dials.' });
           },
         },
       ];
