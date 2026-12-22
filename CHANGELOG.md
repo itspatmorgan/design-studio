@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Resizing the section navigation no longer sticks when you let go over a preview: the navigation follows the pointer across it and the drag ends on release.
+- Code blocks in a light-only system stay readable when Studio is in dark mode. Highlighting now follows the nearest color mode, so a local light or dark scope gets matching syntax colors.
+
 ## 0.7.1 (2026-12-21)
 
 Security updates for dependencies. Nothing breaking.
