@@ -16,7 +16,7 @@ Build release candidates in a separate clean clone. Keep the maintainer's real p
 
 ## Release announcement
 
-Publish only when explicitly directed. Before announcement, verify installation from the exact public tag, demo interactions, direct links, and reloads. Update this repository's installation guide and README prompt, and the website repository's installation prompts, to the new tag: `src/data/design-studio-setup.ts` and `src/data/design-studio-agent.txt`.
+Publish only when explicitly directed. Before announcement, verify installation from the exact public tag, demo interactions, direct links, and reloads. The release pull request moves this repository's installation guide and README prompt to the new tag. After publishing, Publish release dispatches the website's `design-studio-release.yml` with the version, which points the website's installation prompts at the tag, checks and builds the site, commits to its `main` and deploys it. That dispatch uses `WEBSITE_DEPLOY_TOKEN`, as Publish demo does.
 
 ## Cut a release
 
@@ -35,7 +35,7 @@ Publish only when explicitly directed. Before announcement, verify installation 
 
 3. Exercise the built viewer, including direct prototype links and reloads. Record the candidate commit, results, and limitations for review. Repeat affected checks after changes.
 4. Open a release pull request with the version and notes. With explicit release authorization, merge it.
-5. Once that commit's `Checks and deployment` run passes, [Publish release](../../../../.github/workflows/release.yml) reads `PLATFORM_VERSION`, and if `v<version>` has no tag yet, tags the commit and publishes a GitHub release titled `<version>` whose notes are that version's `CHANGELOG.md` section. Other pushes to `main` leave releases alone. A missing changelog section fails the run without tagging. No script edits files or rolls back changes for you.
+5. Once that commit's `Checks and deployment` run passes, [Publish release](../../../../.github/workflows/release.yml) reads `PLATFORM_VERSION`, and if `v<version>` has no tag yet, tags the commit and publishes a GitHub release titled `<version>` whose notes are that version's `CHANGELOG.md` section. Other pushes to `main` leave releases alone. A missing changelog section fails the run without tagging. It then has the website update its installation prompts, as [Release announcement](#release-announcement) describes. No script edits files or rolls back changes for you.
 
 ## After pushing
 
