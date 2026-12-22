@@ -24,7 +24,7 @@ import { dependencyResolver, importsOf, sourceFiles } from '../lib/imports.js';
 //     ['/__studio_globs__/*'] placeholder, so a new section and archived files reach it (src/platform/node/build/vite-globs-plugin.js)
 // Usage: node src/platform/node/check/check-modules.js
 import fs from 'node:fs';
-import { themeUsageProblems } from '../lib/theme-usage.js';
+import { themeUsage } from '../lib/theme-usage.js';
 import { inventories } from '../build/vite-css-plugin.js';
 import { TEAM_MODULES_ROOT, TEAM_SYSTEMS_ROOT, moduleIdOfPath } from '../../core/roots.ts';
 import { tailwindThemeProblems } from '../lib/tailwind-theme.js';
@@ -109,25 +109,26 @@ const customPrototypeTheme = {
   themeClass: 'prototype-unstyled',
   inventory: { base: new Map(), modes: new Map() },
 };
-problems.push(
-  ...(await themeUsageProblems([...themeSystems, customPrototypeTheme], system => {
-    if (system === customPrototypeTheme)
-      return prototypeThemeFiles.filter(file => themePrototypePolicy.scopeOf(file)?.system === null);
-    const dirs =
-      system.role === 'platform'
-        ? ['src/platform', TEAM_MODULES_ROOT, system.dir + 'components']
-        : [system.dir + 'components'];
-    // The platform system's components are inside src/platform, so a file can be listed by two folders.
-    const files = [...new Set(dirs.flatMap(dir => [...sourceFiles(path.join(ROOT, dir))]))].filter(
-      file => /\.[cm]?[jt]sx?$/.test(file) && !/\.(?:test|spec)\.[cm]?[jt]sx?$/.test(file),
-    );
-    const prototypeFiles =
-      system.role === 'platform'
-        ? []
-        : prototypeThemeFiles.filter(file => themePrototypePolicy.scopeOf(file)?.system === path.basename(system.dir));
-    return [...files, ...prototypeFiles];
-  })),
-);
+const themeUsageResult = await themeUsage([...themeSystems, customPrototypeTheme], system => {
+  if (system === customPrototypeTheme)
+    return prototypeThemeFiles.filter(file => themePrototypePolicy.scopeOf(file)?.system === null);
+  const dirs =
+    system.role === 'platform'
+      ? ['src/platform', TEAM_MODULES_ROOT, system.dir + 'components']
+      : [system.dir + 'components'];
+  // The platform system's components are inside src/platform, so a file can be listed by two folders.
+  const files = [...new Set(dirs.flatMap(dir => [...sourceFiles(path.join(ROOT, dir))]))].filter(
+    file => /\.[cm]?[jt]sx?$/.test(file) && !/\.(?:test|spec)\.[cm]?[jt]sx?$/.test(file),
+  );
+  const prototypeFiles =
+    system.role === 'platform'
+      ? []
+      : prototypeThemeFiles.filter(file => themePrototypePolicy.scopeOf(file)?.system === path.basename(system.dir));
+  return [...files, ...prototypeFiles];
+});
+problems.push(...themeUsageResult.problems);
+// A warning, not a failure: a prototype's own class names can look like token utilities.
+for (const warning of themeUsageResult.warnings) console.warn(`[modules] Warning: ${warning}`);
 
 for (const m of specs) {
   if (m.section?.folder && !fs.existsSync(path.join(ROOT, m.section.folder))) {

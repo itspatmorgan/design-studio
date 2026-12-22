@@ -360,7 +360,7 @@ test('Tailwind inventories allow intentional omissions and reject inherited refe
 
 test('utility diagnostics distinguish omitted tokens from unrelated text', async () => {
   const { themeInventory } = await import('./tailwind-theme.js');
-  const { themeUsageProblems, literalCandidates } = await import('./theme-usage.js');
+  const { themeUsage, literalCandidates } = await import('./theme-usage.js');
   assert.deepEqual(literalCandidates('window.addEventListener("blur", handler);', 'event.ts'), []);
   const dir = temporary();
   try {
@@ -370,7 +370,7 @@ test('utility diagnostics distinguish omitted tokens from unrelated text', async
       styling: 'tailwind',
       inventory: themeInventory('.example-theme { --shadow-sm: 0 1px black; }', 'example-theme'),
     };
-    const problems = await themeUsageProblems([system], () => [file]);
+    const { problems } = await themeUsage([system], () => [file]);
     assert.equal(problems.length, 2);
     assert.match(problems[0], /shadow-lg requires --shadow-lg/);
     assert.match(problems[1], /missing 1 token\(s\) in all: --shadow-lg \(Tailwind default /);
@@ -379,9 +379,41 @@ test('utility diagnostics distinguish omitted tokens from unrelated text', async
   }
 });
 
+test('token utilities that generate no CSS are warnings, with the closest declared token', async () => {
+  const { themeInventory } = await import('./tailwind-theme.js');
+  const { themeUsage } = await import('./theme-usage.js');
+  const dir = temporary();
+  try {
+    const file = write(
+      dir,
+      'view.tsx',
+      '<div className="bg-not-a-token border-gone-weak shadow-missing-2 text-muted-forground hover:bg-brnd group/row peer hero-card bg-muted" />',
+    );
+    const system = {
+      themeClass: 'example-theme',
+      styling: 'tailwind',
+      inventory: themeInventory(
+        '.example-theme { --muted: #eee; --muted-foreground: #666; --color-brand: #00f; }',
+        'example-theme',
+      ),
+    };
+    const { problems, warnings } = await themeUsage([system], () => [file]);
+    assert.deepEqual(problems, []);
+    assert.deepEqual(
+      warnings.map(w => w.match(/: (\S+) generates no CSS/)[1]),
+      ['bg-not-a-token', 'border-gone-weak', 'shadow-missing-2', 'text-muted-forground', 'hover:bg-brnd'],
+    );
+    assert.match(warnings[0], /Use one of example-theme's tokens/);
+    assert.match(warnings[3], /Did you mean text-muted-foreground\?/);
+    assert.match(warnings[4], /Did you mean bg-brand\?/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('upstream semantic aliases preserve utilities in other systems regardless of order', async () => {
   const { themeInventory, themeAdapter, scopeThemeUtilities } = await import('./tailwind-theme.js');
-  const { themeUsageProblems } = await import('./theme-usage.js');
+  const { themeUsage } = await import('./theme-usage.js');
   const { compile } = await import('tailwindcss');
   const dir = temporary();
   try {
@@ -405,7 +437,7 @@ test('upstream semantic aliases preserve utilities in other systems regardless o
       [plain, imported],
       [imported, plain],
     ]) {
-      assert.deepEqual(await themeUsageProblems(systems, () => [file]), []);
+      assert.deepEqual(await themeUsage(systems, () => [file]), { problems: [], warnings: [] });
       const compiler = await compile(themeAdapter(systems) + '\n@layer utilities { @tailwind utilities; }');
       const scoped = scopeThemeUtilities(compiler.build(['bg-primary', 'text-primary-foreground']), systems);
       const plainScope = (await import('postcss')).default
@@ -422,7 +454,7 @@ test('upstream semantic aliases preserve utilities in other systems regardless o
 
 test('group and peer markers do not inherit another utility request', async () => {
   const { themeInventory } = await import('./tailwind-theme.js');
-  const { themeUsageProblems } = await import('./theme-usage.js');
+  const { themeUsage } = await import('./theme-usage.js');
   const dir = temporary();
   try {
     const marker = write(dir, 'marker.tsx', '<input className="peer group/demo" />');
@@ -441,10 +473,10 @@ test('group and peer markers do not inherit another utility request', async () =
       styling: 'tailwind',
       inventory: themeInventory('.imported-theme { --radius-xl: 1rem; --shadow-lg: 0 4px black; }', 'imported-theme'),
     };
-    assert.deepEqual(
-      await themeUsageProblems([plain, imported], system => (system === plain ? [marker] : [styled])),
-      [],
-    );
+    assert.deepEqual(await themeUsage([plain, imported], system => (system === plain ? [marker] : [styled])), {
+      problems: [],
+      warnings: [],
+    });
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
