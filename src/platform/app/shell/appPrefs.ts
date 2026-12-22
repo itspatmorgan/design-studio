@@ -196,19 +196,21 @@ export function useSectionNavWidth() {
     onPointerDown: (e: ReactPointerEvent<HTMLElement>) => {
       if (e.button !== 0) return;
       e.preventDefault();
+      // Capture the pointer so the drag keeps its events over a preview iframe, whose window would otherwise
+      // receive them, and always ends on release.
+      const handle = e.currentTarget;
+      handle.setPointerCapture(e.pointerId);
       const startX = e.clientX;
       const startWidth = width;
       setResizing(true);
       const onMove = (m: PointerEvent) => setWidth(clampWidth(startWidth + m.clientX - startX));
-      const onUp = () => {
+      const onEnd = () => {
         setResizing(false);
-        window.removeEventListener('pointermove', onMove);
-        window.removeEventListener('pointerup', onUp);
-        window.removeEventListener('pointercancel', onUp);
+        handle.removeEventListener('pointermove', onMove);
+        handle.removeEventListener('lostpointercapture', onEnd);
       };
-      window.addEventListener('pointermove', onMove);
-      window.addEventListener('pointerup', onUp);
-      window.addEventListener('pointercancel', onUp);
+      handle.addEventListener('pointermove', onMove);
+      handle.addEventListener('lostpointercapture', onEnd);
     },
     onDoubleClick: () => setWidth(NAV_WIDTH.default),
     onKeyDown: (e: ReactKeyboardEvent<HTMLElement>) => {
