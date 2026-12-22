@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `pnpm check` warns about a token class that names a token no theme declares, such as `bg-old-name` after a token is renamed or a prototype comes from another codebase. Such a class generates no CSS, so its color, border or shadow went missing without a word. The warning names the file and class, and the closest declared token when there is one ("Did you mean text-muted-foreground?"). It doesn't fail the check, since a prototype's own class names can look the same.
+
 ## 0.7.1 (2026-12-21)
 
 Security updates for dependencies. Nothing breaking.
