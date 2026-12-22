@@ -1,0 +1,57 @@
+name: Publish release
+
+# A release is a reviewed main commit whose PLATFORM_VERSION has no tag yet. Once that commit's checks pass,
+# this tags it v<version> and publishes a GitHub release whose notes are the version's CHANGELOG.md section.
+# Merging a release pull request is the only step; see src/platform/context/maintainers/releasing.md.
+
+on:
+  workflow_run:
+    workflows: [Checks and deployment]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: >-
+      github.repository_id == '1401250166' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.id == 1401250166
+    runs-on: ubuntu-24.04
+    permissions:
+      # Creates the tag and the release.
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - name: Publish the version if it is new
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          version=$(sed -nE "s/^export const PLATFORM_VERSION = '([^']+)';$/\1/p" src/platform/core/modules/index.ts)
+          [ -n "$version" ] || { echo "::error::PLATFORM_VERSION not found in src/platform/core/modules/index.ts."; exit 1; }
+          tag="v$version"
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
+            echo "$tag is already released."
+            exit 0
+          fi
+          # The notes are the lines under "## <version> (" up to the next version heading.
+          awk -v v="$version" '
+            index($0, "## " v " (") == 1 { on = 1; next }
+            on && /^## / { exit }
+            on { print }
+          ' CHANGELOG.md | sed -e '/./,$!d' -e "s#](src/#](https://github.com/$GITHUB_REPOSITORY/blob/$tag/src/#g" > notes.md
+          [ -s notes.md ] || { echo "::error::CHANGELOG.md has no \"## $version (YYYY-MM-DD)\" section for $tag."; exit 1; }
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$SHA" --title "$version" --notes-file notes.md --latest
+          echo "Published $tag: https://github.com/$GITHUB_REPOSITORY/releases/tag/$tag" >> "$GITHUB_STEP_SUMMARY"

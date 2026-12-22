@@ -2,7 +2,15 @@
 
 ## Unreleased
 
+## 0.7.1 (2026-12-21)
+
+Security updates for dependencies. Nothing breaking.
+
 - Security updates for dependencies: Vite 8.3.7 (fixes remote code execution on a dev server exposed to the network), semver 7.8.6, and newer patch releases of the packages that Vite, the shadcn CLI and TanStack Router bring in. After updating, run `pnpm install`.
+
+### Updating from 0.7.0
+
+Follow the [manual upgrade guidance](src/platform/context/ownership.md#updating-a-studio), then run `pnpm install`. Only `package.json` and `pnpm-lock.yaml` change: `vite` moves to ^8.3.7 and `semver` to 7.8.6.
 
 ## 0.7.0 (2026-12-21)
 
