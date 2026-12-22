@@ -1,22 +1,34 @@
 import { loadModuleAsset, subscribeModuleAsset } from '#studio/data';
 import { useEffect, useState, type ComponentType } from 'react';
 import type { MDXContent } from 'mdx/types';
-import { exampleNames, type ComponentPropsDoc, type SystemComponentDoc } from '@/platform/modules/systems/docs';
+import {
+  exampleNames,
+  isStoriesFile,
+  type ComponentPropsDoc,
+  type SystemComponentDoc,
+} from '@/platform/modules/systems/docs';
+import { storyExamples } from '@/platform/modules/systems/stories';
 
 // A component's docs files in a system (src/systems/<system>/components/, or src/platform/systems/studio/components/; see
 // src/platform/modules/systems/docs.ts): its examples, the examples file's text, and its Markdown page.
-export type Example = { name: string; Component: ComponentType };
+export type Example = { name: string; title?: string; Component: ComponentType };
 
 // Vite only loads a file when it is asked for.
 // The app's own system (Studio) keeps its components in /platform/systems/studio/components/; the team's systems keep
 // theirs in /systems/<id>/components/ (both roots, src/platform/core/roots.ts).
 const globs = {
+  // Examples files, and Storybook files, whose stories are examples when a component has no examples file.
   examples: import.meta.glob<Record<string, unknown>>([
     '/platform/systems/*/components/**/*.examples.{tsx,jsx}',
     '/systems/*/components/**/*.examples.{tsx,jsx}',
+    '/systems/*/components/**/*.stories.{tsx,jsx,ts,js}',
   ]),
   sources: import.meta.glob<string>(
-    ['/platform/systems/*/components/**/*.examples.{tsx,jsx}', '/systems/*/components/**/*.examples.{tsx,jsx}'],
+    [
+      '/platform/systems/*/components/**/*.examples.{tsx,jsx}',
+      '/systems/*/components/**/*.examples.{tsx,jsx}',
+      '/systems/*/components/**/*.stories.{tsx,jsx,ts,js}',
+    ],
     {
       query: '?raw',
       import: 'default',
@@ -48,7 +60,7 @@ const find = <T>(files: Record<string, T>, system: string, file: string): T | un
 };
 
 // The examples an examples file exports: each export named with a capital that is a component,
-// in the order the file lists them (a module's exports come alphabetically).
+// in the order the file lists them (a module's exports come alphabetically). A Storybook file's are its stories.
 export async function loadExamples(system: string, file: string): Promise<Example[]> {
   const [module, source] = await Promise.all([
     find(state.globs.examples, system, file)?.(),
@@ -56,6 +68,7 @@ export async function loadExamples(system: string, file: string): Promise<Exampl
   ]);
   if (!module || source === undefined) throw new Error(`Couldn't load the examples in ${file}.`);
   const order = exampleNames(source ?? '');
+  if (isStoriesFile(file)) return storyExamples(module, order);
   const rank = (name: string) => {
     const i = order.indexOf(name);
     return i < 0 ? order.length : i;

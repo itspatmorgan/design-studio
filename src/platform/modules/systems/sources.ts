@@ -11,6 +11,7 @@ export type SystemSource = {
   theme: string; // the CSS file that sets its variables
   scope: { light: string; dark: string }; // the selectors that hold its values in that file
   docs: DocsMode;
+  stories: boolean; // whether Storybook files give component pages their examples
   origin: 'shadcn' | null; // where its components come from, so each page can link to their docs
 };
 
@@ -23,6 +24,7 @@ export const sourceOf = (_id: string, spec: SystemSpec & { dir: string }): Syste
   theme: `${spec.dir}styles/theme.css`,
   scope: { light: `.${spec.themeClass}`, dark: `.${spec.themeClass}[data-color-mode="dark"]` },
   docs: spec.docs,
+  stories: spec.stories,
   origin: spec.origin,
 });
 

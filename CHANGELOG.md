@@ -5,6 +5,12 @@
 - Resizing the section navigation no longer sticks when you let go over a preview: the navigation follows the pointer across it and the drag ends on release.
 - Code blocks in a light-only system stay readable when Studio is in dark mode. Highlighting now follows the nearest color mode, so a local light or dark scope gets matching syntax colors.
 - `pnpm check` warns about a token class that names a token no theme declares, such as `bg-old-name` after a token is renamed or a prototype comes from another codebase. Such a class generates no CSS, so its color, border or shadow went missing without a word. The warning names the file and class, and the closest declared token when there is one ("Did you mean text-muted-foreground?"). It doesn't fail the check, since a prototype's own class names can look the same.
+- Component pages can show a component's Storybook stories as its examples, so a team that already writes `Button.stories.tsx` doesn't write the same examples again. Turn it on with `stories: true` in the system's `system.ts`; a component's examples file still wins over its stories. Studio reads the standard story format (args, render functions, decorators, story names), leaves out stories tagged `!autodocs` or `!dev`, and doesn't run Storybook itself. Add-ons and your `.storybook/preview` setup don't run here, so a story that needs them fails on its own while the rest still show. **Breaking:** every system now declares `stories` (below).
+- An example wider than its frame on a component page scrolls inside the frame, instead of making the whole page scroll sideways.
+
+### Updating from 0.7.1
+
+Add `stories: false` to every `system.ts`, beside `docs`, or `stories: true` for a system whose components keep Storybook files you want on their pages. Until it's declared, `pnpm check` names the system.
 
 ## 0.7.1 (2026-12-21)
 

@@ -10,6 +10,7 @@ export default {
   colorModes: ['light', 'dark'],
   screens: [{ name: 'Desktop', width: 1440 }],
   docs: 'warn',
+  stories: false,
   libraries: [],
   origin: null,
 } satisfies SystemSpec;

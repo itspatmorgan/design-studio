@@ -3,6 +3,8 @@
 //
 //   button/button.tsx            the component (listed, with its props)
 //   button/button.examples.tsx   live examples: each export named with a capital is one example
+//   button/button.stories.tsx    a Storybook file, used for the examples when there is no examples file and the
+//                         system declares stories: true
 //   button/index.ts              re-exports it, so it's imported as .../components/button (not a component file)
 //   button/button.md             front matter (title, description) and a "When to use" section, then
 //                         anything else the team wants to write
@@ -61,13 +63,17 @@ const kebab = (name: string) =>
 // The part of a path after its last "/".
 const baseName = (file: string) => file.slice(file.lastIndexOf('/') + 1);
 
-// Which kind of file this is, and the name it goes by. Helpers (index files, tests, stories,
-// anything starting with "_" or ".") and a README are not components.
-function classify(file: string): { kind: Kind; name: string } | null {
+// A Storybook file (Button.stories.tsx). Its stories are a component's examples when it has no examples file.
+export const isStoriesFile = (file: string) => /\.stories\.[jt]sx?$/.test(file);
+
+// Which kind of file this is, and the name it goes by. Helpers (index files, tests, anything
+// starting with "_" or ".") and a README are not components.
+function classify(file: string, stories: boolean): { kind: Kind; name: string } | null {
   const base = baseName(file);
   if (/^[._]/.test(base) || /^index\.[jt]sx?$/.test(base) || /^readme\.md$/i.test(base)) return null;
-  if (/\.(test|spec|stories)\.[jt]sx?$/.test(base) || base.endsWith('.d.ts')) return null;
-  let m = base.match(/^(.+)\.examples\.[jt]sx$/);
+  if (/\.(test|spec)\.[jt]sx?$/.test(base) || base.endsWith('.d.ts')) return null;
+  if (isStoriesFile(base) && !stories) return null;
+  let m = base.match(/^(.+)\.(?:examples\.[jt]sx|stories\.[jt]sx?)$/);
   if (m) return { kind: 'examples', name: m[1] };
   m = base.match(/^(.+)\.md$/);
   if (m) return { kind: 'doc', name: m[1] };
@@ -80,10 +86,11 @@ function classify(file: string): { kind: Kind; name: string } | null {
 // "dialog/dialog.md"). Files match by folder and name, ignoring case, so button.md belongs to
 // Button.tsx next to it but not to another folder's button. A component needs at least one of the
 // three files, so a system whose components come from a package can hold only the docs.
-export function discoverComponents(files: string[]): SystemComponent[] {
+// Storybook files count only when the system declares `stories: true`.
+export function discoverComponents(files: string[], { stories = false } = {}): SystemComponent[] {
   const found = new Map<string, SystemComponent>();
   for (const file of [...files].sort()) {
-    const c = classify(file);
+    const c = classify(file, stories);
     if (!c) continue;
     const key = `${file.slice(0, file.length - baseName(file).length)}${c.name}`.toLowerCase();
     let component = found.get(key);
@@ -91,7 +98,9 @@ export function discoverComponents(files: string[]): SystemComponent[] {
       component = { name: c.name, slug: kebab(c.name), files: { source: null, examples: null, doc: null } };
       found.set(key, component);
     }
-    if (!component.files[c.kind]) component.files[c.kind] = file;
+    // An examples file wins over a Storybook file, so a team can replace its stories one component at a time.
+    const current = component.files[c.kind];
+    if (!current || (isStoriesFile(current) && !isStoriesFile(file))) component.files[c.kind] = file;
     // The component file names it best (Button over button), whichever was seen first.
     if (c.kind === 'source') {
       component.name = c.name;
@@ -114,7 +123,8 @@ export function discoverComponents(files: string[]): SystemComponent[] {
   return [...found.values()].filter(component => !internal(component)).sort((a, b) => a.name.localeCompare(b.name));
 }
 
-// The examples an examples file offers: its exports named with a capital, as React components are.
+// The examples an examples file offers: its exports named with a capital, as React components are
+// (and as Storybook names its stories).
 export function exampleNames(source: string): string[] {
   const names: string[] = [];
   for (const m of source.matchAll(/^export\s+(?:async\s+)?(?:const|function|class)\s+([A-Z]\w*)/gm)) names.push(m[1]);
@@ -153,7 +163,9 @@ export function componentProblems(
   if (!files.examples) problems.push(`has no ${stem}.examples.tsx yet (at least one example)`);
   else if (text.examples !== null && exampleNames(text.examples).length === 0) {
     problems.push(
-      `${baseName(files.examples)} has no examples: export a React component whose name starts with a capital letter`,
+      isStoriesFile(files.examples)
+        ? `${baseName(files.examples)} has no stories: export each story with a name that starts with a capital letter`
+        : `${baseName(files.examples)} has no examples: export a React component whose name starts with a capital letter`,
     );
   }
   return problems;

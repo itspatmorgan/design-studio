@@ -258,14 +258,17 @@ export function ComponentDocPage({
           loaded.examples && (
             <>
               <div className='space-y-5'>
-                {loaded.examples.map(({ name, Component }) => (
+                {loaded.examples.map(({ name, title, Component }) => (
                   <div key={name}>
-                    <h3 className='mb-2 text-xs font-medium text-muted-foreground'>{sentence(name)}</h3>
+                    <h3 className='mb-2 text-xs font-medium text-muted-foreground'>{title ?? sentence(name)}</h3>
                     <SystemFrame>
-                      <div className='flex flex-wrap items-center gap-3 rounded-lg border border-border bg-background p-6'>
-                        <ErrorBoundary resetKeys={[Component, retry]} FallbackComponent={ViewError}>
-                          <Component />
-                        </ErrorBoundary>
+                      {/* An example wider than the frame scrolls inside it, never the page. */}
+                      <div className='overflow-x-auto rounded-lg border border-border bg-background'>
+                        <div className='flex flex-wrap items-center gap-3 p-6'>
+                          <ErrorBoundary resetKeys={[Component, retry]} FallbackComponent={ViewError}>
+                            <Component />
+                          </ErrorBoundary>
+                        </div>
                       </div>
                     </SystemFrame>
                   </div>
