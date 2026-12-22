@@ -80,6 +80,10 @@ Optional `source` frontmatter supplies a short provenance sentence, such as the 
 
 Each capitalized export from the examples file is one live example. The platform frames examples with the system's theme.
 
+A component without an examples file uses its Storybook file (`button.stories.tsx`) instead, so a team that already writes stories doesn't write them twice. Each story is one example, read from the open [Component Story Format](https://storybook.js.org/docs/api/csf): function stories, and object stories with `args`, `render`, `component`, `name`, and `decorators`, merged with the file's default export as Storybook does. Stories tagged `!autodocs` or `!dev`, and exports matched by `excludeStories` or left out of `includeStories`, don't show. Add-ons, loaders, play functions, and the project's `.storybook/preview` decorators don't run here: a story that needs one fails on its own, with the others still showing. A package a story imports, such as `@storybook/test`, is declared in the system's `package.json` like any other. An examples file next to it replaces the stories for that component.
+
+An example wider than its frame scrolls inside the frame.
+
 Component pages show guidance, then Examples, then Source with the local file path. Props comes last in a disclosure, collapsed initially and labeled with component and documented-prop counts. Props tables come from TypeScript. They summarize inputs rather than replacing upstream API documentation.
 
 `origin: 'shadcn'` adds upstream shadcn/ui docs links to the components its shadcn library entry lists. A Markdown page can provide its own `docs` URL. Declare `origin: null` when the system's components no longer come from shadcn/ui.

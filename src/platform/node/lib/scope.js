@@ -10,7 +10,7 @@ import { packageName, systemPackage, SHARED_RUNTIME_PACKAGES, SYSTEM_RUNTIME_PAC
 export const systemDocumentation = (file, dir) =>
   file === path.join(dir, 'system.ts') ||
   /^intro\.[jt]sx?$/.test(path.relative(dir, file)) ||
-  /\.(?:examples\.[jt]sx?|md)$/.test(file);
+  /\.(?:examples\.[jt]sx?|stories\.[jt]sx?|md)$/.test(file);
 
 // Where a prototype gets what it cannot import by bare name.
 const prototypeImportAdvice = (name, system) =>
@@ -79,7 +79,8 @@ export function scopePolicy({ root, systems, modules, prototypeDirs = [] }) {
     // Documentation examples also belong to their system's package workspace.
     const owner = entries.find(s => inside(realFile(importer), s.dir));
     if (owner) {
-      if (systemDocumentation(realFile(importer), owner.dir) && !/\.examples\.[jt]sx?$/.test(importer)) return null;
+      if (systemDocumentation(realFile(importer), owner.dir) && !/\.(?:examples|stories)\.[jt]sx?$/.test(importer))
+        return null;
       if (SYSTEM_RUNTIME_PACKAGES.includes(name)) return null;
       let pkg;
       try {

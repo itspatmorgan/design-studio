@@ -35,6 +35,11 @@ test('component scanning joins companions within their folder, excludes helpers 
   write('package.md', markdown);
   write('package.examples.tsx', examples);
   write('flat.tsx', 'export function Flat() {return null;}');
+  // A Storybook file gives a component its examples, unless the component has an examples file.
+  write('Button/Button.stories.tsx', examples);
+  write('Card/Card.tsx', 'export function Card() {return null;}');
+  write('Card/card.md', markdown.replace('Button', 'Card'));
+  write('Card/Card.stories.ts', examples);
   const generated = docTemplates({ system: 'product', source: 'flat.tsx' });
   write(generated.doc.file, generated.doc.content.replace('description:', 'description: Synthetic example.'));
   write(generated.examples.file, generated.examples.content);
@@ -45,20 +50,20 @@ test('component scanning joins companions within their folder, excludes helpers 
     '.hidden/z.tsx',
     'node_modules/x/y.tsx',
     'button.test.tsx',
-    'button.stories.tsx',
     'types.d.ts',
     'README.md',
     'lib.ts',
   ])
     write(file, '');
   const { components, problems } = systemDocs(root);
-  assert.equal(components.length, 6);
+  assert.equal(components.length, 7);
   const button = components.find(c => c.files.source === 'Button/Button.tsx')!;
   assert.deepEqual(button.files, {
     source: 'Button/Button.tsx',
     doc: 'Button/button.md',
     examples: 'Button/Button.examples.tsx',
   });
+  assert.equal(components.find(c => c.files.source === 'Card/Card.tsx')!.files.examples, 'Card/Card.stories.ts');
   assert.equal(components.find(c => c.files.doc === 'other/button.md')!.files.source, null);
   assert.equal(components.find(c => c.files.doc === 'package.md')!.files.source, null);
   // Inside a folder with an index file, only the file named like the folder, or one documented on its own, is a component.
