@@ -42,7 +42,10 @@ test('a label and a theme class are required', () => {
 
 test('docs and origin take only the values the build understands', () => {
   assert.match(systemProblems({ ...product, docs: 'loud' as 'warn' }, 'product')[0], /docs should be/);
-  assert.match(systemProblems({ ...product, stories: undefined as unknown as boolean }, 'product')[0], /stories must be/);
+  assert.match(
+    systemProblems({ ...product, stories: undefined as unknown as boolean }, 'product')[0],
+    /stories must be/,
+  );
   assert.match(systemProblems({ ...product, origin: 'radix' as 'shadcn' }, 'product')[0], /origin should be 'shadcn'/);
 });
 
