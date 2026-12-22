@@ -36,7 +36,46 @@ export function literalCandidates(code, file) {
   visit(ast);
   return [...candidates];
 }
-export async function themeUsageProblems(systems, filesBySystem) {
+// Utilities whose value names a theme token. A literal that matches one of these but generates
+// no CSS names a token that no theme declares, so its color, border or shadow silently vanishes.
+const tokenUtility =
+  /^-?(bg|text|(?:border|divide)(?:-[xytrblse])?|outline|ring(?:-offset)?|inset-ring|(?:inset-|drop-)?shadow|fill|stroke|from|via|to|decoration|accent|caret|placeholder|rounded(?:-(?:[trblse]|tl|tr|br|bl|ss|se|es|ee))?|font|tracking|leading|blur|ease|animate)-([a-z][a-z0-9-]*)(?:\/[\w.]+)?!?$/;
+const utilityOf = candidate =>
+  candidate
+    .split(/:(?![^[]*\])/)
+    .at(-1)
+    .replace(/^!/, '');
+function namespaces(prefix) {
+  if (prefix.startsWith('rounded')) return ['--radius-'];
+  if (prefix === 'shadow') return ['--shadow-', '--color-'];
+  if (prefix === 'text') return ['--color-', '--text-'];
+  if (prefix === 'font') return ['--font-', '--font-weight-'];
+  if (/^(?:inset-shadow|drop-shadow|tracking|leading|blur|ease|animate)$/.test(prefix)) return [`--${prefix}-`];
+  return ['--color-'];
+}
+function distance(a, b) {
+  let row = [...Array(b.length + 1).keys()];
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++)
+      next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    row = next;
+  }
+  return row[b.length];
+}
+// The declared token nearest a missing name, for renames such as border-weak to border-subtle.
+function closestUtility(prefix, name, declared) {
+  let best;
+  for (const token of declared)
+    for (const ns of namespaces(prefix)) {
+      if (!token.startsWith(ns)) continue;
+      const d = distance(name, token.slice(ns.length));
+      if (d <= Math.max(2, Math.floor(name.length / 3)) && (!best || d < best.d))
+        best = { d, utility: `${prefix}-${token.slice(ns.length)}` };
+    }
+  return best?.utility;
+}
+export async function themeUsage(systems, filesBySystem) {
   const tokens = new Map(defaultTokens);
   for (const s of systems) for (const [n, e] of utilityTokens(s.inventory.base)) tokens.set(n, e);
   const inline = [...tokens]
@@ -56,7 +95,10 @@ export async function themeUsageProblems(systems, filesBySystem) {
         candidates: literalCandidates(fs.readFileSync(file, 'utf8'), file),
       })),
     );
-  const candidates = [...new Set(requests.flatMap(r => r.candidates))];
+  const requested = requests.flatMap(r => r.candidates);
+  // Each candidate's own utility is built too, so a variant this compiler doesn't know (a
+  // system's @custom-variant) isn't mistaken for a missing token.
+  const candidates = [...new Set([...requested, ...requested.map(utilityOf)])];
   const known = new Set(['--radius-full', ...[...tokens.values()].map(e => e.ref)]);
   const css = postcss.parse(compiler.build(candidates));
   css.walkRules(rule => {
@@ -78,9 +120,19 @@ export async function themeUsageProblems(systems, filesBySystem) {
     ).processSync(rule.selector);
   });
   const problems = [];
+  const warnings = [];
   const gaps = new Map();
-  for (const { system, file, candidates } of requests)
+  for (const { system, file, candidates } of requests) {
+    const declared = [...utilityTokens(system.inventory.base).keys()];
     for (const candidate of candidates) {
+      const match = !dependencies.has(utilityOf(candidate)) && utilityOf(candidate).match(tokenUtility);
+      if (match) {
+        const suggestion = closestUtility(match[1], match[2], declared);
+        warnings.push(
+          `${path.relative(process.cwd(), file)}: ${candidate} generates no CSS, because no theme declares the token it names. ` +
+            (suggestion ? `Did you mean ${suggestion}?` : `Use one of ${system.themeClass}'s tokens.`),
+        );
+      }
       const refs = new Set(dependencies.get(candidate));
       for (const part of candidate.split(':').slice(0, -1))
         if (tokens.has('--breakpoint-' + part)) refs.add('--breakpoint-' + part);
@@ -98,6 +150,7 @@ export async function themeUsageProblems(systems, filesBySystem) {
             "'s declared inventory.",
         );
     }
+  }
   // One list per system, so a port decides its whole token gap at once instead of check by check.
   for (const [system, missing] of gaps)
     problems.push(
@@ -108,5 +161,5 @@ export async function themeUsageProblems(systems, filesBySystem) {
           .join(', ') +
         '.',
     );
-  return problems;
+  return { problems, warnings };
 }
