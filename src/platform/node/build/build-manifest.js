@@ -539,7 +539,7 @@ export function buildManifest({ deploy = false, write = true, quiet = false, tou
   for (const [id, sys] of Object.entries(SYSTEM_SOURCES)) {
     const dir = path.join(ROOT, sys.components);
     if (deploy && SYSTEM_SPECS[id]?.status === 'archived') continue;
-    const { components, problems } = systemDocs(dir);
+    const { components, problems } = systemDocs(dir, sys);
     const themeFile = path.join(ROOT, sys.theme);
     const tokens = fs.existsSync(themeFile) ? themeTokens(fs.readFileSync(themeFile, 'utf8'), sys.scope) : [];
     systems[id] = {

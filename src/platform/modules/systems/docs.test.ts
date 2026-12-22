@@ -55,7 +55,9 @@ test('component scanning joins companions within their folder, excludes helpers 
     'lib.ts',
   ])
     write(file, '');
-  const { components, problems } = systemDocs(root);
+  const { components, problems } = systemDocs(root, { stories: true });
+  // Without the system's stories: true, Storybook files are helpers, as before.
+  assert.equal(systemDocs(root).components.find(c => c.files.source === 'Card/Card.tsx')!.files.examples, null);
   assert.equal(components.length, 7);
   const button = components.find(c => c.files.source === 'Button/Button.tsx')!;
   assert.deepEqual(button.files, {

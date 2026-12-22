@@ -252,7 +252,7 @@ export function ComponentDocPage({
         {!examples ? (
           <Note>
             No examples yet. Add <code>{stem}.examples.tsx</code> next to the component: each export named with a
-            capital is one example. A Storybook file, <code>{stem}.stories.tsx</code>, works too.
+            capital is one example.
           </Note>
         ) : (
           loaded.examples && (

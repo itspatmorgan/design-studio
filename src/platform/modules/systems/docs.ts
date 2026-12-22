@@ -3,7 +3,8 @@
 //
 //   button/button.tsx            the component (listed, with its props)
 //   button/button.examples.tsx   live examples: each export named with a capital is one example
-//   button/button.stories.tsx    a Storybook file, used for the examples when there is no examples file
+//   button/button.stories.tsx    a Storybook file, used for the examples when there is no examples file and the
+//                         system declares stories: true
 //   button/index.ts              re-exports it, so it's imported as .../components/button (not a component file)
 //   button/button.md             front matter (title, description) and a "When to use" section, then
 //                         anything else the team wants to write
@@ -67,10 +68,11 @@ export const isStoriesFile = (file: string) => /\.stories\.[jt]sx?$/.test(file);
 
 // Which kind of file this is, and the name it goes by. Helpers (index files, tests, anything
 // starting with "_" or ".") and a README are not components.
-function classify(file: string): { kind: Kind; name: string } | null {
+function classify(file: string, stories: boolean): { kind: Kind; name: string } | null {
   const base = baseName(file);
   if (/^[._]/.test(base) || /^index\.[jt]sx?$/.test(base) || /^readme\.md$/i.test(base)) return null;
   if (/\.(test|spec)\.[jt]sx?$/.test(base) || base.endsWith('.d.ts')) return null;
+  if (isStoriesFile(base) && !stories) return null;
   let m = base.match(/^(.+)\.(?:examples\.[jt]sx|stories\.[jt]sx?)$/);
   if (m) return { kind: 'examples', name: m[1] };
   m = base.match(/^(.+)\.md$/);
@@ -84,10 +86,11 @@ function classify(file: string): { kind: Kind; name: string } | null {
 // "dialog/dialog.md"). Files match by folder and name, ignoring case, so button.md belongs to
 // Button.tsx next to it but not to another folder's button. A component needs at least one of the
 // three files, so a system whose components come from a package can hold only the docs.
-export function discoverComponents(files: string[]): SystemComponent[] {
+// Storybook files count only when the system declares `stories: true`.
+export function discoverComponents(files: string[], { stories = false } = {}): SystemComponent[] {
   const found = new Map<string, SystemComponent>();
   for (const file of [...files].sort()) {
-    const c = classify(file);
+    const c = classify(file, stories);
     if (!c) continue;
     const key = `${file.slice(0, file.length - baseName(file).length)}${c.name}`.toLowerCase();
     let component = found.get(key);

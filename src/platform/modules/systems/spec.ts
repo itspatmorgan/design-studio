@@ -53,6 +53,9 @@ export type SystemSpec = {
   // document is laid out at its width unless the canvas asks for another. How much height shows is the canvas's.
   screens: readonly SystemScreen[];
   docs: DocsMode;
+  // Whether a component's Storybook file (button.stories.tsx) gives its page examples when it has no examples file.
+  // Turn it on for a system whose stories render without the team's Storybook setup (.storybook/preview).
+  stories: boolean;
   // Where its components come from. 'shadcn' gives each component page a link to that component's
   // shadcn/ui docs; a page can set its own link with `docs:` in its frontmatter. Use null for a
   // system that isn't shadcn/ui; declare null instead.
@@ -118,6 +121,10 @@ export function systemProblems(spec: unknown, folder: string, dir = `${TEAM_SYST
     problems.push(`${where}: styling must be 'tailwind' or 'custom'.`);
   if (!s.docs || !['warn', 'strict', 'off'].includes(s.docs))
     problems.push(`${where}: docs should be 'warn', 'strict', or 'off'.`);
+  if (typeof s.stories !== 'boolean')
+    problems.push(
+      `${where}: stories must be true or false: whether Storybook files (button.stories.tsx) give component pages their examples.`,
+    );
   if (s.origin !== null && s.origin !== 'shadcn')
     problems.push(`${where}: origin should be 'shadcn', or explicitly null.`);
   if (!Array.isArray(s.libraries)) problems.push(`${where}: libraries must be an explicit list (use [] when empty).`);
