@@ -4,7 +4,7 @@ description: Manual acceptance, release tagging, and project deployment.
 toc: true
 ---
 
-A release is a reviewed upstream `main` commit tagged `v<version>`. Release preparation does not authorize pushing, tagging a real release, or publication; obtain the maintainer's direction for those actions.
+A release is a reviewed upstream `main` commit tagged `v<version>`. Merging a release pull request publishes it: [Publish release](../../../../.github/workflows/release.yml) tags the commit and creates the GitHub release once its checks pass. Release preparation does not authorize merging that pull request; obtain the maintainer's direction for it.
 
 ## Versions
 
@@ -34,7 +34,8 @@ Publish only when explicitly directed. Before announcement, verify installation 
    ```
 
 3. Exercise the built viewer, including direct prototype links and reloads. Record the candidate commit, results, and limitations for review. Repeat affected checks after changes.
-4. With explicit release authorization, commit the version and notes and create an annotated `v<version>` tag. Review the commit and tag before an authorized push. No script edits files, rolls back changes, or pushes for you.
+4. Open a release pull request with the version and notes. With explicit release authorization, merge it.
+5. Once that commit's `Checks and deployment` run passes, [Publish release](../../../../.github/workflows/release.yml) reads `PLATFORM_VERSION`, and if `v<version>` has no tag yet, tags the commit and publishes a GitHub release titled `<version>` whose notes are that version's `CHANGELOG.md` section. Other pushes to `main` leave releases alone. A missing changelog section fails the run without tagging. No script edits files or rolls back changes for you.
 
 ## After pushing
 
