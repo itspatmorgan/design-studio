@@ -2,7 +2,7 @@ name: Publish release
 
 # A release is a reviewed main commit whose PLATFORM_VERSION has no tag yet. Once that commit's checks pass,
 # this tags it v<version> and publishes a GitHub release whose notes are the version's CHANGELOG.md section.
-# Merging a release pull request is the only step; see src/platform/context/maintainers/releasing.md.
+# It then has the website point its install prompts at the release. Merging a release pull request is the only step; see src/platform/context/maintainers/releasing.md.
 
 on:
   workflow_run:
@@ -34,6 +34,7 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
       - name: Publish the version if it is new
+        id: publish
         env:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ github.event.workflow_run.head_sha }}
@@ -55,3 +56,16 @@ jobs:
           [ -s notes.md ] || { echo "::error::CHANGELOG.md has no \"## $version (YYYY-MM-DD)\" section for $tag."; exit 1; }
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$SHA" --title "$version" --notes-file notes.md --latest
           echo "Published $tag: https://github.com/$GITHUB_REPOSITORY/releases/tag/$tag" >> "$GITHUB_STEP_SUMMARY"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      # The website's install prompts name the release; its workflow updates them, checks and deploys the site.
+      - name: Point the website's install prompts at the release
+        env:
+          GH_TOKEN: ${{ secrets.WEBSITE_DEPLOY_TOKEN }}
+          VERSION: ${{ steps.publish.outputs.version }}
+        if: steps.publish.outputs.version != ''
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Set WEBSITE_DEPLOY_TOKEN to a fine-grained token with Actions read/write access to itspatmorgan/itspatmorgan.com. See src/platform/context/maintainers/releasing.md."
+            exit 1
+          fi
+          gh api --method POST repos/itspatmorgan/itspatmorgan.com/actions/workflows/design-studio-release.yml/dispatches -f ref=main -f "inputs[version]=$VERSION"
