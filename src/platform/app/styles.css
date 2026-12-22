@@ -34,12 +34,12 @@
   background-color: color-mix(in oklab, var(--muted) 50%, transparent);
   color: var(--foreground);
 }
-/* Code highlighting in shared Markdown (Shiki), following the color mode. */
+/* Code highlighting in shared Markdown (Shiki), following the nearest color mode, local scopes included. */
 [data-rehype-pretty-code-figure] code span {
   color: var(--shiki-light);
-}
-.dark [data-rehype-pretty-code-figure] code span {
-  color: var(--shiki-dark);
+  @variant dark {
+    color: var(--shiki-dark);
+  }
 }
 
 /* The shell owns scrolling; keep the document and navigation anchored to the viewport. */
