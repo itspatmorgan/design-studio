@@ -21,9 +21,9 @@ function filesIn(dir, base = '') {
 const stripFrontmatter = text => text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, '');
 const str = v => (typeof v === 'string' ? v.trim() : '');
 
-export function systemDocs(componentsDir) {
+export function systemDocs(componentsDir, { stories = false } = {}) {
   const read = file => fs.readFileSync(path.join(componentsDir, file), 'utf8');
-  const found = discoverComponents(filesIn(componentsDir));
+  const found = discoverComponents(filesIn(componentsDir), { stories });
   const problems = [];
   const components = found.map(component => {
     const { source, examples, doc } = component.files;

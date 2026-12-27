@@ -43,6 +43,11 @@ Design Studio opens on the work now. Home leads with your best prototypes, every
 - The README shows what Design Studio does now, with pictures in light and dark. They live in `.github/images/`, so they no longer add 440 KB to every published studio, and the public demo is replaced by a link to a studio in daily use.
 - **Open in editor** finds Cursor under its new name, Grok Build. After that rename, a new install on a Mac wasn't found. The guides name Grok Build and Google Antigravity among the agents that work with a studio.
 
+### Component pages
+
+- Component pages can show a component's Storybook stories as its examples, so a team that already writes `Button.stories.tsx` doesn't write the same examples again. Turn it on with `stories: true` in the system's `system.ts`; a component's examples file still wins over its stories. Studio reads the standard story format (args, render functions, decorators, story names), leaves out stories tagged `!autodocs` or `!dev`, and doesn't run Storybook itself. Add-ons and your `.storybook/preview` setup don't run here, so a story that needs them fails on its own while the rest still show. **Breaking:** every system now declares `stories` (below).
+- An example wider than its frame on a component page scrolls inside the frame, instead of making the whole page scroll sideways.
+
 ### Speed and fixes
 
 - Opening a published studio while it deploys can no longer leave a browser on a blank page. On a host that answers for a missing file with the app's page, a browser could keep that page as one of the studio's own files for as long as its cache rule said, and reloading found it again. The studio now fetches such a file afresh before it reloads, so affected browsers repair themselves, and it says so when it can't load instead of staying blank. See [Serve updates reliably](src/platform/context/publishing.md#serve-updates-reliably) for the host setting that causes it.
@@ -67,6 +72,7 @@ Follow the [manual upgrade guidance](src/platform/context/ownership.md#updating-
 
 - Add `"frame": { "local": "studio", "published": "immersive" }` to `studio.config.json`. If you've changed your studio's tagline, Git reports a conflict there: keep your tagline and add `frame` below it. `pnpm check` asks for it until it's there. To keep the published site's navigation docked, use `"published": "studio"`.
 - In your own modules, remove `standalone` from a section, and `places` and `paletteOrder` from `app.tsx`. Search lists a module's section by itself. Draw palette entries with `PaletteItem`, without dividers.
+- Add `stories: false` to every `system.ts`, beside `docs`, or `stories: true` for a system whose components keep Storybook files you want on their pages. Until it's declared, `pnpm check` names the system.
 - Add `"cover": "auto"` to the `meta.json` of each prototype that should show a picture in the gallery. Without it, a prototype has no cover. New prototypes come with it.
 - A module's block on Home is now as wide as the page. In your own modules, show its items as cards there (`CollectionCard` in a `HomeSection`); a list of `ItemRow`s still works but looks sparse. Systems no longer has a block, since Home links to it.
 - To publish with every picture ready, run `pnpm studio covers --deploy --into dist --last --within 240` after `pnpm build` in the publishing workflow ([Cards' pictures](src/platform/context/publishing.md#cards-pictures)). Without it, published cards draw their pages live.

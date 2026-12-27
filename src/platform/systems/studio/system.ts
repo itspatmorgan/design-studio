@@ -10,6 +10,7 @@ export default {
   colorModes: ['light', 'dark'],
   screens: [{ name: 'Desktop', width: 1440 }],
   docs: 'off',
+  stories: false,
   libraries: [],
   origin: 'shadcn',
   studioId: '5e3btfmmmys5b0h7',

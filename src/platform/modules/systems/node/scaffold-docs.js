@@ -61,7 +61,7 @@ export function scaffold(system, only, moved = []) {
     }
   };
   ordinary(dir);
-  const all = systemDocs(dir).components;
+  const all = systemDocs(dir, sys).components;
   const targets = only
     ? all.filter(c => c.slug === only.toLowerCase() || c.name.toLowerCase() === only.toLowerCase())
     : all;
