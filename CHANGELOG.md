@@ -23,6 +23,7 @@
 - A tall view in a prototype with no system scrolls.
 - On a canvas, pressing Delete right after dropping a file from the navigation removes what you placed, not the file you dragged. A canvas with an arrow running left or up opens fitted instead of off to one side.
 - Page not found is a page of its own, with a link to Home, and the filter field in a prototype's navigation has even space around it.
+- **Open in editor** finds Cursor under its new name, Grok Build. After that rename, a new install on a Mac wasn't found. The guides name Grok Build and Google Antigravity among the agents that work with a studio.
 - Inline code in a document no longer shows a backtick on each side.
 - The README shows what Design Studio does now, with pictures in light and dark. They live in `.github/images/`, so they no longer add 440 KB to every published studio, and the public demo is replaced by a link to a studio in daily use.
 - GitHub Codespaces support is removed: it was slow to start and used up its free hours. To review a pull request with editing, check out its branch in your own studio. A team that relies on Codespaces can keep its `.devcontainer/` folder, and needs `server.allowedHosts` in `vite.config.ts` for the forwarded address.

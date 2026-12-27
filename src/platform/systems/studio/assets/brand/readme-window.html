@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Design Studio README browser window source</title>
+  <!-- Puts a screenshot in a browser window: open with ?shot=<path or address of a 1600 × 1000 screenshot>. The page around the window is transparent. -->
+  <style>
+    :root { color-scheme: light dark; --bar: #ececea; --edge: #c9c9c5; --dot: #c4c4bf; --field: #fff; }
+    html, body { margin: 0; background: transparent; }
+    .window { box-sizing: border-box; width: 800px; border: 1px solid var(--edge); border-radius: 12px; overflow: hidden; background: var(--bar); }
+    .bar { height: 36px; display: flex; align-items: center; justify-content: center; position: relative; border-bottom: 1px solid var(--edge); }
+    .bar i { position: absolute; left: 14px; width: 10px; height: 10px; border-radius: 50%; background: var(--dot); box-shadow: 17px 0 var(--dot), 34px 0 var(--dot); }
+    .bar b { width: 300px; height: 20px; border-radius: 6px; background: var(--field); }
+    img { display: block; width: 100%; }
+    @media (prefers-color-scheme: dark) { :root { --bar: #2a2a2c; --edge: #48484b; --dot: #57575b; --field: #1a1a1c; } }
+  </style>
+</head>
+<body>
+  <div class="window"><div class="bar"><i></i><b></b></div><img alt=""></div>
+  <script>document.querySelector('img').src = new URLSearchParams(location.search).get('shot');</script>
+</body>
+</html>

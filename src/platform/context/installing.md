@@ -49,13 +49,14 @@ You can explore the examples before configuring anything. The browser shows your
 
 Open the `design-studio` folder as your agent harness's project or workspace. Use a coding agent that can read files and run commands in that folder. Opening the browser preview alone does not select the folder for your agent.
 
-Codex, Claude Code, and Cursor use the same owned folder and commands:
+Every agent uses the same owned folder and commands. For example:
 
 | Harness | Open the studio | Repository instructions |
 | --- | --- | --- |
 | Codex | Open the folder as a Codex project, or run `codex` from it. | `AGENTS.md` and generated `.agents/skills/` adapters. |
 | Claude Code | Run `claude` from the folder. | `CLAUDE.md` imports `AGENTS.md`; generated `.claude/skills/` adapters link to the canonical procedures. |
-| Cursor | Open the folder in Cursor, then use Agent with that workspace selected. | `AGENTS.md` and generated `.agents/skills/` adapters. |
+| Grok Build (formerly Cursor) | Open the folder in the desktop app, or run `grok` from it. | `AGENTS.md`, with generated `.agents/skills/` adapters in the app and `.claude/skills/` in the terminal. |
+| Google Antigravity | Open the folder as an Antigravity workspace. | `AGENTS.md` and generated `.agents/skills/` adapters. |
 
 Ask:
 

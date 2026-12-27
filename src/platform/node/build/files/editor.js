@@ -16,11 +16,12 @@ const launchApplication = (command, args) =>
     });
   });
 const EDITORS = [
-  { name: 'Cursor', command: 'cursor', app: 'Cursor.app' },
-  { name: 'Visual Studio Code', command: 'code', app: 'Visual Studio Code.app' },
-  { name: 'VSCodium', command: 'codium', app: 'VSCodium.app' },
-  { name: 'Zed', command: 'zed', app: 'Zed.app' },
-  { name: 'Sublime Text', command: 'subl', app: 'Sublime Text.app' },
+  // Cursor became Grok Build. An install can still have the old name, and its shell command does.
+  { name: 'Grok Build', formerly: 'Cursor', command: 'cursor' },
+  { name: 'Visual Studio Code', command: 'code' },
+  { name: 'VSCodium', command: 'codium' },
+  { name: 'Zed', command: 'zed' },
+  { name: 'Sublime Text', command: 'subl' },
 ];
 
 // Only source files/folders, never hidden files, traversal, or symbolic links.
@@ -49,12 +50,13 @@ export function installedEditors({
   exists = fs.existsSync,
   env = process.env,
 } = {}) {
-  const preferred = EDITORS.find(e => [e.command, e.name].includes(env.LAUNCH_EDITOR));
+  const preferred = EDITORS.find(e => env.LAUNCH_EDITOR && [e.command, e.name, e.formerly].includes(env.LAUNCH_EDITOR));
   const editors = preferred ? [preferred, ...EDITORS.filter(e => e !== preferred)] : EDITORS;
   return editors.flatMap(editor => {
+    const names = [editor.name, editor.formerly].filter(Boolean);
     if (platform === 'darwin') {
       const app = ['/Applications', path.join(home, 'Applications')]
-        .map(folder => path.join(folder, editor.app))
+        .flatMap(folder => names.map(name => path.join(folder, `${name}.app`)))
         .find(exists);
       if (app) return [{ name: editor.name, command: '/usr/bin/open', args: ['-a', app] }];
     }
@@ -62,11 +64,13 @@ export function installedEditors({
     if (platform === 'win32') {
       const roots = [env.LOCALAPPDATA && path.join(env.LOCALAPPDATA, 'Programs'), env.ProgramFiles].filter(Boolean);
       const app = roots
-        .map(folder =>
-          path.join(
-            folder,
-            editor.name === 'Visual Studio Code' ? 'Microsoft VS Code' : editor.name,
-            `${editor.name === 'Visual Studio Code' ? 'Code' : editor.name}.exe`,
+        .flatMap(folder =>
+          names.map(name =>
+            path.join(
+              folder,
+              name === 'Visual Studio Code' ? 'Microsoft VS Code' : name,
+              `${name === 'Visual Studio Code' ? 'Code' : name}.exe`,
+            ),
           ),
         )
         .find(exists);

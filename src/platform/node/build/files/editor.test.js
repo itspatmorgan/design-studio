@@ -46,6 +46,21 @@ test('macOS editors are found without CLI setup and launch arguments remain lite
   assert.deepEqual(calls[0][1], ['-a', '/Applications/Visual Studio Code.app', file]);
 });
 
+test('Grok Build opens under its own name or the one it had as Cursor', () => {
+  for (const app of ['/Applications/Grok Build.app', '/Applications/Cursor.app']) {
+    const [editor] = installedEditors({
+      platform: 'darwin',
+      env: { PATH: '' },
+      exists: candidate => candidate === app,
+    });
+    assert.deepEqual([editor.name, editor.args], ['Grok Build', ['-a', app]]);
+  }
+  for (const LAUNCH_EDITOR of ['cursor', 'Cursor', 'Grok Build']) {
+    const [editor] = installedEditors({ platform: 'darwin', env: { PATH: '', LAUNCH_EDITOR }, exists: () => true });
+    assert.equal(editor.name, 'Grok Build');
+  }
+});
+
 test('missing or failing editors reveal the file and explain fallback; Finder errors propagate', async () => {
   for (const editors of [[], [{ name: 'Cursor', command: '/cursor', args: [] }]]) {
     let revealed;

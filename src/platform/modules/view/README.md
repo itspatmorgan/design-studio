@@ -71,7 +71,7 @@ Preview shortcuts preserve Studio search and navigation as well as source/grid c
 
 Each child receives Vite HMR and manifest/file-loader notifications. Pending loads are cancelled logically so stale responses cannot replace the current artifact. Ordinary component updates preserve state when Fast Refresh supports the edit; missing/incomplete files and source repair use the existing loader and error handling.
 
-Native browser tooling can inspect and interact with real elements inside a page iframe. Codex's in-app browser is verified; Cursor, ChatGPT, and other harnesses require their own browser-tool checks. DOM access does not establish component/props inspection.
+Native browser tooling can inspect and interact with real elements inside a page iframe. Codex's in-app browser is verified; Grok Build, Google Antigravity, ChatGPT, and other harnesses require their own browser-tool checks. DOM access does not establish component/props inspection.
 
 The direct runtime remains available to harness tooling through `previewUrl` in `preview/protocol.ts`. An agent can open a page preview’s iframe `src` in a separate tab when nested inspection is unavailable. This starts a fresh runtime using actual source and assignment. It does not copy interaction state. Studio does not expose this capability in menus or recovery links. An unresponsive page preview shows a notice after a bounded wait. Embeds remain inert even when a harness can inspect their DOM.
 

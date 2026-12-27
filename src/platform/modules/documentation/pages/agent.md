@@ -33,7 +33,7 @@ Open the studio in your agent app's browser or preview. Use its annotation or el
 
 Visual feedback supplies location; your words supply intent. Include the screen or state when the issue depends on an interaction. A screenshot is useful when direct annotation is unavailable.
 
-Codex, Claude Code, and Cursor offer browser tools for visual feedback. Controls vary by app and version: see [Codex's browser](https://developers.openai.com/codex/app/browser), [Claude Desktop's browser](https://code.claude.com/docs/en/desktop), and [Cursor's Design Mode](https://cursor.com/docs/agent/design-mode).
+Codex, Claude Code, Grok Build, and Google Antigravity offer browser tools for visual feedback. Controls vary by app and version: see [Codex's browser](https://developers.openai.com/codex/app/browser), [Claude Desktop's browser](https://code.claude.com/docs/en/desktop), [Grok Build's Design Mode](https://docs.grok.com/build/agents-window/agent/design-mode), and [Antigravity's browser](https://antigravity.google/docs/browser/).
 
 ## What can I do directly in Studio?
 
