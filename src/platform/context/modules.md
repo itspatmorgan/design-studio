@@ -119,6 +119,8 @@ These source contracts are 0.x. Review release guidance when updating them.
 | `context/`, `skills/` | Module-owned knowledge and procedures. |
 | `instructions/` in a pack | Optional packaging prefix for declared context and skills, installed into this module. |
 
+A page needs no scroller of its own: the shell scrolls it, starting below the floating bar. A page with something fixed beside it, such as a section navigation, puts its content in `PageScroll` from `#studio/ui`, never in an element with `overflow-y-auto`: the content then scrolls to the window's top instead of being cut off under a band.
+
 A page that fills the window by itself marks its element `data-full-bleed`. With the navigation floating, other pages start below the bar; a full-bleed page starts at the window's top and keeps its own controls clear of the bar with `--studio-bar-room` (the room at the top) or `--studio-bar-inset` (the bar's right edge).
 
 Every module declares `optional` and `lib` as booleans. Omission cannot silently determine removability or expose a public library.

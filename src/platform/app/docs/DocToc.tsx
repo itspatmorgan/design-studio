@@ -17,9 +17,10 @@ export function DocToc({ contentRef, watch }: { contentRef: RefObject<HTMLElemen
     if (!scroller || !els.length) return;
     // The active heading is the last one that has scrolled past the top,
     // or the last heading once the page is scrolled to the bottom.
+    const room = parseFloat(getComputedStyle(scroller).scrollPaddingTop) || 0;
     const onScroll = () => {
       const atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 4;
-      const top = scroller.getBoundingClientRect().top + 64;
+      const top = scroller.getBoundingClientRect().top + room + 64;
       const passed = els.filter(el => el.getBoundingClientRect().top <= top).at(-1);
       setActive((atBottom ? els.at(-1) : (passed ?? els[0]))!.id);
     };

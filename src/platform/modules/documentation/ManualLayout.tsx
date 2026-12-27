@@ -4,6 +4,7 @@ import { NavGroup, NavList, SectionNav } from '@/platform/app/shell/nav';
 import DocumentationHeader from '@/platform/app/docs/DocumentationHeader';
 import type { ManualPage } from './types';
 import { manualPages } from './manualPages';
+import { PageScroll } from '@/platform/app/shell/PageScroll';
 
 const rootApi = getRouteApi('__root__');
 
@@ -41,9 +42,9 @@ export default function ManualLayout() {
           ))}
         </NavList>
       </SectionNav>
-      <main data-doc-scroll className='relative min-w-0 flex-1 overflow-y-auto'>
+      <PageScroll data-doc-scroll className='relative'>
         <Outlet />
-      </main>
+      </PageScroll>
     </div>
   );
 }

@@ -18,6 +18,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@/platform/systems/studio/components/empty';
+import { PageScroll } from '@/platform/app/shell/PageScroll';
 
 // The prototype's artifacts by the folder each is in ('' for none), in its order.
 function groupsOf(proto: Prototype) {
@@ -35,7 +36,7 @@ export default function PrototypeOverview({ proto }: { proto: Prototype }) {
   const name = proto.contributor || proto.contributorKey;
 
   return (
-    <main className='min-w-0 flex-1 overflow-y-auto'>
+    <PageScroll>
       <div className='mx-auto w-full max-w-5xl px-6 pt-12 pb-16'>
         <header className='mb-8'>
           <h1 className='text-2xl font-semibold tracking-tight text-foreground'>{proto.title}</h1>
@@ -76,7 +77,7 @@ export default function PrototypeOverview({ proto }: { proto: Prototype }) {
           </section>
         ))}
       </div>
-    </main>
+    </PageScroll>
   );
 }
 

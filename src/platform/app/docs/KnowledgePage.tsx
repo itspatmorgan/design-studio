@@ -23,6 +23,7 @@ import DocumentationHeader from './DocumentationHeader';
 import DocumentationNavItem from './DocumentationNavItem';
 import { markdownPath } from './referenceLinks';
 import { NotFound } from '@/platform/app/shell/NotFound';
+import { PageScroll } from '@/platform/app/shell/PageScroll';
 
 const guidanceExpansion = new Map<string, boolean>();
 
@@ -270,40 +271,43 @@ export function KnowledgeDocument() {
   return selected ? (
     <SystemContentPage key={selected.id + '/' + (slug ?? '')} proto={selected} slug={slug} data={data?.contentData} />
   ) : (
-    <div className='overflow-y-auto px-8 py-10'>
-      <div className='mx-auto max-w-3xl'>
-        <h1 className='text-3xl font-semibold'>{owner.label}</h1>
-        <p className='mt-3 text-muted-foreground'>
-          {owner.kind === 'platform'
-            ? 'Shared knowledge and workflows for operating Design Studio.'
-            : `Knowledge and workflows supplied by this ${owner.kind}.`}
-        </p>
-        {Object.entries(SYSTEM_CONTENT_SECTIONS).map(([section, spec]) => {
-          const proto = sections.find(p => p.id === contentId(owner.id, section));
-          const entries = proto?.artifacts.filter(a => section !== 'skills' || /^[^/]+\/SKILL\.md$/.test(a.path)) ?? [];
-          return (
-            <section key={section} className='mt-8'>
-              <h2 className='text-lg font-semibold'>{spec.title}</h2>
-              <p className='mt-2 text-sm text-muted-foreground'>{spec.description}</p>
-              <ul className='mt-3 space-y-2'>
-                {entries.map(a => (
-                  <li key={a.path}>
-                    <Link
-                      to={`/documentation/context/${id}/${section}/${a.path.replace(/\.md$/, '')}` as never}
-                      className='text-sm hover:underline'
-                    >
-                      {section === 'skills' ? artifactLabel(a.path.split('/')[0]) : artifactLabel(a.path)}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              {!entries.length && (
-                <p className='mt-3 text-sm text-muted-foreground'>No {spec.title.toLowerCase()} added.</p>
-              )}
-            </section>
-          );
-        })}
+    <PageScroll as='div'>
+      <div className='px-8 py-10'>
+        <div className='mx-auto max-w-3xl'>
+          <h1 className='text-3xl font-semibold'>{owner.label}</h1>
+          <p className='mt-3 text-muted-foreground'>
+            {owner.kind === 'platform'
+              ? 'Shared knowledge and workflows for operating Design Studio.'
+              : `Knowledge and workflows supplied by this ${owner.kind}.`}
+          </p>
+          {Object.entries(SYSTEM_CONTENT_SECTIONS).map(([section, spec]) => {
+            const proto = sections.find(p => p.id === contentId(owner.id, section));
+            const entries =
+              proto?.artifacts.filter(a => section !== 'skills' || /^[^/]+\/SKILL\.md$/.test(a.path)) ?? [];
+            return (
+              <section key={section} className='mt-8'>
+                <h2 className='text-lg font-semibold'>{spec.title}</h2>
+                <p className='mt-2 text-sm text-muted-foreground'>{spec.description}</p>
+                <ul className='mt-3 space-y-2'>
+                  {entries.map(a => (
+                    <li key={a.path}>
+                      <Link
+                        to={`/documentation/context/${id}/${section}/${a.path.replace(/\.md$/, '')}` as never}
+                        className='text-sm hover:underline'
+                      >
+                        {section === 'skills' ? artifactLabel(a.path.split('/')[0]) : artifactLabel(a.path)}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                {!entries.length && (
+                  <p className='mt-3 text-sm text-muted-foreground'>No {spec.title.toLowerCase()} added.</p>
+                )}
+              </section>
+            );
+          })}
+        </div>
       </div>
-    </div>
+    </PageScroll>
   );
 }

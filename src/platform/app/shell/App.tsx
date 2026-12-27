@@ -54,9 +54,10 @@ export default function App() {
                 <div className={phone ? 'flex h-dvh flex-col overflow-hidden' : 'flex h-dvh overflow-hidden'}>
                   <MainNav sectionNav={navs > 0 ? sectionNav : null} phone={phone} where={where} />
                   {/* Immersive, the bar floats over the page's top left, so a page starts below it, by
-                      --studio-bar-room. A page that fills the window itself (data-full-bleed: a view's own page, a
-                      canvas, a system's pages) gets all of it, and keeps its top clear of the bar by that room, or
-                      its top left by --studio-bar-inset (ImmersiveBar.tsx). */}
+                      --studio-bar-room, and scrolls up under it. A page that scrolls by itself is a PageScroll, which
+                      keeps that room inside what scrolls. A page that fills the window itself (data-full-bleed: a
+                      view's own page, a canvas, a system's pages) gets all of it, and keeps its top clear of the bar by
+                      that room, or its top left by --studio-bar-inset (ImmersiveBar.tsx). */}
                   <div
                     className={cn(
                       'flex min-h-0 min-w-0 flex-1 flex-col overflow-auto overscroll-contain',

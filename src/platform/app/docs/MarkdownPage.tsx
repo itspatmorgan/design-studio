@@ -10,6 +10,7 @@ import { DocBase, DocArtifact } from '@/platform/app/docs/DocBase';
 import { DocLayout } from '@/platform/app/docs/DocLayout';
 import type { DocFrontmatter } from '@/platform/app/docs/types';
 import ViewError from '@/platform/app/files/FileError';
+import { PageScroll } from '@/platform/app/shell/PageScroll';
 
 // docKey (contributor/prototype/path) resets the error boundary when the document changes,
 // and so does a new Component (the file was fixed, in dev).
@@ -77,7 +78,7 @@ export default function MarkdownPage({
         {/* data-doc-scroll: where DocLayout scrolls to the top or to a heading. `relative` keeps the
             hidden heading Markdown footnotes add (position: absolute) inside this box; otherwise it
             sits against the page, which then scrolls when you follow a footnote link. */}
-        <div data-doc-scroll className='relative min-h-0 flex-1 overflow-y-auto bg-background text-foreground'>
+        <PageScroll as='div' data-doc-scroll className='relative bg-background text-foreground'>
           <DocArtifact.Provider value={artifact ?? null}>
             <DocBase.Provider value={base}>
               <DocLayout
@@ -91,7 +92,7 @@ export default function MarkdownPage({
             </DocBase.Provider>
           </DocArtifact.Provider>
           <Committed ready={ready} />
-        </div>
+        </PageScroll>
       </ErrorBoundary>
       {file && (freshness(lifecycle) === 'stale' || lifecycle.detail) && (
         <p role='status' className='absolute inset-x-0 bottom-0 bg-background p-3 text-sm'>

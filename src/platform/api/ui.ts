@@ -8,6 +8,8 @@ export type { PaletteContext } from '../app/modules.ts';
 export { PaletteItem } from '../app/shell/PaletteItem.tsx';
 /** One entry a module adds to a prototype's menu. */
 export type { PrototypeAction } from '../app/modules.ts';
+/** A page that scrolls by itself: it reaches the window's top and clears the floating bar. */
+export { PageScroll } from '../app/shell/PageScroll.tsx';
 /** The shell's not-found page. */
 export { NotFound } from '../app/shell/NotFound.tsx';
 /** A section's side navigation and its parts. */
