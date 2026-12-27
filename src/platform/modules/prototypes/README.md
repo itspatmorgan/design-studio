@@ -76,6 +76,20 @@ Every artifact has a picture for its card on the Overview, taken and kept the sa
 
 A live card mounts only near the screen and lets go well off it, and holds still once drawn. A picture's box is there from the start, and it fades in once decoded ([`arrival.ts`](../../app/items/arrival.ts)); one that fails never shows, and the card keeps its icon. Use `useArrival` and `arrivalClass` for anything new on a card.
 
+## Featured
+
+The front page's board: the prototypes this studio leads with. `src/prototypes/featured.json` lists them in board order. It's outside every contributor's folder, so only Admins change it, in the app and in CI. Without entries, the module's part of the front page is the newest prototypes, as the gallery's cards, in the same place (`Overview` in `app.tsx`).
+
+```json
+{ "formatVersion": 1, "featured": [{ "prototype": "<permanent ID>", "summary": "What it is, and why it matters." }] }
+```
+
+- **An entry** names a `prototype` by its permanent ID, and everything else is optional. Its tile plays the prototype's cover, or the `artifact` it names, any file a card can show, laid out at the prototype's first screen. A prototype can be there whole and by its artifacts. `line`, `title`, `summary` and up to four `links` are the words of its peek; what an entry leaves out follows the prototype (`featuredDefaults`).
+- **The build** (`node/featured.ts`) fills in the defaults and publishes one shape, `manifest.featured`, which the board and any other site can read. Work that has been archived or deleted, or has lost its cover, is left out of the board with a warning, and its entry stays, so restoring it brings its tile back. A file that can't be read fails the build.
+- **In the app** (`featured/`), **Add to Featured** is on a prototype's menu, a tile's right-click menu moves or removes it, and **Edit** in the peek changes its words (`PeekEditor.tsx`). Each goes through the module's `featured` route (`server.ts`), for Admins in a running studio.
+- **The board** (`Board.tsx`) is laid out in rows split where they come out most even. Each tile is live while it's on screen and holds still behind the peek. On a touch screen it shows its picture, since every live preview is a whole page and a phone's browser closes a tab that runs out of memory for them.
+- **The peek** is a card over the front page. The tile's picture grows out of its tile at once, and the live view takes over when everything is at rest. It's a `Dialog` with its own popup, so the page behind is inert and focus returns to its tile.
+
 ## Share images
 
 A link to a prototype or to any of its artifacts shows that item's own title and picture when it's shared ([`src/platform/core/share.ts`](../../core/share.ts)). A crawler doesn't run the app, so the build writes a copy of the app's page for each of those addresses, as `<address>.html`, with the item's card in its head ([`vite-social-metadata-plugin.js`](../../node/build/vite-social-metadata-plugin.js)). A person who opens one gets the app as before. Each system's page gets its name the same way, with the studio's card. The studio's card is `share` in `studio.config.json` ([Publishing](../../context/publishing.md#social-link-previews)).

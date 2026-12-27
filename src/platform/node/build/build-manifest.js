@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { PROTOTYPE_SYSTEMS, SYSTEM_SOURCES, SYSTEM_SPECS, refreshSystems } from '../../modules/systems/node/systems.js';
 import { PLATFORM_ID } from '../../modules/systems/node/systems.js';
 import { isHelper, artifactSlug } from '../../core/fileTypes.ts';
+import { featuredItems } from '../../modules/prototypes/node/featured.ts';
 import { jsonIdentity } from '../../core/resourceIdentity.ts';
 import { SYSTEM_CONTENT_KEY, SYSTEM_CONTENT_SECTIONS, TEAM_SYSTEMS_ROOT, rootOf, contentId } from '../../core/roots.ts';
 import { STATUSES, forDeploy, linksToArchived, parseStatus } from '../../core/archive.ts';
@@ -630,6 +631,10 @@ export function buildManifest({ deploy = false, write = true, quiet = false, tou
     Object.keys(sections).map(key => [key, kept.filter(p => p.contributorKey === key)]),
   );
 
+  // The front page's board (src/platform/modules/prototypes/featured/).
+  const board = featuredItems({ root: ROOT, prototypes: deploy ? keptPrototypes : prototypes, out });
+  errors += board.errors;
+
   // The pictures cards want (src/platform/node/lib/covers.ts): each prototype's artifacts', its cover's among them, and the
   // one a link to it shows. Their keys are worked out every time, not kept with the entry: they read its system and the
   // app's styles too. The gallery's own cards come first, since more people meet them than any one prototype's Overview,
@@ -667,6 +672,7 @@ export function buildManifest({ deploy = false, write = true, quiet = false, tou
       systemIdentities: Object.fromEntries(Object.entries(SYSTEM_SPECS).map(([key, spec]) => [key, spec.studioId])),
     }),
     systems,
+    featured: board.featured,
     skillCatalog: skillCatalog(ROOT, knowledgeOwners(ENABLED_MODULES, SYSTEM_SOURCES)),
     // The cover keys with a picture here, which cards show instead of drawing the page (ItemCover).
     covers: readyCovers(coverRequests),

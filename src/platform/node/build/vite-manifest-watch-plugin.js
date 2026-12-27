@@ -44,7 +44,7 @@ export function publishManifest(server, manifest, origin) {
 const inside = (dir, file) => file === dir || file.startsWith(dir + path.sep);
 
 // Adding or removing anything can change the list of views; editing a file only matters
-// for meta.json, Manual frontmatter, contributor names, and a file that can be lofi (a view says so
+// for meta.json, featured.json, Manual frontmatter, contributor names, and a file that can be lofi (a view says so
 // in its own text). Other edits to a view's code are left to Vite's hot reload.
 function relevant(file, kind) {
   if (inside(CONTRIBUTORS_DIR, file) || file === AGENTS) return true;
@@ -61,6 +61,8 @@ function relevant(file, kind) {
   if (inside(SYSTEM_CONTENT, file)) return kind !== 'change' || file.endsWith('.md');
   if (file.endsWith('.md') && /src[\\/]platform[\\/]core[\\/]/.test(file)) return true;
   if (![PROTOS, ...PROTOTYPE_DIRS].some(dir => inside(dir, file))) return false;
+  // A file beside the contributors' folders is the studio's own, such as featured.json.
+  if (path.dirname(file) === PROTOS) return true;
   return kind !== 'change' || path.basename(file) === 'meta.json' || hasFidelity(file) || lacksIdentity(file);
 }
 

@@ -24,6 +24,10 @@ export type StudioConfig = {
   // One line on the front page of the deployed site, under the name, that tells a visitor what this is: "Our team's
   // prototypes and design systems." Left out, there's no line.
   tagline?: string;
+  // Where names in the tagline link to on the front page: { "Our team": "https://example.com" }. The tagline itself stays
+  // plain text, since page descriptions and share cards use it too. A name the tagline doesn't have is ignored, so
+  // rewording it in Settings never breaks the studio.
+  taglineLinks?: Record<string, string>;
   // How the studio frames a page where it runs: `local` in a local studio (pnpm dev), `published` on the deployed
   // site. `studio` puts the rail and each section's navigation beside the page, for building; `immersive` gives the
   // page the whole window, with a small floating bar for the places, search and the page's navigation, for viewing.
@@ -60,6 +64,7 @@ export const CONFIG_KEYS = [
   'name',
   'usage',
   'tagline',
+  'taglineLinks',
   'frame',
   'share',
   'modules',
@@ -75,6 +80,8 @@ export const configKeysCoverType: [Unlisted] extends [never] ? true : never = tr
 
 export const USAGES = ['personal', 'team'] as const;
 export const TAGLINE_MAX = 140;
+// Where a name in the tagline may go: a web address.
+const TAGLINE_LINK = /^https:\/\/[^\s/]+\S*$/;
 // A share image's path in public/: relative, inside it, and a PNG or JPEG.
 const SHARE_IMAGE = /^(?!\/)(?!.*(?:^|\/)\.\.?(?:\/|$))[\w./-]+\.(?:png|jpe?g)$/i;
 
@@ -117,6 +124,18 @@ export function configProblems(
   }
   if (c.tagline !== undefined && (typeof c.tagline !== 'string' || c.tagline.length > TAGLINE_MAX))
     problems.push(`${where}: tagline should be one short line of text, under ${TAGLINE_MAX} characters.`);
+  if (c.taglineLinks !== undefined) {
+    const links = c.taglineLinks as unknown;
+    const valid =
+      links &&
+      typeof links === 'object' &&
+      !Array.isArray(links) &&
+      Object.entries(links).every(([name, to]) => name.trim() && typeof to === 'string' && TAGLINE_LINK.test(to));
+    if (!valid)
+      problems.push(
+        `${where}: taglineLinks should list names in the tagline and where each goes, like { "Our team": "https://example.com" }.`,
+      );
+  }
   if (c.share !== undefined) {
     const share = c.share as Partial<NonNullable<StudioConfig['share']>> | null;
     const valid =
@@ -271,4 +290,19 @@ export function systemMaintainerProblems(
           problems.push(`${CONFIG_FILE}: system maintainer "${key}" is not a registered contributor.`);
   }
   return problems;
+}
+
+// The tagline in pieces, in order, each with where it goes if it's a name taglineLinks lists. A name links where it first
+// appears, and a longer name wins over one inside it.
+export function taglineParts(tagline: string, links: Record<string, string> = {}): { text: string; to?: string }[] {
+  let parts: { text: string; to?: string }[] = [{ text: tagline }];
+  for (const [name, to] of Object.entries(links).sort(([a], [b]) => b.length - a.length)) {
+    const i = parts.findIndex(part => !part.to && part.text.includes(name));
+    const text = parts[i]?.text;
+    if (text === undefined) continue;
+    const at = text.indexOf(name);
+    const around = [{ text: text.slice(0, at) }, { text: name, to }, { text: text.slice(at + name.length) }];
+    parts = [...parts.slice(0, i), ...around.filter(part => part.text), ...parts.slice(i + 1)];
+  }
+  return parts;
 }

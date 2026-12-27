@@ -175,8 +175,10 @@ export const canEditSource = (path: string, me: string | null) =>
 const subject = (p: PrototypeInfo, me: string | null) => ({ me, key: p.contributorKey, maintainers: p.maintainers });
 const policyOf = (p: PrototypeInfo) => policyFor(p.contributorKey, MODULES);
 export const ownsPrototype = (p: PrototypeInfo, me: string | null) =>
-  policyOf(p) !== 'open' &&
-  (canOwn(policyOf(p), subject(p, me)) || canPerform(CONFIG, me, me ? [me] : [], { kind: 'platform' }, 'edit'));
+  policyOf(p) !== 'open' && (canOwn(policyOf(p), subject(p, me)) || isAdmin(me));
+// Whether someone is one of this studio's Admins (everyone in a personal studio): the platform's own edit permission. For
+// what changes the whole studio rather than one item, such as what its front page features.
+export const isAdmin = (me: string | null) => canPerform(CONFIG, me, me ? [me] : [], { kind: 'platform' }, 'edit');
 // Shared source requires resource grants in addition to artifact ownership.
 export const canChangePrototype = (p: PrototypeInfo, me: string | null) =>
   canOwn(policyOf(p), subject(p, me)) || canEditSource('src/' + rootOf(p.contributorKey, p.id), me);

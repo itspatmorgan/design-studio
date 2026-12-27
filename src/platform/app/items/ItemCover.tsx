@@ -54,9 +54,18 @@ export function useCoverPicture(studioId: string | undefined): string | undefine
 const pictureSrc = (name: string) => embeddedPicture(name) ?? `${import.meta.env.BASE_URL}${COVERS_PATH}/${name}`;
 
 /** A cover's picture, in both colour modes; only the one showing loads. */
-function CoverPicture({ coverKey, aspect }: { coverKey: string; aspect: number }) {
+export function CoverPicture({
+  coverKey,
+  aspect,
+  className,
+}: {
+  coverKey: string;
+  /** Its shape, unless the page gives it one with `className`. */
+  aspect?: number;
+  className?: string;
+}) {
   return (
-    <div className='relative overflow-hidden bg-muted' style={{ aspectRatio: aspect }}>
+    <div className={cn('relative overflow-hidden bg-muted', className)} style={{ aspectRatio: aspect }}>
       {COVER_THEMES.map(theme => {
         const src = pictureSrc(coverPictureName(coverKey, theme));
         return <Picture key={src} src={src} className={theme === 'light' ? 'dark:hidden' : 'hidden dark:block'} />;

@@ -1,5 +1,10 @@
-// The ⌘K palette's dialog. It loads shortly after the app starts (CommandPalette.tsx), so cmdk isn't in the main bundle.
-import { Fragment, useContext, type RefObject } from 'react';
+// The ⌘K palette's dialog, and the same search in place for the front page (InlineSearch). It loads shortly after the app
+// starts (CommandPalette.tsx), so cmdk isn't in the main bundle.
+import { Fragment, useContext, useEffect, useRef, useState, type RefObject } from 'react';
+import { Command as CommandPrimitive } from 'cmdk';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Search01Icon } from '@hugeicons/core-free-icons';
+import { cn } from '#studio/runtime';
 import { getRouteApi, useMatches, useNavigate, type NavigateOptions } from '@tanstack/react-router';
 import {
   Command,
@@ -158,5 +163,70 @@ export default function CommandPaletteDialog({
     <CommandDialog open={open} onOpenChange={setOpen} finalFocus={finalFocus}>
       {palette}
     </CommandDialog>
+  );
+}
+
+// The same search in place, for a page that puts a search field in front of you (the front page): you type in the
+// field itself, and what matches opens in a panel under it, over the page rather than in a dialog. Arrow keys move,
+// Enter opens, Esc clears. The field's look is the page's; the panel is the palette's list. Like the palette, the panel
+// opens with the field, before anything is typed, so you see what there is to search for.
+export function InlineSearch({ className, placeholder }: { className: string; placeholder: string }) {
+  const navigate = useNavigate();
+  const [query, setQuery] = useState('');
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const context = usePaletteContext(
+    to => {
+      setOpen(false);
+      setQuery('');
+      navigate(to);
+    },
+    () => {
+      setOpen(false);
+      setQuery('');
+    },
+  );
+  // A press anywhere else closes the results; typing again opens them.
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', onDown);
+    return () => document.removeEventListener('pointerdown', onDown);
+  }, [open]);
+  return (
+    <div ref={box} className='relative'>
+      <CommandPrimitive label='Search the studio' className='relative' filter={paletteFilter}>
+        <div className={cn('flex items-center gap-2.5', className)}>
+          <HugeiconsIcon icon={Search01Icon} size={16} className='shrink-0 text-muted-foreground' />
+          <CommandPrimitive.Input
+            value={query}
+            onValueChange={value => {
+              setQuery(value);
+              setOpen(true);
+            }}
+            onFocus={() => setOpen(true)}
+            onKeyDown={e => {
+              if (e.key !== 'Escape') return;
+              if (open) setOpen(false);
+              else setQuery('');
+            }}
+            placeholder={placeholder}
+            className='h-full min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground'
+          />
+        </div>
+        <div
+          className={cn(
+            'absolute inset-x-0 top-full z-30 mt-2 overflow-hidden rounded-xl surface-overlay p-1 text-left',
+            !open && 'hidden',
+          )}
+        >
+          <CommandList className='max-h-[320px]'>
+            <PaletteGroups {...context} />
+          </CommandList>
+        </div>
+      </CommandPrimitive>
+    </div>
   );
 }

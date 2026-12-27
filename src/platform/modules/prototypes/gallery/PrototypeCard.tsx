@@ -12,7 +12,7 @@ export const showsCovers = (prototypes: readonly PrototypeInfo[]) => prototypes.
 
 const nameOf = (p: PrototypeInfo) => p.contributor || p.contributorKey;
 
-// A prototype's card, on the gallery. `covers` says the cards beside it have covers, so one without shows
+// A prototype's card, on the gallery and the front page. `covers` says the cards beside it have covers, so one without shows
 // its icon in a cover's place and the row stays even. Where none has, the cards are small, with no empty pictures.
 export default function PrototypeCard({ prototype: p, covers }: { prototype: PrototypeInfo; covers: boolean }) {
   return (

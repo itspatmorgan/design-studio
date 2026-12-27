@@ -33,6 +33,7 @@ import { prototypeLink } from '@/platform/app/data/manifest';
 import type { PrototypeInfo } from '@/platform/app/data/types';
 import { moduleApps } from '@/platform/app/modules';
 import { toast } from '@/platform/systems/studio/components/toast';
+import { useFeatureAction } from '@/platform/modules/prototypes/featured/feature';
 import RenamePrototypeDialog from '@/platform/modules/prototypes/viewer/RenamePrototypeDialog';
 import DuplicatePrototypeDialog from '@/platform/modules/prototypes/viewer/DuplicatePrototypeDialog';
 import DeletePrototypeDialog from '@/platform/modules/prototypes/viewer/DeletePrototypeDialog';
@@ -53,6 +54,7 @@ export function usePrototypeActions(proto: PrototypeInfo) {
   );
   // How the open prototype shows: only its navigation's menu offers these (PrototypeHeader.tsx).
   const display = archived ? [] : contributed.filter(action => action.display);
+  const feature = useFeatureAction({ prototype: proto.studioId, cover: proto.cover });
   const [renaming, setRenaming] = useState(false);
   const [duplicating, setDuplicating] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -86,7 +88,8 @@ export function usePrototypeActions(proto: PrototypeInfo) {
     toast.add({ title: 'Link copied' });
   };
 
-  // The groups of a menu, in the order they appear (see menuGroups.ts): reach it; change it; delete it, last and alone.
+  // The groups of a menu, in the order they appear (see menuGroups.ts): reach it; change it; put it on the front
+  // page; delete it, last and alone.
   const groups: (Action | false)[][] = archived
     ? [
         [],
@@ -122,6 +125,7 @@ export function usePrototypeActions(proto: PrototypeInfo) {
           editable && { label: 'Archive', icon: Archive02Icon, onSelect: () => setArchived(true) },
           ...contributed.filter(action => !action.display),
         ],
+        [feature],
         [editable && { label: 'Delete', icon: Delete02Icon, onSelect: () => setDeleting(true), destructive: true }],
       ];
 
