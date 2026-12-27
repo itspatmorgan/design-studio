@@ -7,6 +7,7 @@ import { promisify } from 'node:util';
 import { FILE_TYPES, INSTALLED_FILE_TYPES, fileTypeOf, systemContentTypeOf } from '../../lib/file-types.js';
 import { retainedResourceIds, allocateResourceIdentity } from '../../lib/resource-identity-lifecycle.js';
 import { STATUSES, parseStatus } from '../../../core/archive.ts';
+import { isCoverSetting } from '../../../core/cover.ts';
 import { afterChange, parentOf, parseOrder, place, withFolderOrder } from '../../../core/order.ts';
 import { opProblem } from '../../../modules/systems/content/rules.ts';
 import { SKILL_FILE } from '../../../modules/systems/content/skills.ts';
@@ -85,7 +86,7 @@ export function renameSkillInFile(file, name) {
 // `section` is the system content section the folder is (context, skills), or null for a prototype.
 export function runOp(
   dir,
-  { op, path: rel = '', name, dir: isDir, to, before, title, description, status },
+  { op, path: rel = '', name, dir: isDir, to, before, title, description, status, cover },
   section = null,
 ) {
   const inside = r => resolveInside(dir, r);
@@ -151,6 +152,11 @@ export function runOp(
         delete meta.status;
         delete meta.archivedBySystemId;
       } else meta.status = next;
+    }
+    // cover: "auto", a file's permanent ID, or null (src/platform/core/cover.ts).
+    if (cover !== undefined) {
+      if (!isCoverSetting(cover)) throw new Error('A cover is "auto", a file’s permanent ID, or none.');
+      meta.cover = cover;
     }
     fs.writeFileSync(metaFile, JSON.stringify(meta, null, 2) + '\n');
     return {};

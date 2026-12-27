@@ -188,7 +188,7 @@ export type FileOp =
   | { op: 'delete'; path: string }
   // Put a file or folder before another in its folder (`before` empty: last), moving it to folder `to` first if that's elsewhere.
   | { op: 'reorder'; path: string; to?: string; before?: string }
-  | { op: 'meta'; title?: string; status?: Status };
+  | { op: 'meta'; title?: string; status?: Status; cover?: 'auto' | string | null };
 
 export type FileOpResult = {
   path?: string;

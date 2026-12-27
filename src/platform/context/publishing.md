@@ -38,11 +38,29 @@ Choose a host that can serve the static files in `dist/`. Your team configures h
 
 Ask your agent to help configure the chosen host when you are ready. Supply the destination and access requirements. Keep credentials in the host's or CI service's secret settings.
 
+## Cards' pictures
+
+Cards in the gallery and on a prototype's Overview show pictures, and so do shared links. A card without one draws its whole page, which is slow in a studio of any size. Take the missing ones after the build and before the upload, on a machine with Chrome, which GitHub's runners have:
+
+```sh
+pnpm build
+pnpm studio covers --deploy --into dist --last --within 240
+```
+
+The command serves the build on that machine, takes what's missing and adds it to `dist/`. It needs no hosting account.
+
+- With `STUDIO_PUBLIC_URL` set, or `--published <address>`, it first fetches the pictures the published studio still has right, so each deploy takes only what changed. If the published studio needs a sign-in, the command can't read it: keep `node_modules/.cache/studio-covers/` between runs instead, such as with GitHub's cache action.
+- `--within <seconds>` caps the wait. `--last` gives a card it didn't reach the picture the published studio showed last. Leave `--last` out for a pull request's preview, so nobody reviews an old picture.
+
+It fails after adding what it has, so a workflow can publish anyway (`continue-on-error`).
+
 ## Social link previews
 
-The initial HTML includes Open Graph and Twitter large-image metadata. The default artwork is `public/images/design-studio-social.png` (1200 × 630). It represents the studio as a whole; individual prototype links use the same artwork. Asset variants and editable artwork are listed in the [Studio system README](../systems/studio/README.md#platform-brand-assets).
+The initial HTML includes Open Graph and Twitter large-image metadata. The studio's card is declared in `studio.config.json` as `share`: an image in `public/` (a PNG or JPEG at 1200 × 630) and its `alt`, shown with the studio's `name` and `tagline`. Without it, the card is Design Studio's own artwork, `public/images/design-studio-social.png`; asset variants and editable artwork are listed in the [Studio system README](../systems/studio/README.md#platform-brand-assets).
 
-Set `STUDIO_PUBLIC_URL` to the complete published studio root, including any path prefix, when building. This writes absolute image URLs for social crawlers. Match its path to `STUDIO_BASE_PATH`:
+A link to a prototype or one of its artifacts shows that item's own title and picture instead: the build writes a page for each of those addresses as `<address>.html` beside the app (such as `dist/prototypes/<id>.html`), and pictures into `dist/share/`. A prototype's `meta.json` `share` picks the picture ([Share images](../modules/prototypes/README.md#share-images)). These pages need a host that serves `<address>.html` for `<address>`, as Cloudflare Workers static assets (by default), Netlify and GitHub Pages do; elsewhere, links fall back to the app and the studio's card.
+
+Set `STUDIO_PUBLIC_URL` to the complete published studio root, including any path prefix, when building. This writes absolute image and page URLs for social crawlers. Match its path to `STUDIO_BASE_PATH`:
 
 ```sh
 STUDIO_PUBLIC_URL=https://example.com/my-studio/ STUDIO_BASE_PATH=/my-studio/ pnpm build
@@ -69,6 +87,7 @@ Configure caching at the chosen host:
 | HTML, including the app fallback | Revalidate on use (`Cache-Control: no-cache`). |
 | `prototypes/manifest.json` and `prototypes/artifacts/**` | Revalidate. These filenames are mutable; artifact query hashes do not make their stored files immutable. |
 | Content-hashed files under `assets/` | Long-lived caching (`Cache-Control: public, max-age=31536000, immutable`). |
+| Cards' pictures under `covers/` | Long-lived caching. Each is named by what it's drawn from, so one never changes, and an index someone comes back to shows its cards at once. |
 | Other public files | Choose a policy for their actual update frequency. |
 
 Publish complete output atomically when supported. Retain previous hashed assets during rollout when the host allows it. Do not return HTML for missing asset URLs; use the app fallback only for application routes. A host's single-page-app setting often does, and with the long-lived rule above a browser that asks during a rollout then keeps the page as that asset, and opens to a blank page from then on. Answer a missing asset with a 404 and `Cache-Control: no-store`.

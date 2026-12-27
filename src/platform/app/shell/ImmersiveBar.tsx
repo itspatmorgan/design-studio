@@ -145,6 +145,7 @@ export default function ImmersiveBar({
         ref={bar}
         aria-label='Main'
         data-testid='main-nav'
+        data-picture-hidden
         data-raised={deep || held ? '' : undefined}
         onPointerEnter={e => e.pointerType === 'mouse' && hold.setHover(true)}
         onPointerLeave={e => {

@@ -16,6 +16,7 @@ A system lives in a folder named for its id, in one of two system roots, and con
 | `assets/` | Optional system-owned fonts, logos, and images. |
 | `styles/theme.css` | Scoped tokens and styles, loaded by the platform. |
 | `intro.tsx` | Optional Systems overview page. |
+| `cover.tsx` | Optional cover for the system's card on the Systems page. |
 | `components.json` | Optional system-owned shadcn source configuration; consumed through isolated preparation. |
 | `package.json` | Prototype-system dependency ownership and shared React peer requirements. |
 | `libraries/` | Declared external library entries available to assigned prototypes. |
@@ -23,6 +24,8 @@ A system lives in a folder named for its id, in one of two system roots, and con
 A team system's `system.ts` and `intro.tsx` import their declaration types, `SystemSpec` and `SystemIntro`, from `#studio/system`. Team systems import platform code only through the [public API](../../context/modules.md#public-api); runtime components use the narrow `#studio/runtime` entry for shared class names and themed portals.
 
 `system.ts`, introductions, examples, and Markdown are documentation adapters. Runtime components and prototypes cannot import these adapters.
+
+`cover.tsx` draws the system's card on the Systems page. Its default export is a component that fills a 480 × 300 sheet, in the system's theme and in every color mode it supports; the card scales the sheet as a whole, so nothing is cut. Compose it from the system's real components, held still, and don't use a link in it, since the card is one. Leave its top right corner without controls, where the card's menu sits. Without a `cover.tsx`, the card shows a specimen made from the theme: the system's name in its display face, its color roles, and as many component examples as fit whole.
 
 `intro.tsx` supplies optional overview content. Its exports and presentation are defined in [Systems interface](context/interface.md#overview).
 

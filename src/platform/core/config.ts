@@ -30,6 +30,9 @@ export type StudioConfig = {
   // A person can switch, and their browser remembers it (the rail's Float navigation, or the bar's Dock navigation).
   // Required, so what visitors meet is a choice the team made.
   frame: { local: FrameName; published: FrameName };
+  // The card a link to the studio shows when it's shared, and any link to something without its own picture: an image
+  // in public/ at 1200 x 630 and what it shows, for people who can't see it. Left out, Design Studio's card.
+  share?: { image: string; alt: string };
   // Every installed module is declared true or false. Disabling retains its files.
   modules: Record<string, boolean>;
   // Source-folder keys of the team's design systems. The platform system (Studio's own interface, role 'platform')
@@ -58,6 +61,7 @@ export const CONFIG_KEYS = [
   'usage',
   'tagline',
   'frame',
+  'share',
   'modules',
   'systems',
   'systemMaintainers',
@@ -71,6 +75,8 @@ export const configKeysCoverType: [Unlisted] extends [never] ? true : never = tr
 
 export const USAGES = ['personal', 'team'] as const;
 export const TAGLINE_MAX = 140;
+// A share image's path in public/: relative, inside it, and a PNG or JPEG.
+const SHARE_IMAGE = /^(?!\/)(?!.*(?:^|\/)\.\.?(?:\/|$))[\w./-]+\.(?:png|jpe?g)$/i;
 
 // Whether a system is part of this studio: the platform system always is, and any other must be registered in `systems`.
 // `role` is the system's declared role, so callers need not know the platform system's folder name.
@@ -111,6 +117,20 @@ export function configProblems(
   }
   if (c.tagline !== undefined && (typeof c.tagline !== 'string' || c.tagline.length > TAGLINE_MAX))
     problems.push(`${where}: tagline should be one short line of text, under ${TAGLINE_MAX} characters.`);
+  if (c.share !== undefined) {
+    const share = c.share as Partial<NonNullable<StudioConfig['share']>> | null;
+    const valid =
+      share &&
+      typeof share === 'object' &&
+      typeof share.image === 'string' &&
+      SHARE_IMAGE.test(share.image) &&
+      typeof share.alt === 'string' &&
+      share.alt.trim();
+    if (!valid)
+      problems.push(
+        `${where}: share should name an image in public/ (a PNG or JPEG, such as "images/studio-share.jpg") and its alt, what it shows.`,
+      );
+  }
   if (typeof c.defaultSystem !== 'string' || !c.defaultSystem)
     problems.push(`${where}: declare defaultSystem explicitly.`);
   else if (systems && !systems.includes(c.defaultSystem)) {

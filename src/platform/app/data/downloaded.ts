@@ -3,6 +3,15 @@
 export const embeddedManifest = typeof document === 'undefined' ? null : document.getElementById('studio-manifest');
 export const downloaded = embeddedManifest !== null;
 
+// The pictures its cards show, by file name, as data URLs. Read once, when a card first asks: the page that runs a view's
+// preview carries them too and never needs them.
+let pictures: Record<string, string> | undefined;
+export const embeddedPicture = (name: string): string | undefined => {
+  if (!downloaded) return undefined;
+  pictures ??= JSON.parse(document.getElementById('studio-pictures')?.textContent ?? '{}') as Record<string, string>;
+  return pictures[name];
+};
+
 // The page that runs previews: the site's index.html, or the downloaded file itself.
 export const appPage = () => (downloaded ? location.pathname : `${import.meta.env.BASE_URL}index.html`);
 

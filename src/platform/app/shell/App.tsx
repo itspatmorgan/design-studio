@@ -60,7 +60,8 @@ export default function App() {
                   <div
                     className={cn(
                       'flex min-h-0 min-w-0 flex-1 flex-col overflow-auto overscroll-contain',
-                      immersive && '[--studio-bar-room:4rem] pt-(--studio-bar-room) has-[[data-full-bleed]]:pt-0',
+                      immersive &&
+                        '[--studio-bar-room:4rem] pt-(--studio-bar-room) has-[[data-full-bleed]]:pt-0 in-data-picturing:[--studio-bar-room:0rem]',
                     )}
                   >
                     <Outlet />

@@ -4,11 +4,14 @@ export const RESOURCE_ID_ALPHABET = '0123456789abcdefghjkmnpqrstvwxyz';
 export const RESOURCE_ID_LENGTH = 16;
 export type ResourceId = string & { readonly __resourceId: unique symbol };
 
+export const isResourceId = (value: unknown): value is ResourceId =>
+  typeof value === 'string' && /^[0-9abcdefghjkmnpqrstvwxyz]{16}$/.test(value);
+
 export function resourceId(value: unknown): ResourceId {
-  if (typeof value !== 'string' || !/^[0-9abcdefghjkmnpqrstvwxyz]{16}$/.test(value)) {
+  if (!isResourceId(value)) {
     throw new Error('A resource ID must contain exactly 16 lowercase Crockford base32 characters.');
   }
-  return value as ResourceId;
+  return value;
 }
 
 // Ten uniformly random bytes encode to sixteen base32 characters (80 bits).

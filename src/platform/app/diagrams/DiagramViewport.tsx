@@ -237,6 +237,7 @@ export function DiagramViewport({ svg, resetKey }: { svg: string; resetKey: stri
           island with 10px glyphs at a 1.25px stroke, plus Fit diagram. */}
       <div
         role='group'
+        data-picture-hidden
         aria-label={`Diagram zoom, ${percent} percent`}
         className='absolute bottom-4 left-4 z-10 flex h-10 items-center rounded-[10px] border border-border bg-card p-[3px] shadow-[0_1px_2px_rgb(0_0_0/0.05),0_1px_3px_rgb(0_0_0/0.06)]'
       >

@@ -21,8 +21,8 @@ import App from '@/platform/app/shell/App';
 import { NotFound } from '@/platform/app/shell/NotFound';
 import Home from '@/platform/app/pages/home/Home';
 import PrototypeLayout from '@/platform/modules/prototypes/viewer/PrototypeLayout';
+import PrototypeOverview from '@/platform/modules/prototypes/viewer/PrototypeOverview';
 import { isSectionKey, rootOf, SYSTEM_CONTENT_KEY } from '@/platform/core/roots';
-import { resourceId } from '@/platform/core/resourceIdentity';
 import {
   findArtifact,
   findArtifactByIdentity,
@@ -265,7 +265,7 @@ async function itemLoader(
   retainedPath?: string,
 ): Promise<ItemData> {
   const proto = await (contributor ? loadPrototype(contributor, prototype) : loadPrototypeByIdentity(prototype));
-  // No path in the URL: the prototype's start item, or its first.
+  // No path in the URL, which only a section's item has: the file that was open, or its first.
   const item =
     proto &&
     (artifact
@@ -427,7 +427,9 @@ const loadProto = async ({ contributor, prototype }: { contributor?: string; pro
 const searchOf = (search: Record<string, unknown>): ItemSearch => ({
   mode: search.mode === 'source' ? 'source' : undefined,
 });
-const titleOf = ({ loaderData }: { loaderData?: ItemData }) => ({ meta: [{ title: loaderData?.title ?? APP_NAME }] });
+const titleOf = ({ loaderData }: { loaderData?: { title: string } }) => ({
+  meta: [{ title: loaderData?.title ?? APP_NAME }],
+});
 
 // A prototype's, with its navigation around whichever item is open.
 const prototypeRoute = createRoute({
@@ -438,27 +440,16 @@ const prototypeRoute = createRoute({
   component: () => <PrototypeLayout proto={prototypeRoute.useLoaderData().proto} />,
   notFoundComponent: NotFound,
 });
+// A prototype's own address is its Overview: everything in it, whichever artifact someone is after.
 const prototypeIndexRoute = createRoute({
   getParentRoute: () => prototypeRoute,
   path: '/',
-  beforeLoad: async ({ params, search, location }) => {
-    const { proto } = await loadProto(params);
-    const item = firstArtifact(proto);
-    // Keep the prototype URL as an entry point; copied browser URLs identify
-    // the actual artifact. Replace the entry so Back does not redirect again.
-    if (item)
-      throw redirect({
-        to: '/prototypes/$prototype/artifacts/$artifact',
-        params: { prototype: params.prototype, artifact: resourceId(item.studioId) },
-        search,
-        hash: location.hash,
-        replace: true,
-      });
-  },
-  loaderDeps: ({ search }) => ({ mode: search.mode }),
-  loader: ({ params, deps }): Promise<ItemData> => itemLoader(params, deps.mode),
+  loader: async ({ params }) => ({ title: [(await loadProto(params)).proto.title, APP_NAME].join(' — ') }),
   head: titleOf,
-  component: () => <ItemPage data={prototypeIndexRoute.useLoaderData()} />,
+  component: () => {
+    const { proto } = prototypeRoute.useLoaderData();
+    return <PrototypeOverview key={proto.studioId} proto={proto} />;
+  },
   notFoundComponent: NotFound,
 });
 // Resolve an artifact only within its identified parent prototype.

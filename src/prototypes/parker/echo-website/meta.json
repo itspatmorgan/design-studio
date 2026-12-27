@@ -2,6 +2,7 @@
   "formatVersion": 1,
   "title": "Echo website",
   "created": "2026-10-03",
+  "cover": "auto",
   "order": [
     "review-board.excalidraw",
     "project-brief.md",

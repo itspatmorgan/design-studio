@@ -1,0 +1,73 @@
+// A prototype's cover: the file its card shows on the gallery (README of the prototypes module, "Covers").
+// meta.json "cover" declares it, as one of:
+//   "auto"            the first file in its navigation a card can show, such as a view; what a new prototype gets
+//   "<permanent ID>"  a file someone picked ("Use as cover")
+//   null              no cover: the card shows the module's icon
+// A missing field also shows no cover, so a prototype made before covers is unchanged until someone sets one.
+import type { FileTypeSpec } from './fileTypes.ts';
+import { isResourceId } from './resourceIdentity.ts';
+
+/** How a file type's files are pictured (FileTypeSpec.cover), by the type's ID: undefined for one a card can't show. */
+export type CoverOf = (fileType: string) => FileTypeSpec['cover'];
+
+type CoverSetting = 'auto' | string | null;
+
+export const isCoverSetting = (value: unknown): value is CoverSetting =>
+  value === null || (typeof value === 'string' && (value === 'auto' || isResourceId(value)));
+
+/** The permanent ID of the file a cover setting shows, among a prototype's files in navigation order, or undefined. A
+ * picked file that's gone falls back to "auto", so a card never breaks. */
+export function resolveCover(
+  setting: unknown,
+  artifacts: readonly { studioId?: string; fileType: string }[],
+  coverOf: CoverOf,
+): string | undefined {
+  if (setting === undefined || setting === null || !isCoverSetting(setting)) return undefined;
+  const eligible = artifacts.filter(a => a.studioId && coverOf(a.fileType));
+  if (setting !== 'auto') {
+    const picked = eligible.find(a => a.studioId === setting);
+    if (picked) return picked.studioId;
+  }
+  return eligible[0]?.studioId;
+}
+
+// Captured covers: an index card shows a picture of its cover, taken once and kept, instead of drawing the page live
+// (src/platform/node/lib/covers.ts). A picture is a cache, not a file anyone keeps: it's named by a key, a fingerprint of
+// what it's drawn from, so a card shows it only while nothing it was drawn from has changed, and falls back to drawing
+// the page live until a new one is taken. Pictures are taken in both colour modes.
+
+/** How pictures are taken. Changing any of it changes every key, so every cover is taken again. */
+export const COVER_RECIPE = 'cover/1 webp q82 800w settle 2.5s';
+/** Where pictures are served, under the studio's base path: covers/<key>-<theme>.webp. */
+export const COVERS_PATH = 'covers';
+export const COVER_THEMES = ['light', 'dark'] as const;
+export type CoverTheme = (typeof COVER_THEMES)[number];
+/** A picture's file name: its key and colour mode. */
+export const coverPictureName = (key: string, theme: CoverTheme) => `${key}-${theme}.webp`;
+export const COVER_PICTURE = /^([0-9a-f]{64})-(light|dark)\.webp$/;
+
+/** A picture a card wants: what to draw, at what size, under which key. */
+export type CoverRequest = {
+  key: string;
+  /** Who shows it, for messages: "samples/onboarding" or "examples/sample". */
+  label: string;
+  /** The view's page, as the app embeds it (address.ts Target and href). */
+  target: {
+    contributor: string;
+    prototype: string;
+    prototypeId: string | null;
+    artifact: string;
+    artifactId: string | null;
+  };
+  href: string;
+  /** The page's size in CSS pixels; the picture is this shape, scaled to the recipe's width. */
+  width: number;
+  height: number;
+  /** A picture for a shared link instead of a card (src/platform/core/share.ts): one, in light mode, at 1200 × 630. */
+  kind?: 'share';
+  /** Taken before the rest: a gallery's own card, which more people meet than any one prototype's Overview. */
+  first?: boolean;
+  /** Taken on its own page in the studio, without the studio around it, rather than on the preview page a view has: a
+   *  document, a diagram or a canvas. */
+  page?: true;
+};

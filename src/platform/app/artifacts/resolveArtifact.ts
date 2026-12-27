@@ -36,6 +36,8 @@ export type ArtifactResolution =
     };
 const hosts: HostSurfaceSpec[] = [
   { id: 'document', scopes: ['prototype'], references: 'same-prototype' },
+  // A card on the gallery or a prototype's Overview (ItemCover).
+  { id: 'prototypes/card', scopes: ['prototype'], references: 'same-prototype' },
   ...MODULES.filter(m => compatible(m) && isEnabled(m.id)).flatMap(m => m.hosts ?? []),
 ];
 const unavailable = (code: AvailabilityCode, message: string): ArtifactResolution => ({

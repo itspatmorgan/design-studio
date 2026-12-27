@@ -1,0 +1,117 @@
+// Cover keys: a picture is shown only while what it's drawn from is unchanged, so its key must change with what
+// it draws and stay put otherwise.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { coverKey, pictureRequests } from './covers.ts';
+import { readyCovers } from './cover-pictures.ts';
+
+const entry = () => ({
+  id: 'demo',
+  contributorKey: 'someone',
+  studioId: 'aaaaaaaaaaaaaaaa',
+  cover: 'bbbbbbbbbbbbbbbb',
+  system: 'no-such-system',
+  screens: [{ width: 1280 }],
+  artifacts: [{ path: 'main.tsx', studioId: 'bbbbbbbbbbbbbbbb', fileType: 'view' }],
+});
+
+test('a cover key follows the files a cover is drawn from, and nothing else', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-covers-'));
+  try {
+    fs.writeFileSync(path.join(dir, 'main.tsx'), 'export default () => null;');
+    const first = coverKey(['a'], [dir]);
+    assert.match(first, /^[0-9a-f]{64}$/);
+    assert.equal(coverKey(['a'], [dir]), first);
+    assert.notEqual(coverKey(['b'], [dir]), first);
+    fs.writeFileSync(path.join(dir, 'main.tsx'), 'export default () => <p />;');
+    const edited = coverKey(['a'], [dir]);
+    assert.notEqual(edited, first);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a file brings what it imports, and only what changes the picture changes the key', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-covers-'));
+  const write = (name: string, source: string) => fs.writeFileSync(path.join(dir, name), source);
+  const view = path.join(dir, 'main.tsx');
+  try {
+    write('main.tsx', "import { Card, type Size } from './parts';\nexport default () => <Card />;");
+    write(
+      'parts.ts',
+      "export { Card, type Size } from './Card';\nexport { Chart } from './Chart';\nexport * from './more';",
+    );
+    write('Card.tsx', "import './card.css';\nexport type Size = number;\nexport const Card = () => <i />;");
+    write('card.css', '.card { background: url("./dot.png") }');
+    write('dot.png', 'one');
+    write('Chart.tsx', 'export const Chart = () => <b />;');
+    write('more.ts', 'export const more = 1;');
+    let key = coverKey([], [view]);
+    const changes = (name: string, source: string, expected: boolean, why: string) => {
+      write(name, source);
+      const next = coverKey([], [view]);
+      assert.equal(next !== key, expected, why);
+      key = next;
+    };
+    changes(
+      'Card.tsx',
+      "import './card.css';\n// Said again.\nexport type Size = 1 | 2;\nexport const Card = () => <i />;",
+      false,
+      'comments and types',
+    );
+    changes('Chart.tsx', 'export const Chart = () => <em />;', false, 'a part of the library it does not use');
+    changes('more.ts', 'export const more = 2;', false, 'an export * it does not need');
+    changes('beside.tsx', 'export const beside = 1;', false, 'a file beside it');
+    changes(
+      'card.css',
+      '/* Dots. */\n.card {\n  background: url("./dot.png") }',
+      false,
+      'a comment and spacing in a stylesheet',
+    );
+    changes('Card.tsx', "import './card.css';\nexport const Card = () => <u />;", true, 'the part it uses');
+    changes('dot.png', 'three', true, 'a picture its styles name');
+    changes('main.tsx', "import { more } from './parts';\nexport default () => <i>{more}</i>;", true, 'its own source');
+    changes('more.ts', 'export const more = 33;', true, 'a part that comes through export *');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("each of a prototype's artifacts wants a picture, at its first screen, in a card's shape", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-covers-'));
+  const canvas = { path: 'flow.excalidraw', studioId: 'cccccccccccccccc', fileType: 'canvas' };
+  const write = (name: string, text: string) => fs.writeFileSync(path.join(dir, name), text);
+  try {
+    write('main.tsx', 'export default () => null;');
+    write('flow.excalidraw', '{"elements":[]}');
+    const prototype = { ...entry(), artifacts: [...entry().artifacts, canvas] };
+    const [view, page] = pictureRequests(prototype, dir);
+    assert.ok(view && page);
+    assert.equal(view.width, 1280);
+    assert.equal(view.height, 800);
+    assert.equal(view.href, '/prototypes/aaaaaaaaaaaaaaaa/artifacts/bbbbbbbbbbbbbbbb');
+    assert.equal(view.page, undefined);
+    // A canvas is pictured as its own page, and changes with the artifacts it names, not with the others.
+    assert.equal(page.page, true);
+    assert.equal(page.href, '/prototypes/aaaaaaaaaaaaaaaa/artifacts/cccccccccccccccc');
+    const canvasKey = () => pictureRequests(prototype, dir)[1]!.key;
+    write('main.tsx', 'export default () => <p />;');
+    assert.equal(canvasKey(), page.key);
+    write('flow.excalidraw', '{"elements":[{"link":"/prototypes/aaaaaaaaaaaaaaaa/artifacts/bbbbbbbbbbbbbbbb"}]}');
+    const naming = canvasKey();
+    write('main.tsx', 'export default () => <b />;');
+    assert.notEqual(canvasKey(), naming);
+    // A view waits for its design system to be back, and anything else is pictured without it.
+    assert.deepEqual(
+      pictureRequests({ ...prototype, systemMissing: { label: 'Gone' } }, dir).map(r => r.target.artifact),
+      ['flow.excalidraw'],
+    );
+    // No picture taken yet: the card draws its page.
+    assert.deepEqual(readyCovers([view]), {});
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

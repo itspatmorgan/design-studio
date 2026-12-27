@@ -32,6 +32,7 @@ const SYSTEM_SPECS = getSystems();
 import { finishSystemDeletion } from './creationTransition';
 import SystemActionToast from './SystemActionToast';
 import SystemMenu from './SystemMenu';
+import { SystemCover, systemHasCover } from './SystemCover';
 import NewSystemButton from './NewSystemDialog';
 
 const intros = import.meta.glob<{ default: SystemIntro }>(['/platform/systems/*/intro.tsx', '/systems/*/intro.tsx'], {
@@ -98,6 +99,17 @@ export default function SystemsIndex() {
         <CollectionCard
           link={{ to: systemPath(item.id) }}
           icon={Shapes01Icon}
+          cover={
+            systemHasCover(item.id, manifest.systems[item.id]?.tokens ?? []) ? (
+              <SystemCover
+                system={item.id}
+                themeClass={item.spec.themeClass}
+                label={item.spec.label}
+                tokens={manifest.systems[item.id]?.tokens ?? []}
+                components={manifest.systems[item.id]?.components ?? []}
+              />
+            ) : undefined
+          }
           archived={item.spec.status === 'archived'}
           title={
             <span className='flex min-h-5 items-center gap-2'>

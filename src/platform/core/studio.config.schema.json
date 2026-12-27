@@ -48,6 +48,24 @@
         "published": { "enum": ["studio", "immersive"], "description": "The frame on the published site." }
       }
     },
+    "share": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["image", "alt"],
+      "description": "Optional. The card a link to the studio shows when it's shared on a chat app or social site, and any link to something without its own picture (a prototype's meta.json \"share\"). Left out, the Design Studio card.",
+      "properties": {
+        "image": {
+          "type": "string",
+          "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.?(?:/|$))[\\w./-]+\\.(?:png|jpe?g|PNG|JPE?G)$",
+          "description": "The image's path in public/, such as \"images/studio-share.jpg\": a PNG or JPEG at 1200 x 630."
+        },
+        "alt": {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "What the image shows, for people who can't see it."
+        }
+      }
+    },
     "modules": {
       "type": "object",
       "description": "Installed capabilities, each declared explicitly as true (on) or false (off). Every installed module needs an entry: omission is invalid and never turns a module on. Turning a module off keeps its files and content. Required modules cannot be turned off, and an id that is not installed is an error. Turn optional modules on or off in Studio settings or with `pnpm studio enable|disable`.",
