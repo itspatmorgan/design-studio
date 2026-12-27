@@ -40,11 +40,11 @@ Ask your agent to help configure the chosen host when you are ready. Supply the 
 
 ## Cards' pictures
 
-Cards in the gallery and on a prototype's Overview show pictures, and so do shared links. A card without one draws its whole page, which is slow in a studio of any size. Take the missing ones after the build and before the upload, on a machine with Chrome, which GitHub's runners have:
+Cards in the gallery and on a prototype's Overview show pictures, and so do shared links and the views on a canvas. A card without one draws its whole page, which is slow in a studio of any size. Take the missing ones after the build and before the upload, on a machine with Chrome, which GitHub's runners have:
 
 ```sh
 pnpm build
-pnpm studio covers --deploy --into dist --last --within 240
+pnpm studio covers --deploy --into dist --last --within 480
 ```
 
 The command serves the build on that machine, takes what's missing and adds it to `dist/`. It needs no hosting account.

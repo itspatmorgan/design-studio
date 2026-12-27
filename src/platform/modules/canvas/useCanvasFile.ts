@@ -43,6 +43,7 @@ export function useCanvasFile({
   api,
   initial,
   editable,
+  arrange,
 }: {
   proto: Prototype;
   item: Artifact;
@@ -50,6 +51,8 @@ export function useCanvasFile({
   // The file as loaded: its text, version, the elements Excalidraw starts with, and their scene version.
   initial: { text: string; version: string; elements: readonly ExcalidrawElement[]; sceneVersion: number };
   editable: boolean;
+  // What the app works out about a scene from the file, such as how tall its views' pages are. It isn't an edit.
+  arrange: (elements: readonly ExcalidrawElement[]) => readonly ExcalidrawElement[];
 }) {
   const disk = useRef<Disk>({ content: initial.text, version: initial.version, ids: idsOf(initial.elements) });
   const known = useRef(initial.sceneVersion); // the scene version already saved, or taken from the file
@@ -67,6 +70,8 @@ export function useCanvasFile({
   apiRef.current = api;
   const editableRef = useRef(editable);
   editableRef.current = editable;
+  const arrangeRef = useRef(arrange);
+  arrangeRef.current = arrange;
 
   const schedule = useCallback((delay?: number) => {
     window.clearTimeout(timer.current);
@@ -86,9 +91,9 @@ export function useCanvasFile({
       } catch {
         return false;
       } // half written, or not a canvas: wait for the next change
-      const remote = restoreElements(parsed.elements as never, null, {
-        refreshDimensions: true,
-      }) as ExcalidrawElement[];
+      const remote = arrangeRef.current(
+        restoreElements(parsed.elements as never, null, { refreshDimensions: true }) as ExcalidrawElement[],
+      ) as ExcalidrawElement[];
       let elements = remote;
       let needsWriteBack = false;
       if (dirty.current || saving.current)
@@ -189,6 +194,18 @@ export function useCanvasFile({
     [schedule],
   );
 
+  // Works the open scene out again. On its own that's nothing to save: it goes in the file with the next edit.
+  const rearrange = useCallback(() => {
+    const a = apiRef.current;
+    if (!a) return;
+    const scene = a.getSceneElementsIncludingDeleted();
+    const elements = arrangeRef.current(scene);
+    if (elements === scene) return;
+    const saved = getSceneVersion(scene) === known.current;
+    if (saved) known.current = getSceneVersion(elements);
+    a.updateScene({ elements, captureUpdate: CaptureUpdateAction.NEVER });
+  }, []);
+
   // Writes what's unsaved now, and resolves whether nothing is left (for the agent's `persist`).
   const persist = useCallback(async () => {
     const deadline = Date.now() + 5000;
@@ -253,5 +270,5 @@ export function useCanvasFile({
     };
   }, []);
 
-  return { onChange, persist, saveState, blocker, retry, discard };
+  return { onChange, rearrange, persist, saveState, blocker, retry, discard };
 }

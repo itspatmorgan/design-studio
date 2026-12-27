@@ -5,6 +5,7 @@
 // - They're taken in a browser (Playwright), on the view's own page as the app embeds it (previewUrl), once it reports it
 //   has drawn and has settled, in both colour modes: by the dev server, a few seconds after a cover's files change, and
 //   by `pnpm studio covers` for any that are missing.
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -15,11 +16,15 @@ import {
   COVER_PICTURE,
   COVER_THEMES,
   coverPictureName,
+  EMBED_PICTURE_MOST,
+  embedPictureId,
+  smallPictureName,
   type CoverRequest,
   type CoverTheme,
 } from '../../core/cover.ts';
 import { SHARE_HEIGHT, SHARE_PATH, SHARE_WIDTH, sharePictureName } from '../../core/share.ts';
 import { previewUrl, type Config } from '../../modules/view/preview/address.ts';
+import { nextWindow, pageOverflow } from '../../modules/view/preview/overflow.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 /** Where pictures are kept on this machine. */
@@ -43,18 +48,53 @@ const themesOf = (request: CoverRequest) => (request.kind === 'share' ? (['light
 const nameOf = (request: CoverRequest, theme: CoverTheme) =>
   request.kind === 'share' ? sharePictureName(request.key) : coverPictureName(request.key, theme);
 /** The file names of the pictures a request wants. */
-export const pictureNames = (request: CoverRequest) => themesOf(request).map(theme => nameOf(request, theme));
+export const pictureNames = (request: CoverRequest) =>
+  themesOf(request).flatMap(theme => [
+    nameOf(request, theme),
+    ...(request.kind === 'embed' ? [smallPictureName(request.key, theme)] : []),
+  ]);
+/** Where the manifest's `covers` has a card's or embed's picture. */
+const pictureId = (request: CoverRequest) =>
+  request.kind === 'embed'
+    ? embedPictureId(request.target.artifactId!, request.whole ? { width: request.width } : request)
+    : request.target.artifactId!;
 const kept = (name: string) => fs.existsSync(path.join(COVERS_DIR, name));
 
-/** The covers cards can show: the key of each request with a picture in every colour mode here, by the permanent ID of
- * the file it's of (the manifest's `covers`). */
+/** The pictures cards and embeds can show: the key of each request with a picture in every colour mode here, by the
+ * permanent ID of the file it's of, and for an embed its page's size too (the manifest's `covers`). */
 export const readyCovers = (requests: CoverRequest[]): Record<string, string> =>
   Object.fromEntries(
     requests
-      .filter(r => !r.kind && r.target.artifactId && pictureNames(r).every(kept))
-      .map(r => [r.target.artifactId!, r.key])
+      .filter(r => r.kind !== 'share' && r.target.artifactId && pictureNames(r).every(kept))
+      .map(r => [pictureId(r), r.key])
       .sort(([a], [b]) => a!.localeCompare(b!)),
   );
+
+/** How tall the page of each view shown whole is, by its picture's place in `covers` (the manifest's `pages`). The picture
+ * is the page at its own size, so it's the record of that too. */
+export const pageHeights = (requests: CoverRequest[]): Record<string, number> =>
+  Object.fromEntries(
+    requests
+      .filter(r => r.whole && r.target.artifactId && pictureNames(r).every(kept))
+      .map(r => [pictureId(r), webpHeight(path.join(COVERS_DIR, nameOf(r, 'light')))] as const)
+      .filter((page): page is readonly [string, number] => page[1] !== undefined)
+      .sort(([a], [b]) => a.localeCompare(b)),
+  );
+
+// A WebP's height, from its first bytes (https://developers.google.com/speed/webp/docs/riff_container).
+function webpHeight(file: string): number | undefined {
+  const head = Buffer.alloc(30);
+  const fd = fs.openSync(file, 'r');
+  try {
+    if (fs.readSync(fd, head, 0, 30, 0) < 30) return undefined;
+  } finally {
+    fs.closeSync(fd);
+  }
+  const format = head.toString('latin1', 12, 16);
+  if (format === 'VP8 ') return head.readUInt16LE(28) & 0x3fff;
+  if (format === 'VP8X') return head.readUIntLE(27, 3) + 1;
+  return undefined;
+}
 
 /** The share pictures here, by the permanent ID of the item each is for (src/platform/core/share.ts). */
 export const readyShares = (requests: CoverRequest[]): Record<string, string> =>
@@ -111,7 +151,7 @@ export async function fetchPublished(requests: CoverRequest[], published: string
     published,
     covers =>
       requests
-        .filter(r => missingPictures([r]).length && (r.kind === 'share' || covers[r.target.artifactId!] === r.key))
+        .filter(r => missingPictures([r]).length && (r.kind === 'share' || covers[pictureId(r)] === r.key))
         .map(r => ({
           names: pictureNames(r),
           folder: r.kind === 'share' ? SHARE_PATH : COVERS_PATH,
@@ -164,20 +204,19 @@ export async function serveBuild(outDir: string, base = process.env.STUDIO_BASE_
 }
 
 /** Copies the pictures a build's manifest names into its covers/ folder. With `covers`, names those first. */
-export function publishCovers(outDir: string, covers?: Record<string, string>) {
+export function publishCovers(outDir: string, covers?: Record<string, string>, pages?: Record<string, number>) {
   const file = path.join(outDir, 'prototypes', 'manifest.json');
   if (!fs.existsSync(file)) return;
   const manifest = JSON.parse(fs.readFileSync(file, 'utf8')) as { covers?: Record<string, string> };
-  if (covers) fs.writeFileSync(file, JSON.stringify({ ...manifest, covers }));
-  const keys = Object.values(covers ?? manifest.covers ?? {});
-  if (!keys.length) return;
+  if (covers) fs.writeFileSync(file, JSON.stringify({ ...manifest, covers, ...(pages && { pages }) }));
+  const pictures = Object.entries(covers ?? manifest.covers ?? {});
+  if (!pictures.length) return;
   const dir = path.join(outDir, COVERS_PATH);
   fs.mkdirSync(dir, { recursive: true });
-  for (const key of keys)
-    for (const theme of COVER_THEMES) {
-      const name = coverPictureName(key, theme);
-      fs.copyFileSync(path.join(COVERS_DIR, name), path.join(dir, name));
-    }
+  for (const [id, key] of pictures)
+    for (const theme of COVER_THEMES)
+      for (const name of [coverPictureName(key, theme), ...(id.includes('@') ? [smallPictureName(key, theme)] : [])])
+        fs.copyFileSync(path.join(COVERS_DIR, name), path.join(dir, name));
 }
 
 // Playwright's browser, one of your own (CHROME_PATH), or the Chrome this computer has.
@@ -190,9 +229,28 @@ async function openBrowser() {
     const chrome = own ? undefined : await chromium.launch({ channel: 'chrome' }).catch(() => undefined);
     if (chrome) return chrome;
     throw new Error(
-      `No browser to take covers with (${(error as Error).message.split('\n')[0]}). Install Chrome, or run pnpm exec playwright install chromium.`,
+      `No browser to take covers with (${(error as Error).message.split('\n')[0]}). Install Chrome, or run pnpm studio covers --browser.`,
     );
   }
+}
+
+/** Makes sure this computer has a browser to take pictures with, and gets Playwright's when it has none. */
+export async function ensureBrowser(out: Out): Promise<void> {
+  try {
+    await (await openBrowser()).close();
+    return out.log('covers: this computer has a browser to take pictures with.');
+  } catch (error) {
+    if (process.env.CHROME_PATH) throw error;
+  }
+  out.log("covers: no browser to take pictures with, so getting Playwright's.");
+  const got = spawnSync('pnpm', ['exec', 'playwright', 'install', '--only-shell', 'chromium'], {
+    cwd: ROOT,
+    stdio: 'inherit',
+    shell: process.platform === 'win32',
+  });
+  if (got.status !== 0) throw new Error("Playwright's browser couldn't be downloaded. Install Chrome instead.");
+  await (await openBrowser()).close();
+  out.log('covers: ready.');
 }
 
 /** How many pages are drawn at once. Each waits more than it works, so there are more of them than processors. */
@@ -200,6 +258,8 @@ const PAGES_AT_ONCE = Math.max(2, Math.min(8, os.availableParallelism() * 2));
 
 type Capture = {
   atOnce?: number;
+  /** Told each picture's file name as it's written. */
+  taken?: (name: string) => void;
   /** Starts no more pages after this many milliseconds. */
   within?: number;
 };
@@ -215,7 +275,7 @@ export async function captureCovers(
   base: string,
   requests: CoverRequest[],
   out: Out,
-  { atOnce = PAGES_AT_ONCE, within = Infinity }: Capture = {},
+  { atOnce = PAGES_AT_ONCE, taken, within = Infinity }: Capture = {},
 ): Promise<{ written: string[]; failed: CoverRequest[] }> {
   const written: string[] = [];
   const failed = new Set<CoverRequest>();
@@ -223,10 +283,10 @@ export async function captureCovers(
   const root = new URL(base.endsWith('/') ? base : `${base}/`);
   const browser = await openBrowser();
   fs.mkdirSync(COVERS_DIR, { recursive: true });
-  // A view may be moving, so each colour mode is a load of its own, taken at the same moment. A document or canvas holds
-  // still, so both come from one.
+  // A card's view may be moving, so each colour mode is a load of its own, taken at the same moment. A document or canvas
+  // holds still, and an embed's motion is held, so both come from one, in half the time.
   const shots = requests.flatMap((request): Shot[] =>
-    request.page
+    request.page || request.kind === 'embed'
       ? [{ request, themes: themesOf(request) }]
       : themesOf(request).map(theme => ({ request, themes: [theme] })),
   );
@@ -246,13 +306,24 @@ export async function captureCovers(
       await page.setViewportSize({ width: request.width, height: request.height });
       await page.emulateMedia({ colorScheme: themes[0]! });
       await openDrawn(page, request, themes[0]!, root);
+      if (request.whole) {
+        await showWhole(page, request);
+        await page.waitForTimeout(SETTLE_MS);
+        // What came in late, such as a picture, can have made it longer.
+        if (page.viewportSize()!.height < EMBED_PICTURE_MOST) await showWhole(page, request);
+      }
       for (const theme of themes) {
         if (theme !== themes[0]) await changeTheme(page, theme);
-        const name = nameOf(request, theme);
-        const partial = path.join(COVERS_DIR, `.${name}`);
-        fs.writeFileSync(partial, await encode(await page.screenshot({ type: 'png', timeout: DRAW_MS }), request));
-        fs.renameSync(partial, path.join(COVERS_DIR, name));
-        written.push(name);
+        const shot = await page.screenshot({ type: 'png', timeout: DRAW_MS });
+        const files = [[nameOf(request, theme), await encode(shot, request)] as const];
+        if (request.kind === 'embed') files.push([smallPictureName(request.key, theme), await encodeSmall(shot)]);
+        for (const [name, bytes] of files) {
+          const partial = path.join(COVERS_DIR, `.${name}`);
+          fs.writeFileSync(partial, bytes);
+          fs.renameSync(partial, path.join(COVERS_DIR, name));
+          written.push(name);
+          taken?.(name);
+        }
       }
     } catch (error) {
       const message = (error as Error).message.split('\n')[0]!.replace(/ at https?:\/\/\S+/, '');
@@ -345,10 +416,40 @@ async function openDrawn(page: Page, request: CoverRequest, theme: CoverTheme, r
       throw new PageError('its page shows an error');
   }
   await page.evaluate('document.fonts.ready');
-  await page.waitForTimeout(SETTLE_MS);
+  // One shown whole settles once it's as tall as its page.
+  await page.waitForTimeout(request.whole ? THEME_MS : SETTLE_MS);
+  // The dev server lays an error in any file over every open page. A page that has one itself has said so by now.
+  await page.addStyleTag({ content: 'vite-error-overlay { display: none !important; }' });
 }
 
-// A share picture is a JPEG at exactly the card's size, which every service that draws link cards reads.
+// Makes the window as tall as the page.
+async function showWhole(page: Page, { width, height: screen }: CoverRequest) {
+  let height = page.viewportSize()!.height;
+  for (let look = 1; ; look++) {
+    const more = await page.evaluate(pageOverflow);
+    const next = nextWindow({ look, height, more, screen, most: EMBED_PICTURE_MOST });
+    if (next.height !== height) {
+      height = next.height;
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(THEME_MS);
+    }
+    if (next.done) return;
+  }
+}
+
+// The small copy of an embed's picture is a quarter of its size each way.
+async function encodeSmall(shot: Buffer): Promise<Buffer> {
+  const { default: sharp } = await import('sharp');
+  const image = sharp(shot);
+  const { width } = await image.metadata();
+  return image
+    .resize({ width: Math.max(1, Math.round(width / 4)) })
+    .webp({ quality: 80, effort: 4 })
+    .toBuffer();
+}
+
+// A share picture is a JPEG at exactly the card's size, which every service that draws link cards reads. An embed's stays
+// at its page's own size: its effort is lower, since a page can be fifteen thousand pixels tall.
 async function encode(shot: Buffer, request: CoverRequest): Promise<Buffer> {
   const { default: sharp } = await import('sharp');
   return request.kind === 'share'
@@ -356,8 +457,10 @@ async function encode(shot: Buffer, request: CoverRequest): Promise<Buffer> {
         .resize({ width: SHARE_WIDTH, height: SHARE_HEIGHT, fit: 'cover' })
         .jpeg({ quality: 85, mozjpeg: true })
         .toBuffer()
-    : sharp(shot)
-        .resize({ width: PICTURE_WIDTH, withoutEnlargement: true })
-        .webp({ quality: 82, effort: 6, smartSubsample: true })
-        .toBuffer();
+    : request.kind === 'embed'
+      ? sharp(shot).webp({ quality: 82, effort: 4, smartSubsample: true }).toBuffer()
+      : sharp(shot)
+          .resize({ width: PICTURE_WIDTH, withoutEnlargement: true })
+          .webp({ quality: 82, effort: 6, smartSubsample: true })
+          .toBuffer();
 }

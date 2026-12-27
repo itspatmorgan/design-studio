@@ -69,6 +69,7 @@ Covers are pictures, taken once and kept, so a gallery costs what its images do 
 
 - The dev server takes a cover again a few seconds after what it draws changes. Other missing pictures, or many put out of date at once, as by a theme, it takes a few at a time once no file has changed for a minute ([`vite-covers-plugin.js`](../../node/build/vite-covers-plugin.js)).
 - `pnpm studio covers` takes every missing one now, against a running studio, in Playwright's browser or the Chrome on the computer. `--all` takes every one again, and `--deploy` leaves out what's archived, as the published site does.
+- `pnpm studio covers --browser` makes sure the computer has a browser to take pictures with, and gets a small one when it has no Chrome.
 - Pictures sit in `node_modules/.cache/studio-covers/`, are served at `<base>covers/`, and the build copies the ones the manifest names into `dist/covers/`.
 - A publishing workflow can have every card ready before it goes live, with one command after the build ([Publishing](../../context/publishing.md#cards-pictures)).
 
@@ -168,7 +169,7 @@ Individual artifacts and folders have no separate archival status. Organizing th
 
 ## Download
 
-Locally, **Download** in a prototype's **…** menu, or `pnpm studio download <prototype folder>` for agents, saves it as one HTML file that opens in a browser without Studio, for someone who can't reach a published site. `node/download.js` runs the production build with only that prototype (`STUDIO_DOWNLOAD`, applied by `forDeploy` in `src/platform/core/archive.ts`) and folds the script, styles, and manifest into the page. The app finds the embedded manifest (`src/platform/app/data/downloaded.ts`), so it uses hash URLs, opens on the prototype's Overview, and leaves out the rail, Copy link, and the system link. Views, documents, diagrams and canvases render through the same viewer as the published site. The pictures its Overview shows are carried in the page, and any this computer doesn't have are taken first, on the build just made, for up to a minute. Files a prototype fetches at run time, such as from `public/`, are not included.
+Locally, **Download** in a prototype's **…** menu, or `pnpm studio download <prototype folder>` for agents, saves it as one HTML file that opens in a browser without Studio, for someone who can't reach a published site. `node/download.js` runs the production build with only that prototype (`STUDIO_DOWNLOAD`, applied by `forDeploy` in `src/platform/core/archive.ts`) and folds the script, styles, and manifest into the page. The app finds the embedded manifest (`src/platform/app/data/downloaded.ts`), so it uses hash URLs, opens on the prototype's Overview, and leaves out the rail, Copy link, and the system link. Views, documents, diagrams and canvases render through the same viewer as the published site. The pictures its Overview and its canvases show are carried in the page, and any this computer doesn't have are taken first, on the build just made, for up to a minute. Files a prototype fetches at run time, such as from `public/`, are not included.
 
 ## Validation
 

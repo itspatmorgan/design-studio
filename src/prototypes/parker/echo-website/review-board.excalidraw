@@ -82,7 +82,8 @@
       "customData": {
         "frame": true,
         "hideLinkIcon": true,
-        "viewport": 1440
+        "viewport": 1440,
+        "fit": "page"
       },
       "frameId": "mwunjquud1v5gd",
       "height": 1190,
@@ -101,7 +102,8 @@
       "customData": {
         "frame": true,
         "hideLinkIcon": true,
-        "viewport": 390
+        "viewport": 390,
+        "fit": "page"
       },
       "frameId": "mwunjquud1v5gd",
       "height": 1307,
@@ -132,7 +134,8 @@
       "customData": {
         "frame": true,
         "hideLinkIcon": true,
-        "viewport": 1440
+        "viewport": 1440,
+        "fit": "page"
       },
       "frameId": "mwunjquvl11j30",
       "height": 1248,

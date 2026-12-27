@@ -146,11 +146,11 @@ export const TOOLS: ToolDef[] = [
       x: 'number',
       y: 'number',
       width: 'number',
-      height: 'number',
+      height: 'number, or "page" for a view, to keep it as tall as its page',
       name: "a section's title",
       artifact: 'point an artifact at another view or document',
       screen:
-        'the screen a view is laid out at: a name from its system ("Phone") or a width. Its width follows; its height stays',
+        'the screen a view is laid out at: a name from its system ("Phone") or a width. Its width follows; a height of its own stays',
       from: "an arrow's start (an id)",
       to: "an arrow's end (an id)",
       locked: 'true to lock it in place',
@@ -279,7 +279,7 @@ const ELEMENT_TYPES: Record<string, { summary: string; args: Record<string, stri
         "a view only: the screen it is laid out at, one of its system's screens by name (\"Phone\") or a width in pixels (390). Default: the system's first screen. `artifacts` lists each view's screens. Show a view at several screens only when the person asks",
       width: "default: a view's screen width at a third of the size, 480 for another preview",
       height:
-        'default 338 for a preview (900 px of a view at a third), 88 for a card. A view is cropped to it: set it to frame a device, such as 319 for a 390 x 844 phone',
+        'default "page" for a view: as tall as its page, and it follows the page as it changes, moving what is below. A number crops a view to it, such as 319 to frame a 390 x 844 phone. Default 338 for another preview, 88 for a card',
     },
     example: { type: 'artifact', artifact: 'lofi/main', screen: 'Phone', ref: 'main' },
   },
@@ -803,7 +803,12 @@ function create(input: El[], args: any, ctx: Ctx, laidOut = false): Run {
           const screen = screenOf(info, spec.screen);
           const box = screen ? screenBox(screen) : null;
           const w = num(spec.width, 'width') ?? box?.width ?? ARTIFACT_WIDTH;
-          const h = num(spec.height, 'height') ?? box?.height ?? (info.preview ? PREVIEW_HEIGHT : CARD_HEIGHT);
+          // As tall as its page (pageFit.ts), once the studio knows how tall that is; one screen until then.
+          const whole = screen && (spec.height === undefined || spec.height === 'page');
+          const h =
+            (whole ? undefined : num(spec.height, 'height')) ??
+            box?.height ??
+            (info.preview ? PREVIEW_HEIGHT : CARD_HEIGHT);
           made = [
             make('embeddable', {
               ...place(spec, w, h),
@@ -812,7 +817,12 @@ function create(input: El[], args: any, ctx: Ctx, laidOut = false): Run {
               link: path,
               strokeColor: 'transparent',
               roundness: null,
-              customData: { frame: true, hideLinkIcon: true, ...(screen && { viewport: screen.width }) },
+              customData: {
+                frame: true,
+                hideLinkIcon: true,
+                ...(screen && { viewport: screen.width }),
+                ...(whole && { fit: 'page' }),
+              },
             }),
           ];
           break;
@@ -1128,8 +1138,14 @@ function update(input: El[], args: any, ctx: Ctx): Run {
         patch,
         styleOf(args, el.type === 'text' ? 'text' : el.type === 'arrow' || el.type === 'line' ? 'line' : 'shape'),
       );
+    const whole = args.height === 'page';
     for (const key of ['x', 'y', 'width', 'height'] as const)
-      if (args[key] !== undefined) patch[key] = num(args[key], key);
+      if (args[key] !== undefined && !(whole && key === 'height')) patch[key] = num(args[key], key);
+    if (args.height !== undefined && (whole || el.customData?.fit)) {
+      if (!el.customData?.viewport) throw new ToolError(`${id}: height "page" applies to views on the canvas`);
+      const { fit: _, ...rest } = el.customData;
+      patch.customData = { ...rest, ...(whole && { fit: 'page' }) };
+    }
     // A note's asked-for height is its least height; it grows from there to fit its text.
     if (isNote(el) && patch.height !== undefined) patch.baseHeight = patch.height;
     if (args.locked !== undefined) patch.locked = Boolean(args.locked);
@@ -1149,7 +1165,7 @@ function update(input: El[], args: any, ctx: Ctx): Run {
       if (!info?.screens) throw new ToolError(`${id}: screen applies to views on the canvas`);
       const screen = screenOf(info, args.screen)!;
       const box = screenBox(screen);
-      patch.customData = { ...el.customData, viewport: screen.width };
+      patch.customData = { ...(patch.customData ?? el.customData), viewport: screen.width };
       if (args.width === undefined) patch.width = box.width; // its height, how much shows, stays
     }
     if ((args.from !== undefined || args.to !== undefined) && el.type !== 'arrow')
@@ -1377,6 +1393,7 @@ function describe(scene: El[], args: any, ctx: Ctx) {
       if (info?.screens) {
         const viewport = el.customData?.viewport;
         out.screen = info.screens.find(s => s.width === viewport)?.name ?? viewport ?? null;
+        if (el.customData?.fit === 'page') out.whole = true;
       }
     } else if (el.type === 'embeddable') out.link = el.link;
     if (el.frameId && byId.get(el.frameId)) out.section = el.frameId;

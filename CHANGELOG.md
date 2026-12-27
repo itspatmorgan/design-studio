@@ -4,7 +4,7 @@
 
 ## 0.8.0 (2026-12-27)
 
-Design Studio opens on the work now. Home leads with your best prototypes, every prototype has an overview of what's in it, cards show pictures of the real thing, and a canvas takes images.
+Design Studio opens on the work now. Home leads with your best prototypes, every prototype has an overview of what's in it, cards show pictures of the real thing, and a canvas stays smooth however many pages are on it.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://github.com/itspatmorgan/design-studio/raw/v0.8.0/.github/images/home-dark.webp"><img alt="Home, with a search and featured prototypes under the studio’s mark" src="https://github.com/itspatmorgan/design-studio/raw/v0.8.0/.github/images/home-light.webp"></picture>
 
@@ -15,13 +15,16 @@ Design Studio opens on the work now. Home leads with your best prototypes, every
 - A prototype opens on its **Overview**: every view, document, canvas and diagram in it as a card, grouped by folder in navigation order. Before, it opened its first artifact. A link to one artifact still opens that artifact.
 - Cards have pictures. The gallery shows each prototype's cover, its first view or one you pick with **Use as cover** on a file's menu, the Overview shows every artifact, and the Systems page shows each system's own look. Studio takes the pictures itself while it runs and retakes one when what it shows changes. They need no hosting account and stay out of Git, and a card without one draws its file live. `pnpm studio covers` takes them all at once.
 - A shared link shows the prototype's name and a picture of it, instead of the same artwork for every link. Pick another picture with `share` in its `meta.json`, and the studio's own card with `share` in `studio.config.json`.
-- A downloaded prototype opens on its Overview and carries its pictures.
+- A downloaded prototype opens on its Overview and carries its pictures, its canvases' too.
 - Names in the tagline can link, with `taglineLinks` in `studio.config.json`.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://github.com/itspatmorgan/design-studio/raw/v0.8.0/.github/images/overview-dark.webp"><img alt="A prototype’s Overview: its views, documents and canvases as cards" src="https://github.com/itspatmorgan/design-studio/raw/v0.8.0/.github/images/overview-light.webp"></picture>
 
 ### Canvases
 
+- A canvas full of long pages moves smoothly in every browser, and no longer gets stuck in Safari. Each view shows a sharp picture of its page, and the one you select runs live, on a phone too. Before, every page near the screen was a running page: in our test, with twelve long ones and no graphics card, a single step of a pan took Safari's engine about four seconds, and now takes about 0.04. Studio takes the pictures itself while it runs, the canvas you have open first, and a view it has none of yet is live until then.
+- A view on a canvas is as tall as its page, from the moment you drop it, and follows the page as it changes, making room for itself. Before, each opened at one height, so long pages were cut off and short ones left a gap. Drag a corner to scale one, or its top or bottom edge to crop it. Views already on your canvases keep their size until you ask your agent to show them whole.
+- The pictures need Chrome, or the small browser that `pnpm studio covers --browser` gets. There is nothing else to install and no account to make. Without one a canvas still works, with its views live, and says why it may be slow.
 - A canvas takes images. Paste or drop one, or press **9** to insert it, and crop it there, all with Excalidraw's own tools. Studio makes each image smaller and saves it as a file in the prototype's `images` folder, so the canvas file stays small, a view or a document can use the same image, and duplicates, downloads and the published studio carry it. Agents place one with the canvas tool's `image` type.
 - The studio serves a canvas's fonts itself, so a canvas looks right offline and on a network that blocks font CDNs. Chinese, Japanese and Korean text on a canvas, and a downloaded prototype, still fetch theirs.
 - On a canvas, pressing Delete right after dropping a file from the navigation removes what you placed, not the file you dragged. A canvas with an arrow running left or up opens fitted instead of off to one side.
@@ -77,6 +80,7 @@ Follow the [manual upgrade guidance](src/platform/context/ownership.md#updating-
 - Add `"cover": "auto"` to the `meta.json` of each prototype that should show a picture in the gallery. Without it, a prototype has no cover. New prototypes come with it.
 - A module's block on Home is now as wide as the page. In your own modules, show its items as cards there (`CollectionCard` in a `HomeSection`); a list of `ItemRow`s still works but looks sparse. Systems no longer has a block, since Home links to it.
 - To publish with every picture ready, run `pnpm studio covers --deploy --into dist --last --within 240` after `pnpm build` in the publishing workflow ([Cards' pictures](src/platform/context/publishing.md#cards-pictures)). Without it, published cards draw their pages live.
+- So canvases are smooth for everyone who edits, run `pnpm studio covers --browser` on a computer without Chrome. If publishing takes pictures, the first time takes longer, since each view on a canvas has one too: raise `--within` if the log says some are left.
 - If your studio's own README shows `public/images/design-studio-readme-share.jpg` or `design-studio-product-*.jpg`, point it at the pictures in `.github/images/`, or at your own.
 
 ## 0.7.1 (2026-12-21)

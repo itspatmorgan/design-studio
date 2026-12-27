@@ -43,6 +43,8 @@ mise exec -- pnpm dev
 
 If mise asks you to trust the project's tool configuration, review `mise.toml` before accepting. Open the local address printed by the server. Keep that terminal running while you use Studio.
 
+Canvases and cards show pictures of your pages, which Studio takes with Chrome. If you don't have Chrome, run `mise exec -- pnpm studio covers --browser` once to get a small browser for it.
+
 You can explore the examples before configuring anything. The browser shows your studio; the working files stay in `design-studio`.
 
 ## 4. Open the folder in your agent harness

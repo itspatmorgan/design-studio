@@ -25,6 +25,7 @@ import {
   type PreviewMessage,
 } from './protocol';
 import PreviewSurface, { type LoadedView } from './PreviewSurface';
+import { pageOverflow } from './overflow';
 import { installStillness } from './still';
 import {
   loadManifest,
@@ -252,11 +253,23 @@ function start() {
     event:
       | Omit<Extract<PreviewMessage, { kind: 'status' }>, keyof ReturnType<typeof envelope>>
       | { kind: 'hello' }
+      | { kind: 'overflow'; more: number; height: number }
       | { kind: 'navigate'; href: string; replace: boolean }
       | { kind: 'shortcut'; action: 'source' | 'grid' | 'palette' | 'navigation' },
   ) => {
     if (hosted) window.parent.postMessage({ ...envelope(), ...event }, postTarget());
   };
+  // Tells the host how much of the page its frame leaves out: once drawn, after what comes in late, and in a new size.
+  let measuring: number | undefined;
+  const measure = () => {
+    if (rendered && current.surface === 'embed')
+      send({ kind: 'overflow', more: Math.ceil(pageOverflow()), height: window.innerHeight });
+  };
+  const measureSoon = (ms: number) => {
+    cancel(measuring);
+    measuring = later(measure, ms);
+  };
+  window.addEventListener('resize', () => measureSoon(50));
   function Runtime() {
     const [config, setConfig] = useState(current);
     const [refresh, setRefresh] = useState(0);
@@ -273,6 +286,10 @@ function start() {
             { ...envelope(), identity, kind: 'status', state, render: lastRender, detail: detail.slice(0, 4096) },
             postTarget(),
           );
+        if (rendered) {
+          measure();
+          measureSoon(SETTLE_MS);
+        }
       },
       [identity],
     );

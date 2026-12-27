@@ -4,7 +4,7 @@ import { Excalidraw, CaptureUpdateAction, getCommonBounds } from '@excalidraw/ex
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
 import type { EmbedProps } from '@/platform/app/data/fileTypeModule';
 import { useManifest } from '@/platform/app/data/useManifest';
-import { CanvasItem, openingEmbedIds, validateEmbed } from './embeds';
+import { CanvasItem, openingEmbedIds, pictureOf, validateEmbed, wantsSharp } from './embeds';
 import { useCanvasOpening, CanvasOpeningSurface } from './CanvasOpening';
 import { useCanvasDark } from './theme';
 import { CanvasDrawing } from './CanvasDrawing';
@@ -84,7 +84,7 @@ function FittedCanvas({ proto, item, width, height, loadingStartedAt }: EmbedPro
             ui={false}
             theme={dark ? 'dark' : 'light'}
             validateEmbeddable={validateEmbed}
-            renderEmbeddable={element => (
+            renderEmbeddable={(element, appState) => (
               <CanvasItem
                 element={element}
                 manifest={manifest}
@@ -92,9 +92,12 @@ function FittedCanvas({ proto, item, width, height, loadingStartedAt }: EmbedPro
                 item={item}
                 offscreen={false}
                 overview={false}
-                mounted
+                mounted={!pictureOf(element, manifest)}
                 waiting={false}
                 playing={false}
+                picture={pictureOf(element, manifest)}
+                sharp={wantsSharp(element, appState)}
+                dark={dark}
               />
             )}
           />

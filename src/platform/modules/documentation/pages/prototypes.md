@@ -25,9 +25,9 @@ Views run in their own browser document, with their assigned components, fonts, 
 
 While an agent changes files, the last working preview may remain visible. **Out of date** means it has not caught up with those changes. If an edit fails, give the error to your agent; source editing remains available. Repairing the files updates the preview.
 
-Ordinary edits preserve interaction state when possible. Opening another artifact or reloading can reset it. Live previews retained offscreen on a canvas continue updating; previews released to save memory start fresh when you return.
+Ordinary edits preserve interaction state when possible. Opening another artifact or reloading can reset it. A view on a canvas starts fresh each time you select it.
 
-Canvas and document previews are pictures of the working view. Open the original to interact with it. On a canvas, views hold still once loaded so large canvases stay smooth; select one view to watch its motion.
+Canvas and document previews are pictures of the working view. Open the original to interact with it. On a canvas, each view is a saved picture, so large canvases stay smooth; select one to run it live. A view is as tall as its page and follows it as it changes. A view you've just changed shows live until its new picture is ready, a few seconds later.
 
 Preview separation contains styles and overlays. It does not make untrusted prototype code safe to run.
 
@@ -105,7 +105,7 @@ Imports, relative document links, and assets still depend on file locations. Stu
 
 **Canvases** use Excalidraw. Use the native toolbar tools to draw, connect, and annotate; press **T** for text and **N** for a sticky note. Drag an artifact from navigation onto the canvas, or copy its link and paste over the canvas.
 
-View and diagram previews follow their source. A view shows its design system's main screen width, such as desktop; ask your agent to show it at another screen, like Phone, or the same view at several screens side by side. Resizing a view on the canvas changes how much of it shows. Documents and other canvases appear as link cards. Open the original to interact or edit. Canvas annotations do not automatically change screens. On a phone, previews show their names until you tap one to load it, so a canvas of full-length pages opens without running the browser out of memory.
+View and diagram previews follow their source. A view shows its design system's main screen width, such as desktop; ask your agent to show it at another screen, like Phone, or the same view at several screens side by side. A view shows its whole page. Drag a corner to scale it, or its top or bottom edge to show less of it. Documents and other canvases appear as link cards. Open the original to interact or edit. Canvas annotations do not automatically change screens. On a phone, tap a view to run it.
 
 Paste or drop an image onto a canvas, or choose **Insert image** (**9**) under the toolbar's **⋮**. Double-click one to crop it. Studio makes the image smaller and saves it as a file in the prototype, in its `images` folder, so views and documents can use it too. Deleting an image from a canvas keeps that file.
 

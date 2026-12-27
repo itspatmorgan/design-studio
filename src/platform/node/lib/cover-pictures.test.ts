@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { AddressInfo } from 'node:net';
 import type { CoverRequest } from '../../core/cover.ts';
-import { COVERS_DIR, captureCovers, fetchPublished, lastCovers, publishCovers } from './cover-pictures.ts';
+import { COVERS_DIR, captureCovers, fetchPublished, lastCovers, pageHeights, publishCovers } from './cover-pictures.ts';
 
 // Keys no real cover has: each is a hash, and these are one character over and over.
 const [OLD, GONE, NEW] = ['a', 'b', 'c'].map(c => c.repeat(64)) as [string, string, string];
@@ -160,4 +160,41 @@ test('a document gives both colour modes from one load, a view one each, and eac
   }
   const none = await captureCovers(url, [view], quiet, { within: -1 });
   assert.deepEqual(none, { written: [], failed: [] }, 'one never started did not fail');
+});
+
+test('a view shown whole is pictured as tall as its page, and one that only fills its window as one screen', {
+  skip: !browser,
+}, async t => {
+  // A page in a pane as wide as the window, with a part that grows with it; an app beside its own scrolling list; a page
+  // that is always taller than its window; and one taller than a picture can be.
+  const pages: Record<string, string> = {
+    page: '<main style="height:100vh;overflow:auto"><div style="height:2000px"></div><div style="height:10vh"></div></main>',
+    app: '<main style="height:100vh;width:300px;overflow:auto"><div style="height:2000px"></div></main>',
+    grows: '<div style="height:150vh"></div>',
+    long: '<div style="height:30000px"></div>',
+  };
+  const server = http.createServer((req, res) => {
+    const name = Object.keys(pages).find(name => decodeURIComponent(req.url!).includes(`"/${name}"`))!;
+    res
+      .setHeader('content-type', 'text/html')
+      .end(`<!doctype html><html data-preview-state="ready"><style>body{margin:0}</style><body>${pages[name]}`);
+  });
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+  const wanted = Object.keys(pages).map((name, i) => ({
+    ...request(name, String(i).repeat(64)),
+    kind: 'embed' as const,
+    whole: true,
+  }));
+  t.after(() => {
+    server.close();
+    for (const { key } of wanted)
+      for (const end of ['light', 'lightsmall', 'dark', 'darksmall'])
+        fs.rmSync(path.join(COVERS_DIR, `${key}-${end}.webp`), { force: true });
+  });
+  await captureCovers(`http://127.0.0.1:${(server.address() as AddressInfo).port}`, wanted, quiet, { atOnce: 4 });
+  const heights = pageHeights(wanted);
+  assert.ok(Math.abs(heights['page@1440']! - 2222) <= 3, `${heights['page@1440']}`);
+  assert.equal(heights['app@1440'], 900);
+  assert.equal(heights['grows@1440'], 900);
+  assert.equal(heights['long@1440'], 16_000);
 });

@@ -79,6 +79,8 @@ test('protocol accepts only declared operations and bounded payloads', () => {
   assert.equal(isPreviewMessage({ ...ready, state: 'invented' }), false);
   assert.equal(isPreviewMessage({ ...ready, state: new String('ready') }), false);
   assert.equal(isPreviewMessage({ ...envelope, kind: 'navigate', href: '/studio/prototypes', replace: false }), true);
+  assert.equal(isPreviewMessage({ ...envelope, kind: 'overflow', more: 1200, height: 900 }), true);
+  assert.equal(isPreviewMessage({ ...envelope, kind: 'overflow', more: -1, height: 900 }), false);
   for (const href of [
     '//evil.example',
     'https://evil.example',
