@@ -1145,7 +1145,8 @@ export default function FileTree({
       </div>
       <div hidden={branch && !branchExpanded} className={branch ? 'pl-5' : undefined}>
         {!navigation && !externalFilter && filterOpen && (
-          <div className='relative shrink-0 px-1'>
+          // As much room below as the heading row leaves above, so the field doesn't sit on the first row.
+          <div className='relative shrink-0 px-1 pb-1.5'>
             <Input
               ref={filterRef}
               value={filter}
@@ -1165,7 +1166,7 @@ export default function FileTree({
                 type='button'
                 aria-label='Clear filter'
                 onClick={() => setFilter('')}
-                className='absolute top-1/2 right-3 inline-flex size-5 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground hover:text-sidebar-foreground'
+                className='absolute top-4 right-3 inline-flex size-5 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground hover:text-sidebar-foreground'
               >
                 <HugeiconsIcon icon={Cancel01Icon} size={12} />
               </button>

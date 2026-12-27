@@ -32,6 +32,8 @@ A page lays out live at the width beside the navigation. On a phone (below 640 p
 
 Embeds have their own child documents. They lay out at a screen width (`EmbedProps.viewport` from a canvas, otherwise the prototype's default screen, the first of its system's `screens`), scale and crop to their supplied dimensions, exclude focus and pointer interaction, and set the child root inert. They cannot request host navigation or shortcuts. Invalid or zero dimensions do not mount a runtime.
 
+An embed mounts its runtime only once it comes within a screen of being seen, measured against the nearest scrolling ancestor (a document's pane) or the window, and keeps it after that. A document with many views opens on the ones in front instead of loading every view at once.
+
 ### Still embeds
 
 An embed configured `still` holds its motion one second after it renders, so it stays on screen as a still picture and costs nothing while untouched. Views share Studio's main thread, and a few looping views otherwise keep a canvas busy every frame. `preview/still.ts` wraps the child window's animation frames and timers: while held, frame and timeout callbacks wait, interval ticks are skipped, and running animations and media pause. Configuring the embed as not still, a file or manifest change, or a hot update releases everything that waited, and a still embed holds again after it settles. The runtime schedules its own work with the native timers. Pages are never still. Canvas makes every view still except the one selected item; documents keep embeds moving.

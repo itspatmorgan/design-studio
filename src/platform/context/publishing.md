@@ -70,9 +70,9 @@ Configure caching at the chosen host:
 | Content-hashed files under `assets/` | Long-lived caching (`Cache-Control: public, max-age=31536000, immutable`). |
 | Other public files | Choose a policy for their actual update frequency. |
 
-Publish complete output atomically when supported. Retain previous hashed assets during rollout when the host allows it. Do not return HTML for missing asset URLs; use the app fallback only for application routes.
+Publish complete output atomically when supported. Retain previous hashed assets during rollout when the host allows it. Do not return HTML for missing asset URLs; use the app fallback only for application routes. A host's single-page-app setting often does, and with the long-lived rule above a browser that asks during a rollout then keeps the page as that asset, and opens to a blank page from then on. Answer a missing asset with a 404 and `Cache-Control: no-store`.
 
-The production page installs recovery before its entry module loads. A missing entry or lazy chunk can trigger one refresh with a cache-busting query while preserving the route, search, and hash. Retries are bounded for one minute, including when browser storage is unavailable. Offline failures do not trigger automatic refresh. Recovery helps with replaced assets but does not repair a missing upload or incorrect base path. Hosts with a Content Security Policy must allow the generated inline bootstrap, for example through its hash.
+The production page installs recovery before its entry module loads. A missing entry or lazy chunk can trigger one refresh with a cache-busting query while preserving the route, search, and hash. Retries are bounded for one minute, including when browser storage is unavailable. Offline failures do not trigger automatic refresh. Before refreshing, it fetches afresh any asset the browser is holding as an HTML page. When a retry is not due and the app never started, the page says it could not load instead of staying blank. Recovery helps with replaced assets but does not repair a missing upload or incorrect base path. Hosts with a Content Security Policy must allow the generated inline bootstrap, for example through its hash.
 
 ## Verify the viewing link
 

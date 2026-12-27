@@ -20,7 +20,7 @@ Honor enabled module declarations. A visible file or skill does not enable an un
 
 Run `pnpm build` before committing completed changes. Fix reported type, boundary, and asset errors rather than suppressing checks. Inspect rendered results for interface or prototype changes. When adding or changing static assets, follow the [asset convention and guard](src/platform/context/assets.md).
 
-Commit finished work with a concise message. Push only when requested. When you open a pull request, answer every section of the [pull request template](.github/pull_request_template.md). For interface changes, include before and after screenshots and a short recording of the changed flow, and link the pull request's Codespace so a reviewer can try editing without a local studio. Sharing and [publishing](src/platform/context/publishing.md) are separate actions.
+Commit finished work with a concise message. Push only when requested. When you open a pull request, answer every section of the [pull request template](.github/pull_request_template.md). For interface changes, include before and after screenshots and a short recording of the changed flow. Sharing and [publishing](src/platform/context/publishing.md) are separate actions.
 
 ## Skills
 

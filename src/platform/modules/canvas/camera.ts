@@ -2,6 +2,7 @@
 // camera is worked out before Excalidraw's first paint, so the canvas doesn't draw at 100% and
 // then jump.
 import { useCallback, useEffect, useRef } from 'react';
+import { boundsOf } from './elements';
 
 const MIN_ZOOM = 0.1;
 const MAX_ZOOM = 30; // Excalidraw's own limits
@@ -37,10 +38,11 @@ export function initialCamera(
   const live = elements.filter(el => !el.isDeleted);
   const rect = container?.getBoundingClientRect();
   if (!live.length || !rect?.width || !rect?.height) return undefined;
-  const minX = Math.min(...live.map(el => el.x));
-  const minY = Math.min(...live.map(el => el.y));
-  const maxX = Math.max(...live.map(el => el.x + el.width));
-  const maxY = Math.max(...live.map(el => el.y + el.height));
+  const boxes = live.map(el => boundsOf(el));
+  const minX = Math.min(...boxes.map(b => b.x));
+  const minY = Math.min(...boxes.map(b => b.y));
+  const maxX = Math.max(...boxes.map(b => b.x + b.width));
+  const maxY = Math.max(...boxes.map(b => b.y + b.height));
   const zoom = Math.min(
     1,
     Math.max(MIN_ZOOM, 0.9 * Math.min(rect.width / (maxX - minX || 1), rect.height / (maxY - minY || 1))),

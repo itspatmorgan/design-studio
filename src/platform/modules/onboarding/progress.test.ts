@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test, after } from 'node:test';
-import { createServer } from 'vite';
+import { studioViteServer } from '../../node/lib/fixtures/vite-server.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -13,12 +13,7 @@ import onboarding from './module.ts';
 const check = ({ root }: { root: string }) =>
   contributorPreferenceProblems(readContributors(root).contributors, [onboarding]);
 // Exercise the browser-only public entry through Vite, rather than loading it in native Node.
-const browser = await createServer({
-  configFile: path.resolve('vite.config.ts'),
-  configLoader: 'native',
-  server: { middlewareMode: true, hmr: false, ws: false, watch: null },
-  optimizeDeps: { noDiscovery: true },
-});
+const browser = await studioViteServer();
 after(() => browser.close());
 const { complete, isComplete, progressKey, claimIntroduction, recordIntroduction } = await browser.ssrLoadModule(
   '/platform/modules/onboarding/progress.ts',
