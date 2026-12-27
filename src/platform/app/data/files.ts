@@ -237,6 +237,18 @@ export async function setArtifactLofi(
   if (next !== content) await writeSource(p, path, next, version);
 }
 
+// Saves an image given to the app as a file in your prototype, named after `name`, and returns its path there. Which
+// folder it goes in is the studio's to say (src/platform/node/build/files/images.js). Throws the server's message.
+export async function saveImage(p: PrototypeInfo, image: Blob, name: string) {
+  const query = new URLSearchParams({ contributor: p.contributorKey, prototype: p.id, name });
+  const reply = await requestJson<{ path: string }>(`/__studio/image?${query}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/octet-stream' },
+    body: image,
+  });
+  return reply.path;
+}
+
 // The file changed on disk since it was read (its version isn't `base` any more).
 
 // Saves an item file in your prototype. `base` is the version you read or last saved.

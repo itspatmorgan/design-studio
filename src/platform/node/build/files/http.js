@@ -11,6 +11,17 @@ export function send(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
+// A request's body as it is, or null when it's over `limit` bytes.
+export async function readBytes(req, limit) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size <= limit) chunks.push(chunk);
+  }
+  return size <= limit ? Buffer.concat(chunks) : null;
+}
+
 export async function readJson(req) {
   let raw = '';
   for await (const chunk of req) {

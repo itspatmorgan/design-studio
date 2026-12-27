@@ -43,10 +43,18 @@ type PrototypeEntry = {
 // The width a document is pictured at: its column with a margin, so its words are large enough to tell on a card.
 const READING = 860;
 
+// The images a document or a canvas shows by their path from it, such as "./images/wall.webp", that are in its prototype.
+const IMAGE_PATH = /\.{1,2}\/[^"()<>\n]+?\.(?:png|jpe?g|webp|gif|avif|svg)(?=[")>\s])/gi;
+const imagesIn = (text: string, source: string, dir: string) =>
+  [...new Set(text.match(IMAGE_PATH))]
+    .map(image => path.resolve(path.dirname(source), image))
+    .filter(image => image.startsWith(dir + path.sep) && fs.existsSync(image))
+    .sort();
+
 /** The pictures of a prototype read from `dir`: one of each of its artifacts, for their cards on its Overview, its cover's
  * among them (ItemCover), each at its first screen's width, cropped to the card's shape.
  * - A view is drawn as the app embeds it. A file that is a page of its own (a document, a canvas) is pictured as that page,
- *   alone, and follows the file and the artifacts it names.
+ *   alone, and follows the file and the artifacts and images it names.
  * - A plain file has only its type's icon, and a view whose design system is gone can't be drawn until it's rebuilt. */
 export function pictureRequests(entry: PrototypeEntry, dir: string, aspect = 16 / 10): CoverRequest[] {
   const sized = (width: number) => ({ width, height: Math.round(width / aspect) });
@@ -65,7 +73,7 @@ export function pictureRequests(entry: PrototypeEntry, dir: string, aspect = 16 
     const named = entry.artifacts.filter(
       a => a.studioId && a.studioId !== studioId && (text.includes(a.studioId) || text.includes(path.basename(a.path))),
     );
-    const inputs = [source, ...named.map(a => path.join(dir, a.path))];
+    const inputs = [source, ...named.map(a => path.join(dir, a.path)), ...imagesIn(text, source, dir)];
     const request = itemCoverRequest(
       entry,
       { path: file, studioId },

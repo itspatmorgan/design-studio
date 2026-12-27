@@ -3,8 +3,8 @@
 // it imports nothing.
 //
 // - Deleted elements are never stored (undoing a delete is in-memory history).
-// - Images are never stored and `files` is always empty: an image's bytes would be written into
-//   this file. A canvas shows the view itself instead.
+// - A picture is stored as the path of its file (pictures.ts). `files` is always empty, and an image
+//   with its bytes pasted in is dropped, since they would be written into this file.
 // - Fields at Excalidraw's default are dropped; `restoreElements` fills them back in on load.
 //   `version`, `versionNonce` and `index` are kept: merging changes needs them.
 // - Numbers are rounded, keys are sorted, and volatile fields (`updated`) are dropped. `created` is
@@ -12,6 +12,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { resourceId, type ResourceId } from '#studio/files';
+import { pictureOf } from './pictures.ts';
 
 export type Stored = Record<string, any>;
 
@@ -90,7 +91,9 @@ export function stringifyScene(
     version: EXCALIDRAW_FILE_VERSION,
     studioVersion: FORMAT_VERSION,
     ...(studioId != null ? { studioId: resourceId(studioId) } : {}),
-    elements: elements.filter(el => !el.isDeleted && el.type !== 'image').map(el => slimElement(el, mapLink)),
+    elements: elements
+      .filter(el => !el.isDeleted && (el.type !== 'image' || pictureOf(el)))
+      .map(el => slimElement(el, mapLink)),
     appState: {
       viewBackgroundColor: appState.viewBackgroundColor || DEFAULT_BACKGROUND,
       ...(appState.gridSize != null ? { gridSize: appState.gridSize } : {}),
