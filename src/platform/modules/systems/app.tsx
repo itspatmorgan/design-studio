@@ -5,8 +5,6 @@ import { createRoute, Outlet, notFound, redirect, useRouterState, lazyRouteCompo
 import { Shapes01Icon } from '@hugeicons/core-free-icons';
 import { CommandGroup } from '@/platform/systems/studio/components/command';
 import { PaletteItem } from '@/platform/app/shell/PaletteItem';
-import { HomeSection } from '@/platform/app/items/HomeSection';
-import { ItemRow } from '@/platform/app/items/ItemRow';
 import { getSystem, getSystems, systemKeyFromIdentity, systemPath } from '#studio/systems';
 const PROTOTYPE_SYSTEMS = getSystems({ role: 'prototype' });
 const SYSTEM_SPECS = getSystems();
@@ -90,22 +88,6 @@ function SystemsPalette({ go }: PaletteContext) {
   );
 }
 
-// On the front page: a link to the team's design systems, three at most. The platform's own is how the app itself is
-// built, so it isn't offered here.
-function Overview() {
-  const systems = Object.entries(PROTOTYPE_SYSTEMS).slice(0, 3);
-  if (!systems.length) return null;
-  return (
-    <HomeSection title='Systems' to='/systems'>
-      <ul>
-        {systems.map(([id, s]) => (
-          <ItemRow key={id} link={{ to: systemPath(id) }} icon={Shapes01Icon} title={s.label} />
-        ))}
-      </ul>
-    </HomeSection>
-  );
-}
-
 export default {
   icon: Shapes01Icon,
   rail: 'top',
@@ -159,6 +141,5 @@ export default {
       ]),
     ];
   },
-  overview: Overview,
   palette: SystemsPalette,
 } satisfies ModuleApp;

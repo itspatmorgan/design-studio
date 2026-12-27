@@ -1,7 +1,7 @@
 // How a picture on a card arrives, the same on every index: its box is there from the start, and it fades in over the box
 // once it's whole, so nothing pops, fills in from the top or shows half drawn. One already seen since the app opened is
-// simply there, so going back to an index doesn't play it all again. What's drawn live (ItemCover's live cover,
-// a system's cover) waits the same way for the pictures and type in it.
+// simply there, so going back to an index doesn't play it all again. What's drawn live (LivePreview, ItemCover's live
+// cover, a system's cover) waits the same way for the pictures and type in it.
 import { useCallback, useEffect, useState, type RefObject } from 'react';
 
 const FADE = 'transition-opacity duration-300 ease-out motion-reduce:transition-none';
@@ -39,18 +39,19 @@ export function whole(root: Element | Document) {
 
 // A preview has drawn once it reports ready (the same signal Canvas waits on). One that failed never does.
 const READY = '[data-preview-state="ready"], [data-artifact-phase="ready"]';
-const READY_ATTRIBUTES = ['data-preview-state', 'data-artifact-phase'];
+const FAILED = '[data-preview-state="error"], [data-artifact-phase="error"], [role="alert"]';
+const SETTLED_ATTRIBUTES = ['data-preview-state', 'data-artifact-phase', 'role'];
 
 /** Whether the live preview inside `frame` has drawn, pictures and all, since `live` last put one there. One that failed
- * hasn't, so a card keeps what's under it. */
-export function useDrawn(frame: RefObject<HTMLElement | null>, live: boolean) {
+ * hasn't, so a card keeps what's under it; `errors` counts it as drawn, where someone is there to read what went wrong. */
+export function useDrawn(frame: RefObject<HTMLElement | null>, live: boolean, { errors = false } = {}) {
   const [drawn, setDrawn] = useState(false);
   // A preview taken away and put back starts again from nothing, so it's waited for again.
   if (!live && drawn) setDrawn(false);
   useEffect(() => {
     const el = frame.current;
     if (!live || drawn || !el) return;
-    const ready = () => Boolean(el.querySelector(READY));
+    const settled = () => Boolean(el.querySelector(errors ? `${READY}, ${FAILED}` : READY));
     let started = false;
     let cancelled = false;
     // A view that reports ready often still has work to finish (its first drawing), on the page's own thread since its frame
@@ -68,16 +69,16 @@ export function useDrawn(frame: RefObject<HTMLElement | null>, live: boolean) {
           ? requestIdleCallback(() => setDrawn(true), { timeout: 600 })
           : setTimeout(() => setDrawn(true), 120);
     };
-    const watch = new MutationObserver(() => ready() && void show());
-    if (ready()) void show();
-    else watch.observe(el, { subtree: true, childList: true, attributes: true, attributeFilter: READY_ATTRIBUTES });
+    const watch = new MutationObserver(() => settled() && void show());
+    if (settled()) void show();
+    else watch.observe(el, { subtree: true, childList: true, attributes: true, attributeFilter: SETTLED_ATTRIBUTES });
     return () => {
       cancelled = true;
       watch.disconnect();
       if ('cancelIdleCallback' in window) cancelIdleCallback(idle as number);
       else clearTimeout(idle);
     };
-  }, [frame, live, drawn]);
+  }, [frame, live, drawn, errors]);
   return drawn;
 }
 

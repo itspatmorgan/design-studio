@@ -1,3 +1,4 @@
+import type { FeaturedItem } from '../../modules/prototypes/featured/featured';
 import type { ReactNode } from 'react';
 import type { SystemContentMap } from '@/platform/modules/systems/content/map';
 import type { SystemComponentDoc } from '@/platform/modules/systems/docs';
@@ -84,6 +85,8 @@ export type Manifest = {
   systemContent: Prototype[];
   systemContentMaps: Record<string, SystemContentMap>;
   platformReferences: PlatformReferenceGroup[];
+  // What the front page's board shows, in order (src/platform/modules/prototypes/featured/featured.ts).
+  featured: FeaturedItem[];
   // The cover pictures there are, as their key by the permanent ID of the file each is of, served at
   // <base>covers/<key>-<theme>.webp (src/platform/node/lib/covers.ts).
   covers: Record<string, string>;

@@ -38,6 +38,12 @@
       "maxLength": 140,
       "description": "Optional. One short line under the name on the front page of the published site that tells a visitor what this is, such as \"Our team's prototypes and design systems.\" Up to 140 characters. Left out, there is no line."
     },
+    "taglineLinks": {
+      "type": "object",
+      "propertyNames": { "pattern": "\\S" },
+      "additionalProperties": { "type": "string", "pattern": "^https://[^\\s/]+\\S*$" },
+      "description": "Optional. Where names in the tagline link to on the front page, such as { \"Our team\": \"https://example.com\" }. The tagline stays plain text for page descriptions and share cards. A name the tagline doesn't have is ignored."
+    },
     "frame": {
       "type": "object",
       "additionalProperties": false,

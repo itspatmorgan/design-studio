@@ -9,6 +9,7 @@ import {
   isEnabled,
   studioRole,
   systemRegistered,
+  taglineParts,
   FRAMES,
   TAGLINE_MAX,
   USAGES,
@@ -60,6 +61,29 @@ test('identity and optional tagline are validated', () => {
   );
   assert.match(problems({ $schema: 42 }), /\$schema should be/);
   assert.deepEqual(configProblems({ ...config, $schema: './schema.json' }, modules, ['product']), []);
+});
+
+test('names in the tagline can link, and the rest of it stays text', () => {
+  const taglineLinks = { 'Our team': 'https://example.com', team: 'https://example.com/team' };
+  assert.equal(problems({ taglineLinks }), '');
+  for (const bad of [
+    null,
+    [],
+    'x',
+    { a: 1 },
+    { a: 'javascript:alert(1)' },
+    { a: 'http://example.com' },
+    { ' ': 'https://a.co' },
+  ])
+    assert.match(problems({ taglineLinks: bad }), /taglineLinks should/);
+  assert.deepEqual(taglineParts('Our work'), [{ text: 'Our work' }]);
+  assert.deepEqual(taglineParts('Made by Our team, a team', taglineLinks), [
+    { text: 'Made by ' },
+    { text: 'Our team', to: 'https://example.com' },
+    { text: ', a ' },
+    { text: 'team', to: 'https://example.com/team' },
+  ]);
+  assert.deepEqual(taglineParts('Reworded', taglineLinks), [{ text: 'Reworded' }]);
 });
 
 test('Onboarding needs no studio-wide progress declaration', () => {

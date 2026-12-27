@@ -27,6 +27,8 @@ Open **Studio settings** from the local gear icon or search. Registered contribu
 
 **General** controls the name, tagline, personal or team use, default system, and the largest file size a commit may add (750 KB in a new studio; see [large files](/documentation/context/platform.core/context/assets#large-files)). **Modules** controls installed optional capabilities. Changing the default through settings preserves existing prototype assignments.
 
+To link names in the tagline, such as your team's, list them under `taglineLinks` in `studio.config.json`, or ask your agent to.
+
 Choose **Save changes** to save locally and restart Studio with the new configuration. **Discard** resets unsaved edits. If settings changed elsewhere while you were editing, reload before retrying the save.
 
 Settings live in `studio.config.json` at the top of your project, a plain JSON file your team owns. Saving from Studio settings changes only the fields you edited, and editors that understand JSON Schema validate and complete the file. Your own design systems are listed there; Studio's own system is always available and is not listed.

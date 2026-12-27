@@ -27,13 +27,18 @@ import {
   DialogTitle,
 } from '@/platform/systems/studio/components/dialog';
 
-export default function NewPrototypeButton() {
+export default function NewPrototypeButton({
+  quiet = false,
+}: {
+  /** Beside other work, rather than the page's main action. */
+  quiet?: boolean;
+}) {
   // Dev only: in the build, this is false and the rest is left out of the deployed site.
   if (!import.meta.env.DEV) return null;
-  return <NewPrototype />;
+  return <NewPrototype quiet={quiet} />;
 }
 
-function NewPrototype() {
+function NewPrototype({ quiet }: { quiet: boolean }) {
   const me = useMe();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -62,6 +67,7 @@ function NewPrototype() {
   return (
     <>
       <Button
+        variant={quiet ? 'outline' : 'default'}
         onClick={() => {
           setSystem(DEFAULT_SYSTEM);
           setOpen(true);
