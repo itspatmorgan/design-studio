@@ -51,7 +51,7 @@ jobs:
             node src/platform/node/check/check-scope.js --ci "$BASE_REF" "$HEAD_REF"
           fi
           node src/platform/node/check/check-asset-size.js --ci "$BASE_REF" "$HEAD_REF"
-      - name: Keep personal contributor files out of the starter and public demo
+      - name: Keep personal contributor files out of the starter
         if: github.repository_id == '1401250166'
         run: node src/platform/node/check/check-starter.js
   build:
@@ -86,6 +86,6 @@ jobs:
           fi
       - run: pnpm build
         env:
-          STUDIO_BASE_PATH: ${{ github.repository_id == '1401250166' && '/design-studio-demo/' || '/' }}
-          STUDIO_PUBLIC_URL: ${{ github.repository_id == '1401250166' && 'https://itspatmorgan.com/design-studio-demo/' || '' }}
+          # Design Studio's own checks build under a path, so links that only work at a site's root fail here.
+          STUDIO_BASE_PATH: ${{ github.repository_id == '1401250166' && '/studio/' || '/' }}
       - run: pnpm build:inspect

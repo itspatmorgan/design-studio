@@ -23,6 +23,8 @@
 - A tall view in a prototype with no system scrolls.
 - On a canvas, pressing Delete right after dropping a file from the navigation removes what you placed, not the file you dragged. A canvas with an arrow running left or up opens fitted instead of off to one side.
 - Page not found is a page of its own, with a link to Home, and the filter field in a prototype's navigation has even space around it.
+- Inline code in a document no longer shows a backtick on each side.
+- The README shows what Design Studio does now, with pictures in light and dark. They live in `.github/images/`, so they no longer add 440 KB to every published studio, and the public demo is replaced by a link to a studio in daily use.
 - GitHub Codespaces support is removed: it was slow to start and used up its free hours. To review a pull request with editing, check out its branch in your own studio. A team that relies on Codespaces can keep its `.devcontainer/` folder, and needs `server.allowedHosts` in `vite.config.ts` for the forwarded address.
 - `pnpm test` keeps its own Vite cache, so running it no longer breaks a dev server that is open, and it passes in a studio with modules of its own.
 - Resizing the section navigation no longer sticks when you let go over a preview: the navigation follows the pointer across it and the drag ends on release.
@@ -38,6 +40,7 @@ Follow the [manual upgrade guidance](src/platform/context/ownership.md#updating-
 - Add `"cover": "auto"` to the `meta.json` of each prototype that should show a picture in the gallery. Without it, a prototype has no cover. New prototypes come with it.
 - A module's block on Home is now as wide as the page. In your own modules, show its items as cards there (`CollectionCard` in a `HomeSection`); a list of `ItemRow`s still works but looks sparse. Systems no longer has a block, since Home links to it.
 - To publish with every picture ready, run `pnpm studio covers --deploy --into dist --last --within 240` after `pnpm build` in the publishing workflow ([Cards' pictures](src/platform/context/publishing.md#cards-pictures)). Without it, published cards draw their pages live.
+- If your studio's own README shows `public/images/design-studio-readme-share.jpg` or `design-studio-product-*.jpg`, point it at the pictures in `.github/images/`, or at your own.
 
 ## 0.7.1 (2026-12-21)
 
