@@ -1,7 +1,6 @@
-// The ⌘K palette's dialog. It loads shortly after the app starts (CommandPalette.tsx), so cmdk
-// isn't in the main bundle.
+// The ⌘K palette's dialog. It loads shortly after the app starts (CommandPalette.tsx), so cmdk isn't in the main bundle.
 import { Fragment, useContext, type RefObject } from 'react';
-import { getRouteApi, useMatches, useMatchRoute, useNavigate, type NavigateOptions } from '@tanstack/react-router';
+import { getRouteApi, useMatches, useNavigate, type NavigateOptions } from '@tanstack/react-router';
 import {
   Command,
   CommandDialog,
@@ -9,11 +8,14 @@ import {
   CommandEmpty,
   CommandGroup,
   CommandInput,
-  CommandItem,
   CommandList,
+  CommandSeparator,
 } from '@/platform/systems/studio/components/command';
+import { PaletteItem, paletteFilter } from '@/platform/app/shell/PaletteItem';
+import { useWhere } from '@/platform/app/shell/places';
 import { moduleApps, type PaletteContext } from '@/platform/app/modules';
 import type { Artifact, Prototype } from '@/platform/app/data/types';
+import { allPrototypes } from '@/platform/app/data/manifest';
 import { ColorModeContext, usePhone, type ColorPreference } from '@/platform/app/shell/appPrefs';
 
 // Appearance: Studio follows the device unless you pick light or dark here.
@@ -24,6 +26,83 @@ const APPEARANCE: { preference: ColorPreference; label: string; keywords: string
 ];
 
 const rootApi = getRouteApi('__root__');
+const trim = (path: string) => path.replace(/\/$/, '') || '/';
+
+// What the palette lists, for whichever surface shows it: the places, then each module's groups.
+// close shuts that surface without going anywhere (an Appearance choice).
+function usePaletteContext(
+  go: (to: NavigateOptions) => void,
+  close: () => void,
+): PaletteContext & { close: () => void } {
+  const manifest = rootApi.useLoaderData();
+  // What's open is what the routes loaded (router.tsx), so the palette never resolves an address itself.
+  const loaded = useMatches().map(
+    match => match.loaderData as { proto?: Prototype; artifactId?: string; artifactPath?: string } | undefined,
+  );
+  const openProto = loaded.find(data => data?.proto)?.proto;
+  const current =
+    openProto &&
+    (allPrototypes(manifest).find(p => p.contributorKey === openProto.contributorKey && p.id === openProto.id) as
+      | Prototype
+      | undefined);
+  const openItem = loaded.find(data => data?.artifactPath);
+  const isOpen = (item: Artifact) =>
+    openItem?.artifactId ? item.studioId === openItem.artifactId : item.path === openItem?.artifactPath;
+  return { manifest, current, isOpen, go, close };
+}
+
+// What the palette lists: every place the navigation goes to (places.ts), each module's groups in the same order, then
+// Appearance. The shell draws the dividers between groups, so every group gets one whatever module draws it; one that draws nothing
+// leaves two dividers together, which draw as one (CommandSeparator).
+function PaletteGroups({ close, ...context }: PaletteContext & { close: () => void }) {
+  const { go } = context;
+  const { preference, setPreference } = useContext(ColorModeContext);
+  const { places, pathname } = useWhere();
+  return (
+    <>
+      <CommandEmpty>No results found.</CommandEmpty>
+
+      <CommandGroup heading='Places'>
+        {places.map(place => (
+          <PaletteItem
+            key={place.key}
+            id={'place:' + place.key}
+            label={place.label}
+            current={trim(pathname) === trim(place.to)}
+            onSelect={() => go({ to: place.to } as never)}
+          />
+        ))}
+      </CommandGroup>
+
+      {moduleApps
+        .filter(({ app }) => app.palette)
+        .map(({ spec, app: { palette: Palette } }) => (
+          <Fragment key={spec.id}>
+            <CommandSeparator />
+            {Palette && <Palette {...context} />}
+          </Fragment>
+        ))}
+
+      <CommandSeparator />
+      <CommandGroup heading='Appearance'>
+        {APPEARANCE.map(option => (
+          <PaletteItem
+            key={option.preference}
+            id={'appearance:' + option.preference}
+            label={option.label}
+            keywords={['appearance theme color mode', option.keywords]}
+            current={preference === option.preference}
+            detail={preference === option.preference ? 'Current' : undefined}
+            onSelect={() => {
+              close();
+              setPreference(option.preference);
+            }}
+          />
+        ))}
+      </CommandGroup>
+    </>
+  );
+}
 
 export default function CommandPaletteDialog({
   open,
@@ -34,33 +113,16 @@ export default function CommandPaletteDialog({
   setOpen: (open: boolean) => void;
   returnFocus: RefObject<HTMLElement | null>;
 }) {
-  const manifest = rootApi.useLoaderData();
-  const matchRoute = useMatchRoute();
-  const { preference, setPreference } = useContext(ColorModeContext);
   const navigate = useNavigate();
   const phone = usePhone();
-
-  const go = (to: NavigateOptions) => {
-    returnFocus.current = null;
-    setOpen(false);
-    navigate(to);
-  };
-
-  // What's open is what the routes loaded (router.tsx), so the palette never resolves an address itself.
-  const loaded = useMatches().map(
-    match => match.loaderData as { proto?: Prototype; artifactId?: string; artifactPath?: string } | undefined,
+  const context = usePaletteContext(
+    to => {
+      returnFocus.current = null;
+      setOpen(false);
+      navigate(to);
+    },
+    () => setOpen(false),
   );
-  const openProto = loaded.find(data => data?.proto)?.proto;
-  const current =
-    openProto &&
-    (manifest.prototypes.find(p => p.contributorKey === openProto.contributorKey && p.id === openProto.id) as
-      | Prototype
-      | undefined);
-  const openItem = loaded.find(data => data?.artifactPath);
-  const isOpen = (item: Artifact) =>
-    openItem?.artifactId ? item.studioId === openItem.artifactId : item.path === openItem?.artifactPath;
-  const onHome = Boolean(matchRoute({ to: '/' }));
-  const context: PaletteContext = { manifest, current, isOpen, go };
 
   const finalFocus = () => {
     const target = returnFocus.current;
@@ -79,55 +141,10 @@ export default function CommandPaletteDialog({
     return false;
   };
   const palette = (
-    <Command className={phone ? 'min-h-0 flex-1 rounded-none!' : undefined}>
+    <Command className={phone ? 'min-h-0 flex-1 rounded-none!' : undefined} filter={paletteFilter}>
       <CommandInput placeholder='Search the studio' />
       <CommandList>
-        <CommandEmpty>No results found.</CommandEmpty>
-
-        <CommandGroup heading='Places'>
-          <CommandItem value='home overview' disabled={onHome} onSelect={() => go({ to: '/' })}>
-            Home
-          </CommandItem>
-          {import.meta.env.DEV && (
-            <CommandItem
-              value='studio settings configuration modules contributors admins'
-              onSelect={() => go({ to: '/settings' } as never)}
-            >
-              Studio settings
-            </CommandItem>
-          )}
-          {moduleApps.map(({ spec, app }) => app.places && <app.places key={spec.id} {...context} />)}
-        </CommandGroup>
-
-        {[...moduleApps]
-          .sort((a, b) => (a.app.paletteOrder ?? a.app.order) - (b.app.paletteOrder ?? b.app.order))
-          .map(
-            ({ spec, app }) =>
-              app.palette && (
-                <Fragment key={spec.id}>
-                  <app.palette {...context} />
-                </Fragment>
-              ),
-          )}
-
-        <CommandGroup heading='Appearance'>
-          {APPEARANCE.map(option => (
-            <CommandItem
-              key={option.preference}
-              value={'appearance theme color mode ' + option.label + ' ' + option.keywords}
-              disabled={preference === option.preference}
-              onSelect={() => {
-                setOpen(false);
-                setPreference(option.preference);
-              }}
-            >
-              {option.label}
-              {preference === option.preference && (
-                <span className='ml-auto shrink-0 text-xs text-muted-foreground'>Current</span>
-              )}
-            </CommandItem>
-          ))}
-        </CommandGroup>
+        <PaletteGroups {...context} />
       </CommandList>
     </Command>
   );

@@ -7,6 +7,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { useRouter, useRouterState } from '@tanstack/react-router';
 import { appPage, messageOrigin, postTarget } from '@/platform/app/data/downloaded';
+import { useFrame } from '@/platform/app/shell/frame';
 import {
   CHANNEL,
   VERSION,
@@ -45,6 +46,14 @@ export default function PreviewHost({
   const session = useRef(crypto.randomUUID());
   const runtime = useRef<string | null>(null);
   const interactive = useRef(false);
+  // Immersive, the view is the whole page, so it takes the keyboard as a page would: keys walk it, and a key counts as
+  // the visitor's first touch, which the browser asks for before a view may play sound.
+  const immersive = useFrame().frame === 'immersive' && surface === 'page';
+  const takeKeyboard = () => {
+    if (immersive && (!document.activeElement || document.activeElement === document.body)) frame.current?.focus();
+  };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: on going immersive, once loaded.
+  useEffect(takeKeyboard, [immersive]);
   const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'));
   const [state, setState] = useState('loading');
   const [lifecycle, setLifecycle] = useState<ArtifactLifecycle>(initialLifecycle);
@@ -207,6 +216,8 @@ export default function PreviewHost({
       ref={boundary}
       {...lifecycleAttributes(lifecycle)}
       data-artifact-identity={identity}
+      // A view's own page fills the window, immersive too (App.tsx).
+      data-full-bleed={surface === 'page' ? '' : undefined}
       className='relative flex min-h-0 min-w-0 flex-1 flex-col'
       data-preview-state={state}
       data-preview-identity={identity}
@@ -221,7 +232,10 @@ export default function PreviewHost({
         ref={frame}
         src={src}
         title={title + ' preview'}
-        onLoad={send}
+        onLoad={() => {
+          send();
+          takeKeyboard();
+        }}
         tabIndex={surface === 'embed' ? -1 : undefined}
         aria-hidden={surface === 'embed' || undefined}
         className={

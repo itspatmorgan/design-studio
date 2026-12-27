@@ -9,6 +9,7 @@ import {
   isEnabled,
   studioRole,
   systemRegistered,
+  FRAMES,
   TAGLINE_MAX,
   USAGES,
   type StudioConfig,
@@ -28,6 +29,7 @@ const config: StudioConfig = {
   systems: ['product'],
   systemMaintainers: { product: [] },
   defaultSystem: 'product',
+  frame: { local: 'studio', published: 'immersive' },
   assetLimitKB: 750,
 };
 const problems = (changes: Record<string, unknown>) =>
@@ -210,6 +212,8 @@ test('the editor schema exposes current settings, required fields, enums and lim
   assert.equal(schema.then.properties.admins.minItems, 1);
   assert.deepEqual(schema.properties.usage.enum, [...USAGES]);
   assert.equal(schema.properties.tagline.maxLength, TAGLINE_MAX);
+  assert.deepEqual(schema.properties.frame.properties.local.enum, [...FRAMES]);
+  assert.deepEqual(schema.properties.frame.properties.published.enum, [...FRAMES]);
 });
 
 test('a missing or unknown formatVersion is a problem that names the file', () => {
@@ -235,4 +239,20 @@ test('assetLimitKB is declared as a number of KB above 0', () => {
   for (const assetLimitKB of [0, -1, '750', Number.NaN])
     assert.match(problems({ assetLimitKB }), /declare assetLimitKB/);
   assert.equal(problems({ assetLimitKB: 20000 }), '');
+});
+
+test('frame is declared, a frame for a local studio and one for the published site', () => {
+  const { frame: _omitted, ...undeclared } = config;
+  assert.match(configProblems(undeclared, modules, ['product']).join('\n'), /declare frame/);
+  for (const frame of [
+    'immersive',
+    null,
+    {},
+    { local: 'studio' },
+    { local: 'studio', published: 'viewer' },
+    { local: 'studio', published: 'immersive', phone: 'immersive' },
+  ])
+    assert.match(problems({ frame }), /declare frame/);
+  for (const local of FRAMES)
+    for (const published of FRAMES) assert.equal(problems({ frame: { local, published } }), '');
 });

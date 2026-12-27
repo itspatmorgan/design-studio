@@ -4,6 +4,8 @@
 export type { ModuleApp } from '../app/modules.ts';
 /** What palette entries receive: the manifest, the open prototype and navigation. */
 export type { PaletteContext } from '../app/modules.ts';
+/** One entry in a module's palette group, found by its label and keywords. */
+export { PaletteItem } from '../app/shell/PaletteItem.tsx';
 /** One entry a module adds to a prototype's menu. */
 export type { PrototypeAction } from '../app/modules.ts';
 /** The shell's not-found page. */

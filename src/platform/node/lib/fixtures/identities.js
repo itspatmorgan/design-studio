@@ -5,7 +5,7 @@ import path from 'node:path';
 import { createResourceId } from '../../../core/resourceIdentity.ts';
 import { readDeclaration } from '../../../core/declarations.ts';
 import { persistStudioReferences } from '../../../core/resourceReferences.ts';
-import { ASSET_LIMIT_KB, CONFIG_FILE } from '../../../core/config.ts';
+import { ASSET_LIMIT_KB, CONFIG_FILE, DEFAULT_FRAME } from '../../../core/config.ts';
 import { FORMAT_VERSIONS } from '../../../core/formats.ts';
 import { serializeConfig, withSettings } from '../../../core/config-file.ts';
 import { readResourceDirectory } from '../resource-directory.js';
@@ -33,6 +33,7 @@ export function writeFixtureConfig(root, config) {
   const persisted = persistStudioReferences(
     withSettings(config, {
       formatVersion: config.formatVersion ?? FORMAT_VERSIONS.config,
+      frame: config.frame ?? DEFAULT_FRAME,
       assetLimitKB: config.assetLimitKB ?? ASSET_LIMIT_KB,
     }),
     directory,

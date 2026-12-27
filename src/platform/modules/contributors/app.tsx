@@ -1,17 +1,8 @@
 import { createRoute } from '@tanstack/react-router';
 import { UserGroupIcon } from '@hugeicons/core-free-icons';
-import type { ModuleApp, PaletteContext } from '#studio/ui';
+import type { ModuleApp } from '#studio/ui';
 import { APP_NAME, CONFIG } from '#studio/data';
-import { CommandItem } from '@/platform/systems/studio/components/command';
 import Contributors from './Contributors';
-
-function Places({ go }: PaletteContext) {
-  return (
-    <CommandItem value='contributors permissions team access' onSelect={() => go({ to: '/contributors' } as never)}>
-      Contributors
-    </CommandItem>
-  );
-}
 
 export default {
   icon: UserGroupIcon,
@@ -30,5 +21,4 @@ export default {
           }),
         ]
       : [],
-  places: CONFIG.usage === 'team' ? Places : undefined,
 } satisfies ModuleApp;

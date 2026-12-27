@@ -97,6 +97,14 @@ test('a policy must be one a section can have', () => {
   );
 });
 
+test('a section that still declares standalone is told where that moved', () => {
+  const section = { key: 'examples', folder: 'src/examples', items: 'prototypes', standalone: true };
+  assert.match(
+    moduleProblems({ ...examples, section: section as typeof examples.section }, 'examples').join(' '),
+    /standalone was removed.*"frame"/,
+  );
+});
+
 test('items must be a known kind, in a folder directly under src', () => {
   assert.deepEqual(
     moduleProblems(

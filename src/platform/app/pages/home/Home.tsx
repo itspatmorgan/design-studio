@@ -12,6 +12,7 @@ import { Card } from '@/platform/systems/studio/components/card';
 import { APP_NAME, TAGLINE } from '@/platform/app/data/config';
 import { homeApps } from '@/platform/app/modules';
 import { useMyName } from '@/platform/app/data/files';
+import { useOwnSearch } from '@/platform/app/shell/pageSearch';
 import { useOpenPalette } from '@/platform/app/shell/paletteContext';
 
 const rootApi = getRouteApi('__root__');
@@ -19,6 +20,8 @@ const rootApi = getRouteApi('__root__');
 export default function Home() {
   const manifest = rootApi.useLoaderData();
   const openPalette = useOpenPalette();
+  // The search row is right here, so the bars don't add a search button beside it (pageSearch.ts).
+  useOwnSearch();
   const local = import.meta.env.DEV;
   // Until the dev server says who you are the heading is blank, so it doesn't change under you.
   const name = useMyName();

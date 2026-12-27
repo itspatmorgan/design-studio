@@ -4,6 +4,10 @@
   "name": "Design Studio",
   "usage": "personal",
   "tagline": "A prototype sandbox for you and your team",
+  "frame": {
+    "local": "studio",
+    "published": "immersive"
+  },
   "modules": {
     "canvas": true,
     "diagrams": true,

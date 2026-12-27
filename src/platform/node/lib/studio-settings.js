@@ -65,6 +65,7 @@ export function planSettings({
     'admins',
     'systemMaintainers',
     'modules',
+    'frame',
     'assetLimitKB',
   ];
   if (Object.keys(changes).some(key => !allowed.includes(key)))

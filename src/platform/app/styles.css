@@ -29,6 +29,27 @@
   )
 );
 
+/* Studio's surfaces: one system for every piece of chrome, in both color modes (src/platform/systems/studio/context/surfaces.md).
+   The background says what a surface is: navigation is the sidebar color wherever it sits, a choice (menu, palette,
+   dialog) is the popover color. Elevation says where it sits: docked chrome has an edge and no shadow, floating chrome
+   rests flat and is raised over the work (shadow-md), and what opens over chrome is above it (shadow-lg). Anything
+   detached from a window edge has the same hairline, drawn as a ring so it never adds to its size. In dark mode, where
+   shadows barely show, each level is a step lighter (page, then sidebar, then popover), so height still reads. Shape is the
+   surface's own, from one family of rounded rectangles: rounded-xl for a bar, a panel or a dialog, rounded-lg for a
+   menu, and a control inside a surface nested to fit it (its radius less the padding around it). */
+@utility surface-docked {
+  @apply bg-sidebar text-sidebar-foreground;
+}
+@utility surface-floating {
+  @apply bg-sidebar/90 text-sidebar-foreground ring-1 ring-foreground/10 backdrop-blur-xs;
+}
+@utility surface-panel {
+  @apply bg-sidebar text-sidebar-foreground shadow-lg ring-1 ring-foreground/10;
+}
+@utility surface-overlay {
+  @apply bg-popover text-popover-foreground shadow-lg ring-1 ring-foreground/10;
+}
+
 /* Highlighted blocks use the active Studio surface rather than Typography's dark pre default. */
 [data-rehype-pretty-code-figure] pre {
   background-color: color-mix(in oklab, var(--muted) 50%, transparent);

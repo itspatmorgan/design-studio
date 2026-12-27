@@ -190,7 +190,8 @@ function CommandSeparator({ className, ...props }: React.ComponentProps<typeof C
   return (
     <CommandPrimitive.Separator
       data-slot='command-separator'
-      className={cn('-mx-1 h-px bg-border', className)}
+      // Two dividers together (a group between them drew nothing) draw as one.
+      className={cn('-mx-1 h-px bg-border [[data-slot=command-separator]+&]:hidden', className)}
       {...props}
     />
   );

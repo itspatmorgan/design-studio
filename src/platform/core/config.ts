@@ -24,6 +24,12 @@ export type StudioConfig = {
   // One line on the front page of the deployed site, under the name, that tells a visitor what this is: "Our team's
   // prototypes and design systems." Left out, there's no line.
   tagline?: string;
+  // How the studio frames a page where it runs: `local` in a local studio (pnpm dev), `published` on the deployed
+  // site. `studio` puts the rail and each section's navigation beside the page, for building; `immersive` gives the
+  // page the whole window, with a small floating bar for the places, search and the page's navigation, for viewing.
+  // A person can switch, and their browser remembers it (the rail's Float navigation, or the bar's Dock navigation).
+  // Required, so what visitors meet is a choice the team made.
+  frame: { local: FrameName; published: FrameName };
   // Every installed module is declared true or false. Disabling retains its files.
   modules: Record<string, boolean>;
   // Source-folder keys of the team's design systems. The platform system (Studio's own interface, role 'platform')
@@ -36,6 +42,11 @@ export type StudioConfig = {
   assetLimitKB: number;
 };
 
+// The frames a studio can declare for a page (frame above), and what a new studio declares.
+export const FRAMES = ['studio', 'immersive'] as const;
+export type FrameName = (typeof FRAMES)[number];
+export const DEFAULT_FRAME: StudioConfig['frame'] = { local: 'studio', published: 'immersive' };
+
 // The limit a new studio declares, and the guard's limit in a repository with no studio.config.json.
 export const ASSET_LIMIT_KB = 750;
 
@@ -46,6 +57,7 @@ export const CONFIG_KEYS = [
   'name',
   'usage',
   'tagline',
+  'frame',
   'modules',
   'systems',
   'systemMaintainers',
@@ -150,8 +162,25 @@ export function configProblems(
       problems.push(`${where}: defaultSystem must be registered in systems.`);
   }
   problems.push(...systemMaintainerProblems(c, platformId, contributors));
+  problems.push(...frameProblems(c.frame));
   problems.push(...assetLimitProblems(c.assetLimitKB));
   return problems;
+}
+
+// What is wrong with frame: it must be declared, naming a frame for a local studio and one for the published site.
+function frameProblems(frame: unknown): string[] {
+  const f = frame as Record<string, unknown> | null;
+  const named = (value: unknown) => (FRAMES as readonly unknown[]).includes(value);
+  return f &&
+    typeof f === 'object' &&
+    !Array.isArray(f) &&
+    Object.keys(f).every(key => key === 'local' || key === 'published') &&
+    named(f.local) &&
+    named(f.published)
+    ? []
+    : [
+        `${CONFIG_FILE}: declare frame, how a page is framed in a local studio and on the published site, each "studio" or "immersive", like ${JSON.stringify(DEFAULT_FRAME)}.`,
+      ];
 }
 
 // What is wrong with assetLimitKB: it must be declared, as a number of KB above 0.

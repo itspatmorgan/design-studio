@@ -12,6 +12,7 @@ const base: StudioConfig = {
   systems: ['product'],
   systemMaintainers: { aaaaaaaaaaaaaaaa: [] },
   defaultSystem: 'aaaaaaaaaaaaaaaa',
+  frame: { local: 'studio', published: 'immersive' },
   assetLimitKB: 750,
 };
 

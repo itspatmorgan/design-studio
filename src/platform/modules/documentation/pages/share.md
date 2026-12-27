@@ -45,13 +45,13 @@ The build can include active prototypes, system pages and context, and the Manua
 
 Archived prototypes and systems are excluded. Disabling an artifact module hides that capability. Home is a selection of links, not a control over what the build includes.
 
-Reviewers can open the site on a phone. There, navigation sits behind the menu button in a top bar, and a view made only for wider screens shows its whole layout scaled to fit; pinch to look closer. A system that declares a phone screen shows its views live at the phone's width.
+Reviewers can open the site on a phone. There, navigation sits behind a button in the small bar at the top, and a view made only for wider screens shows its whole layout scaled to fit; pinch to look closer. A system that declares a phone screen shows its views live at the phone's width.
 
 Studio has no built-in sign-in. Restricted access depends on the hosting service. Contributor permissions do not restrict published viewers.
 
 ## What does Home show?
 
-Select the Design Studio logo to return to **Home**. It offers search and links supplied by enabled modules.
+Select **Home** on the rail, or the logo above it, to return to it. On a phone, Home is in the menu at the top. With the navigation floating, as the published site opens, the logo in the small bar at the top left goes Home, and the menu beside it lists the other places. Home offers search and links supplied by enabled modules.
 
 Locally, Home greets you and puts your prototypes first, alongside recent team work and systems. On the published site, it shows the studio name, optional tagline, and links to available work without identifying the viewer.
 
@@ -59,7 +59,7 @@ An item missing from Home may still be available in its collection or through se
 
 ## How do I customize Home?
 
-Use **Studio settings → General** to change the studio name and tagline. The tagline appears on published Home after you publish the update.
+Use **Studio settings → General** to change the studio name and tagline, and **How pages open**: with the navigation floating, a small bar over the page, or docked beside it, set separately for the published site and a local studio. The tagline appears on published Home after you publish the update.
 
 Home's sections follow enabled modules and available content. There is no separate Home layout editor or featured-item setting. Ask your agent to change the code or add a module if you want a different introduction, arrangement, or selection of work.
 

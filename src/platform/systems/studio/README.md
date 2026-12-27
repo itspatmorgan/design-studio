@@ -10,13 +10,13 @@ Platform operating context and skills belong to the [platform](../../README.md).
 
 ## Platform brand assets
 
-The navigation uses the unboxed mark in [Logo.tsx](../../app/shell/Logo.tsx). External placements use the square tiles below. Both tile variants share a 64-unit square, a 14-unit corner radius, and a mark occupying about 56% of the width. The mark is centered vertically and shifted 1 unit right of geometric center to balance its heavier left side. Preserve the complete square and optical offset when resizing; do not crop to the mark.
+The navigation uses the unboxed mark in [Logo.tsx](../../app/shell/Logo.tsx). External placements use the square tiles below. Both tile variants share a 64-unit square, a 14-unit corner radius, and the mark, a D in braille with a cursor in the place the letter leaves empty. Center the mark on the square its pixels make, half the tile's width, and let the cursor hang out of it: centering its whole outline looks off. Preserve the complete square when resizing; do not crop to the mark.
 
 | Placement | Asset | Size |
 | --- | --- | --- |
 | Light surface | `public/brand/design-studio-light.svg` and `.png` | SVG and 512 × 512 PNG |
 | Dark surface | `public/brand/design-studio-dark.svg` and `.png` | SVG and 512 × 512 PNG |
-| Browser tab | `public/favicon.svg` | Adapts its tile and mark to the browser color scheme |
+| Browser tab | `public/favicon.svg` | A dark tile in the browser's light scheme and a light one in its dark scheme, so it stands out in the tab bar |
 | Browser fallback | `public/favicon.ico` | 16, 32, and 48 px |
 | Apple touch icon | `public/apple-touch-icon.png` | 180 × 180 |
 | Open Graph, Twitter, and light README | `public/images/design-studio-social.png` | 1200 × 630 |
@@ -31,4 +31,4 @@ For GitHub, fit the light social card into 1280 × 640 without cropping or stret
 
 Product screenshots show the supplied Echo app sample with Studio navigation visible. Recapture the working inbox in both themes after relevant interface changes. Remove hover tooltips and open menus, wait for fonts and preview content, and keep the real interface intact. These screenshots are documentation and marketing assets, not per-prototype link previews.
 
-When changing the mark, update the navigation paths and public tile SVGs together, then regenerate the raster icons and sharing images. See [Publishing](../../context/publishing.md#social-link-previews) for the metadata and public URL setup.
+When changing the mark, update the navigation shapes and public tile SVGs together, then regenerate the raster icons and sharing images. Raise the `?v=` on the icon links in `src/index.html` too, so browsers that kept the old icon fetch the new one. See [Publishing](../../context/publishing.md#social-link-previews) for the metadata and public URL setup.

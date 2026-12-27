@@ -87,7 +87,7 @@ If a capability needs a platform service the API does not offer, propose an addi
 
 `ModuleApp.rail: 'none'` lets a module contribute to Home without adding a navigation destination. It can omit routes and a section when it owns no browsable content.
 
-`ModuleApp.palette` draws a module's groups in the ⌘K palette; `ModuleApp.paletteOrder` sets their place among the other modules' groups (default `order`). The shell hardcodes no module's palette entries.
+`ModuleApp.palette` draws a module's groups in the ⌘K palette, in the modules' `order`. Draw each entry with `PaletteItem` from `#studio/ui`: it is found by its label and keywords, never its `id`, and the entry for the open page is marked `current`. Draw no dividers; the shell adds one between groups. The shell also lists every place the navigation goes to under Places, so a module with a rail button needs no entry for its own section.
 
 `ModuleApp.landing(manifest)` (stable) returns where the shared `/documentation` address opens, or `undefined` for the default Context & Skills browser. The Documentation module uses it to open the Manual.
 
@@ -119,9 +119,11 @@ These source contracts are 0.x. Review release guidance when updating them.
 | `context/`, `skills/` | Module-owned knowledge and procedures. |
 | `instructions/` in a pack | Optional packaging prefix for declared context and skills, installed into this module. |
 
+A page that fills the window by itself marks its element `data-full-bleed`. With the navigation floating, other pages start below the bar; a full-bleed page starts at the window's top and keeps its own controls clear of the bar with `--studio-bar-room` (the room at the top) or `--studio-bar-inset` (the bar's right edge).
+
 Every module declares `optional` and `lib` as booleans. Omission cannot silently determine removability or expose a public library.
 
-A section can declare a content folder, prototype-shaped items, contributor grouping, editing policy, and standalone published views.
+A section can declare a content folder, prototype-shaped items, contributor grouping, and editing policy. How its pages open is the studio's `frame` setting ([Frames](../modules/prototypes/README.md#frames)), not the section's.
 
 The core page key `settings` is reserved. Modules and contributors cannot use it as a section or contributor key.
 
@@ -131,7 +133,7 @@ Design systems are content in `src/systems/` (and Studio's own interface system 
 
 ## Configuration and commands
 
-`studio.config.json` holds identity, personal or team use, enabled modules, and the default system. Each installed module has an explicit true/false entry, and each of the team's installed systems appears in `systems`; Studio's own system is always available and is never listed. Omitted declarations fail validation. Other customization happens in code.
+`studio.config.json` holds identity, personal or team use, how pages open (`frame`), enabled modules, and the default system. Each installed module has an explicit true/false entry, and each of the team's installed systems appears in `systems`; Studio's own system is always available and is never listed. Omitted declarations fail validation. Other customization happens in code.
 
 ```sh
 pnpm studio list

@@ -13,7 +13,8 @@ import {
 import { flushSync } from 'react-dom';
 
 const COLOR_MODE_KEY = 'design-studio:color-mode'; // "light" | "dark"; unset = follow the system
-const SECTION_NAV_KEY = 'design-studio:section-nav'; // "open" | "closed"
+const SECTION_NAV_KEY = 'design-studio:section-nav'; // "open" | "closed", docked
+const FLOATING_NAV_KEY = 'design-studio:floating-panel'; // "open" | "closed", floating
 const SECTION_NAV_WIDTH_KEY = 'design-studio:section-nav-width'; // pixels
 const SHOW_ALL_FILES_KEY = 'design-studio:show-all-files'; // "shown" | "hidden"
 
@@ -84,25 +85,39 @@ export function usePhone() {
   );
 }
 
+// How the section navigation sits: a column docked beside the page (the studio frame), a panel floating over the page
+// (the immersive frame, frame.tsx), or a sheet over the page on a phone.
+export type SectionNavMode = 'column' | 'floating' | 'sheet';
+
+const saved = (key: string, first: 'open' | 'closed') => (localStorage.getItem(key) ?? first) === 'open';
+
 // The section navigation's open/closed state, shared by every section (Prototypes, the system content,
-// Systems, and any module's section). ⌘; (Ctrl+; on Windows) and the rail's toggle change it. On a phone it
-// is a sheet over the page instead: closed until asked for, not saved, and closed again by Escape or by
-// going somewhere (App.tsx, SectionNav.tsx).
-export function useSectionNav() {
-  const phone = usePhone();
-  const [open, setOpen] = useState(() => localStorage.getItem(SECTION_NAV_KEY) !== 'closed');
+// Systems, and any module's section). ⌘; (Ctrl+; on Windows) and the rail's or bar's button change it. Docked and
+// floating each keep their own, remembered by the browser. Docked, it's open until hidden. Floating, it's closed until
+// shown, so a link opens on the work with nothing over it, and then stays over the page as you pick what to open until you
+// hide it. As a sheet (a phone, where it covers the screen) it is closed until asked for, not
+// saved, and closed again by Escape or by going somewhere (App.tsx, SectionNav.tsx).
+export function useSectionNav(mode: SectionNavMode) {
+  const [docked, setDocked] = useState(() => saved(SECTION_NAV_KEY, 'open'));
+  const [floating, setFloating] = useState(() => saved(FLOATING_NAV_KEY, 'closed'));
   const [sheet, setSheet] = useState(false);
 
   useEffect(() => {
-    localStorage.setItem(SECTION_NAV_KEY, open ? 'open' : 'closed');
-  }, [open]);
-
-  const toggle = useCallback(() => (phone ? setSheet(o => !o) : setOpen(o => !o)), [phone]);
-  const close = useCallback(() => setSheet(false), []);
-  // Leaving phone width closes the sheet, so it doesn't reappear by itself on the way back.
+    localStorage.setItem(SECTION_NAV_KEY, docked ? 'open' : 'closed');
+  }, [docked]);
   useEffect(() => {
-    if (!phone) setSheet(false);
-  }, [phone]);
+    localStorage.setItem(FLOATING_NAV_KEY, floating ? 'open' : 'closed');
+  }, [floating]);
+
+  const toggle = useCallback(
+    () => ({ column: setDocked, floating: setFloating, sheet: setSheet })[mode](o => !o),
+    [mode],
+  );
+  const close = useCallback(() => setSheet(false), []);
+  // Leaving the sheet (a wider window) closes it, so it doesn't reappear by itself.
+  useEffect(() => {
+    if (mode !== 'sheet') setSheet(false);
+  }, [mode]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -127,13 +142,13 @@ export function useSectionNav() {
   }, [toggle]);
 
   useEffect(() => {
-    if (!phone || !sheet) return;
+    if (mode !== 'sheet' || !sheet) return;
     const onKeyDown = (e: KeyboardEvent) => e.key === 'Escape' && setSheet(false);
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [phone, sheet]);
+  }, [mode, sheet]);
 
-  return { open: phone ? sheet : open, toggle, close, phone };
+  return { open: { column: docked, floating, sheet }[mode], toggle, close, mode };
 }
 
 // Whether the prototype navigation lists every file, not just what the app opens (dev only). Shared
@@ -156,9 +171,13 @@ export function useShowAllFiles() {
   return [showAll, toggle] as const;
 }
 
-// Whether the section navigation is showing, and how to close its phone sheet. Each SectionNav (shell/nav/)
+// Whether the section navigation is showing, how it sits, and how to close its sheet. Each SectionNav (shell/nav/)
 // reads it and hides itself.
-export const SectionNavContext = createContext<{ open: boolean; close: () => void }>({ open: true, close: () => {} });
+export const SectionNavContext = createContext<{ open: boolean; close: () => void; mode: SectionNavMode }>({
+  open: true,
+  close: () => {},
+  mode: 'column',
+});
 export const useSectionNavState = () => useContext(SectionNavContext);
 
 // A SectionNav tells the shell it is on the page, hidden or not, so the rail shows the toggle

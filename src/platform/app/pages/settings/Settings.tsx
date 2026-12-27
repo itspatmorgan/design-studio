@@ -22,7 +22,7 @@ import {
 import { Badge } from '@/platform/systems/studio/components/badge';
 import { Alert, AlertTitle, AlertDescription } from '@/platform/systems/studio/components/alert';
 import { Card, CardHeader, CardContent, CardDescription } from '@/platform/systems/studio/components/card';
-import { ASSET_LIMIT_KB, adminProblems, type StudioConfig } from '@/platform/core/config';
+import { ASSET_LIMIT_KB, adminProblems, type FrameName, type StudioConfig } from '@/platform/core/config';
 import { useStudioSettings } from '@/platform/app/settings/useStudioSettings';
 
 // Presentation groups do not change ownership or availability. A module names its group and place in module.ts
@@ -34,7 +34,12 @@ const moduleGroups = [
   { id: 'extensions', title: 'Other modules' },
 ];
 
-const fields = ['name', 'tagline', 'usage', 'defaultSystem', 'assetLimitKB', 'modules', 'admins'] as const;
+const fields = ['name', 'tagline', 'frame', 'usage', 'defaultSystem', 'assetLimitKB', 'modules', 'admins'] as const;
+
+const frames = [
+  { value: 'immersive', label: 'Navigation floating' },
+  { value: 'studio', label: 'Navigation docked' },
+];
 function Section({
   id,
   title,
@@ -162,6 +167,46 @@ export default function Settings() {
                     An optional introduction on the published Home. Up to 140 characters.
                   </p>
                 </div>
+                <fieldset className='space-y-2' aria-describedby='frame-description'>
+                  <legend className='mb-2 text-sm font-medium'>How pages open</legend>
+                  <div className='grid gap-3 sm:grid-cols-2'>
+                    {(
+                      [
+                        ['published', 'On the published site'],
+                        ['local', 'In a local studio'],
+                      ] as const
+                    ).map(([where, label]) => (
+                      <div key={where} className='space-y-1.5'>
+                        <Label htmlFor={`frame-${where}`} className='text-xs text-muted-foreground'>
+                          {label}
+                        </Label>
+                        <Select
+                          items={frames}
+                          value={draft.frame?.[where]}
+                          disabled={disabled}
+                          onValueChange={value => {
+                            if (value) update({ frame: { ...draft.frame, [where]: value as FrameName } });
+                          }}
+                        >
+                          <SelectTrigger id={`frame-${where}`} className='w-full'>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {frames.map(frame => (
+                              <SelectItem key={frame.value} value={frame.value}>
+                                {frame.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    ))}
+                  </div>
+                  <p id='frame-description' className='text-xs text-muted-foreground'>
+                    Floating gives a page the whole window, with a small bar over it for getting around. Docked keeps
+                    the navigation beside it. Anyone can switch on any page, and their browser remembers it.
+                  </p>
+                </fieldset>
                 <div className='space-y-2'>
                   <Label htmlFor='studio-use'>Studio use</Label>
                   <Select

@@ -25,6 +25,7 @@ const source: StudioConfig = {
   defaultSystem: systemId,
   admins: [contributorId],
   systemMaintainers: { [systemId]: [contributorId] },
+  frame: { local: 'studio', published: 'immersive' },
   assetLimitKB: 750,
 };
 

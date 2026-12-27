@@ -8,6 +8,7 @@
     "formatVersion",
     "name",
     "usage",
+    "frame",
     "modules",
     "systems",
     "systemMaintainers",
@@ -36,6 +37,16 @@
       "type": "string",
       "maxLength": 140,
       "description": "Optional. One short line under the name on the front page of the published site that tells a visitor what this is, such as \"Our team's prototypes and design systems.\" Up to 140 characters. Left out, there is no line."
+    },
+    "frame": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["local", "published"],
+      "description": "Required. How the studio frames a page: `local` in a local studio (pnpm dev), `published` on the deployed site. \"studio\" puts the rail and each section's navigation beside the page, for building; \"immersive\" gives the page the whole window, with a small floating bar for the places, search and the page's navigation, for viewing. Anyone can switch, and their browser remembers it. New studios declare { \"local\": \"studio\", \"published\": \"immersive\" }.",
+      "properties": {
+        "local": { "enum": ["studio", "immersive"], "description": "The frame in a local studio." },
+        "published": { "enum": ["studio", "immersive"], "description": "The frame on the published site." }
+      }
     },
     "modules": {
       "type": "object",
