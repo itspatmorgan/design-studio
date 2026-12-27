@@ -51,8 +51,6 @@ export type ModuleSpec = {
   // `policy` says who may change the section's files from the app (src/platform/core/permissions.ts): "maintainers"
   // (the people listed in an item's meta.json) or "open" (anyone running the app; a pull request reviews
   // it). Without one, nobody can: the module's files are changed in the repo.
-  // `standalone` is for a section of prototype-shaped folders whose items open on their own, filling the
-  // window with no rail or navigation, on the deployed site (a standalone section item is an app).
   // `byPerson` is for the one section whose folders are grouped by the person who owns them
   // (src/prototypes/<person>/<id>/, opening at /prototypes/<person>/<id>), where the others have one folder per id.
   section?: {
@@ -60,7 +58,6 @@ export type ModuleSpec = {
     folder?: string;
     items?: 'prototypes';
     policy?: 'maintainers' | 'open';
-    standalone?: boolean;
     byPerson?: boolean;
   };
   // Prototypes may import the module's lib/index.ts as `@module/<id>`, the one way a prototype can reach into a
@@ -238,9 +235,10 @@ export function moduleProblems(spec: unknown, folder: string, dir = `${TEAM_MODU
     const byPerson = (m.section as { byPerson?: unknown }).byPerson;
     if (byPerson !== undefined && (byPerson !== true || items !== 'prototypes'))
       problems.push(`${where}: section.byPerson is true, and only for a section with items: "prototypes".`);
-    const standalone = (m.section as { standalone?: unknown }).standalone;
-    if (standalone !== undefined && (standalone !== true || items !== 'prototypes'))
-      problems.push(`${where}: section.standalone is true, and only for a section with items: "prototypes".`);
+    if ('standalone' in m.section)
+      problems.push(
+        `${where}: section.standalone was removed: a page opens on its own in the immersive frame, which studio.config.json "frame" declares.`,
+      );
   }
   return problems;
 }

@@ -283,3 +283,21 @@ test('the Asset Guard limit is changed from settings and stays declared', t => {
     );
   assert.equal(read().assetLimitKB, 2000);
 });
+
+test('how pages open is changed from settings, for the published site and a local studio', t => {
+  const options = fixture(t);
+  const read = () => JSON.parse(fs.readFileSync(path.join(options.root, 'studio.config.json'), 'utf8'));
+  const frame = { local: 'immersive', published: 'studio' };
+  saveSettings({ ...options, changes: { frame } });
+  assert.deepEqual(read().frame, frame);
+  assert.throws(
+    () =>
+      saveSettings({
+        ...options,
+        base: readSettings(options.root, options.contributors).version,
+        changes: { frame: { local: 'studio' } },
+      }),
+    /declare frame/,
+  );
+  assert.deepEqual(read().frame, frame);
+});

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Design Studio has a new mark: a D in braille, with a cursor in the place the letter leaves empty. It's in the navigation, the browser tab and the sharing images. A studio with its own logo keeps it.
+- Navigation can float. The page gets the whole window, with a small bar at the top left for Home, the places, the page's own navigation and search, and inside a prototype the bar shrinks to the logo while you look. The published site opens this way, and a local studio keeps the navigation docked beside the page. Anyone can switch on any page, with **Float navigation** and **Dock navigation**, and their browser remembers it. An Admin sets how each opens in **Studio settings → General**.
+- Home is on the rail. On a phone, the places are one menu named after where you are, so the top bar stays the same however many modules are on.
+- Search lists every place the navigation goes to, and finds things by the words you see. Before, a few letters could match a permanent ID nobody sees. Archived prototypes are left out, and the page you're on is marked.
+- The navigation, menus, dialogs and a canvas's controls are drawn as one family, in light and dark. In dark mode a menu now stands off what it opens from. Interface authors: see [Surfaces](src/platform/systems/studio/context/surfaces.md).
+- An open view takes the keyboard when the navigation floats, so its shortcuts work without a click first.
+- **Breaking:** `studio.config.json` declares `frame`. For module authors, `section.standalone`, `ModuleApp.places` and `ModuleApp.paletteOrder` are removed, and palette entries use `PaletteItem` from `#studio/ui`.
 - Opening a published studio while it deploys can no longer leave a browser on a blank page. On a host that answers for a missing file with the app's page, a browser could keep that page as one of the studio's own files for as long as its cache rule said, and reloading found it again. The studio now fetches such a file afresh before it reloads, so affected browsers repair themselves, and it says so when it can't load instead of staying blank. See [Serve updates reliably](src/platform/context/publishing.md#serve-updates-reliably) for the host setting that causes it.
 - A document with many views opens faster. A view inside a document or on a canvas starts once it is within a screen of being seen, not all of them at once.
 - A view that imports a file over 2 MB, such as a recording, no longer says "Preview inputs could not be verified" for good. Neither does one whose styles compile twice at once.
@@ -13,6 +20,13 @@
 - Resizing the section navigation no longer sticks when you let go over a preview: the navigation follows the pointer across it and the drag ends on release.
 - Code blocks in a light-only system stay readable when Studio is in dark mode. Highlighting now follows the nearest color mode, so a local light or dark scope gets matching syntax colors.
 - `pnpm check` warns about a token class that names a token no theme declares, such as `bg-old-name` after a token is renamed or a prototype comes from another codebase. Such a class generates no CSS, so its color, border or shadow went missing without a word. The warning names the file and class, and the closest declared token when there is one ("Did you mean text-muted-foreground?"). It doesn't fail the check, since a prototype's own class names can look the same.
+
+### Updating from 0.7.1
+
+Follow the [manual upgrade guidance](src/platform/context/ownership.md#updating-a-studio), then:
+
+- Add `"frame": { "local": "studio", "published": "immersive" }` to `studio.config.json`. `pnpm check` asks for it until it's there. To keep the published site's navigation docked, use `"published": "studio"`.
+- In your own modules, remove `standalone` from a section, and `places` and `paletteOrder` from `app.tsx`. Search lists a module's section by itself. Draw palette entries with `PaletteItem`, without dividers.
 
 ## 0.7.1 (2026-12-21)
 

@@ -19,6 +19,7 @@ Archived prototypes are excluded from the production build. Individual items can
 | Reads and changes repository files through the dev server. | Serves the files produced by the build. |
 | Supports file creation and source editing within the permitted scope. | Does not offer repository file creation or source editing. |
 | Shows local changes during development. | Changes when a new build is published. |
+| Opens pages in `frame.local`, the rail beside them by default. | Opens pages in `frame.published`, immersive by default: the page alone, with a small floating bar ([Frames](../modules/prototypes/README.md#frames)). |
 
 Interactive views still run in the browser. The published site does not provide a shared editing backend or an agent service.
 

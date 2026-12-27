@@ -11,8 +11,9 @@ import type { ArtifactAction, ArtifactActionContext } from '@/platform/app/data/
 import { MODULES } from '@/platform/app/data/modules';
 import { isEnabled } from '@/platform/app/data/config';
 
-// What the palette gives a module to draw its entries: the manifest, the open prototype and item (so an
-// entry for the page you're on can be disabled), and a function that goes somewhere and closes the palette.
+// What the palette gives a module to draw its entries: the manifest, the open prototype or section item and the open
+// file (so the entry for the page you're on can be marked current), and a function that goes somewhere and closes the
+// palette. A module draws its entries with PaletteItem (#studio/ui), and its group without dividers: the shell adds those.
 export type PaletteContext = {
   manifest: Manifest;
   current: Prototype | undefined;
@@ -60,11 +61,9 @@ export type ModuleApp = {
   // Where its overview sits on the front page, low first, when that differs from `order`: while you run the app locally
   // (where your own work comes first) and on the deployed site (where what colleagues come for does).
   homeOrder?: { local?: number; deployed?: number };
-  // CommandItems it adds to the palette's Places group, and groups of its own.
-  places?: ComponentType<PaletteContext>;
+  // Groups of its own in the palette, in the modules' `order`, each entry a PaletteItem. The shell lists every place on the
+  // rail itself.
   palette?: ComponentType<PaletteContext>;
-  // Where its palette groups sit among the other modules' groups, low first, when that differs from `order`.
-  paletteOrder?: number;
   /** @stable Where the shared Documentation address (/documentation) opens, instead of the Context & Skills browser. Receives the manifest; return undefined to leave the default. */
   landing?: (manifest: Manifest) => string | undefined;
 };

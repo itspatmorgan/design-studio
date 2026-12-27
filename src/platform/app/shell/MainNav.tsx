@@ -1,106 +1,36 @@
 import { HugeiconsIcon } from '@hugeicons/react';
-import {
-  Cancel01Icon,
-  Menu01Icon,
-  PanelLeftCloseIcon,
-  PanelLeftOpenIcon,
-  Search01Icon,
-  Settings01Icon,
-} from '@hugeicons/core-free-icons';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/platform/systems/studio/components/tooltip';
-import { cn } from '#studio/runtime';
-import { createContext, useContext, type ReactNode } from 'react';
-import { Link, useRouterState, type LinkProps } from '@tanstack/react-router';
+import { ArrowExpand01Icon, Home01Icon, Search01Icon, Settings01Icon } from '@hugeicons/core-free-icons';
 import { useOpenPalette } from '@/platform/app/shell/paletteContext';
 import { Logo } from '@/platform/app/shell/Logo';
 import { inSection, moduleApps, sectionPath } from '@/platform/app/modules';
+import { usePageHasSearch } from '@/platform/app/shell/pageSearch';
+import type { Where } from '@/platform/app/shell/places';
 import { APP_NAME } from '@/platform/app/data/config';
+import { useFrame } from '@/platform/app/shell/frame';
+import ImmersiveBar from './ImmersiveBar';
+import { NavButton, PlaceMenu, RailButton, RailLink, TooltipSide, type SectionNavControl } from './navControls';
 
-const railShape =
-  'flex size-8 items-center justify-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring';
-const railButton = cn(
-  railShape,
-  'text-sidebar-foreground transition-colors hover:bg-sidebar-foreground/5 hover:text-sidebar-accent-foreground',
-);
-
-// Where the rail's tooltips open: beside a rail, below a phone's top bar.
-const TooltipSide = createContext<'right' | 'bottom'>('right');
-
-// One square button on the rail: a link with a tooltip to its right.
-type RailLinkProps = { to: LinkProps['to']; label: string; active?: boolean; children: ReactNode; className?: string };
-
-function RailLink({ to, label, active, children, className }: RailLinkProps) {
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Link
-            to={to}
-            aria-label={label}
-            activeOptions={{ exact: true }}
-            aria-current={active ? 'page' : undefined}
-            className={cn(
-              railShape,
-              active
-                ? 'bg-sidebar-foreground/10 text-sidebar-accent-foreground'
-                : 'text-sidebar-foreground hover:bg-sidebar-foreground/5 hover:text-sidebar-accent-foreground',
-              className,
-            )}
-          />
-        }
-      >
-        {children}
-      </TooltipTrigger>
-      <TooltipContent side={useContext(TooltipSide)}>{label}</TooltipContent>
-    </Tooltip>
-  );
-}
-
-// One square button on the rail that runs an action, like opening search.
-function RailButton({
-  label,
-  onClick,
-  expanded,
-  children,
-}: {
-  label: string;
-  onClick: () => void;
-  expanded?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <button type='button' onClick={onClick} aria-label={label} aria-expanded={expanded} className={railButton} />
-        }
-      >
-        {children}
-      </TooltipTrigger>
-      <TooltipContent side={useContext(TooltipSide)}>{label}</TooltipContent>
-    </Tooltip>
-  );
-}
-
-// Main navigation: a narrow icon rail, visible on every page. On a phone it is a top bar with the same
-// buttons: the logo and places on the left, actions on the right, ending in the menu button that opens
-// the navigation sheet below it, where a thumb reaches.
-// Top: the logo (the front page), search, Prototypes, Systems, and Documentation. Bottom: navigation
-// visibility. Light and dark follow the device, or a choice in search (Appearance). Module entries come from
-// <module folder>/app.tsx, so the rail has exactly the ones installed and on. sectionNav is set only
-// while a page has a section navigation (shell/nav/), to show or hide it.
-// standalone: a page that fills the window without the rest of the studio (a downloaded prototype, a standalone
-// section item on the deployed site). It has no rail; on a phone it keeps only the menu button, if it has a
-// navigation, since that is the only way to reach the navigation sheet.
+// Main navigation: a narrow icon rail, visible on every page. On a phone it is a top bar: the logo, a menu of
+// the places named after the current one, the navigation's two controls side by side (the button that opens the
+// page's navigation as a sheet below it, and Float navigation, in the spot where the immersive bar has Dock
+// navigation), and search last, at the far right.
+// Top: the logo (the front page), search, then the places: Home and the modules' sections. Bottom: navigation
+// visibility, Float navigation, the modules that sit there, and Studio settings. Light and dark follow the device, or a choice
+// in search (Appearance). Module entries come from <module folder>/app.tsx, so the rail has exactly the ones installed
+// and on. sectionNav is set only while a page has a section navigation (shell/nav/), to show or hide it.
+// A downloaded prototype (frame.tsx) has no rest of the studio to show: no rail, and on a phone only the menu button,
+// since that is the only way to reach the navigation sheet. The immersive frame has the immersive bar instead
+// (ImmersiveBar.tsx).
 type MainNavProps = {
-  sectionNav: { open: boolean; toggle: () => void } | null;
+  sectionNav: SectionNavControl | null;
   phone: boolean;
-  standalone: boolean;
+  where: Where;
 };
 
-export default function MainNav({ sectionNav, phone, standalone }: MainNavProps) {
+export default function MainNav({ sectionNav, phone, where }: MainNavProps) {
   const openPalette = useOpenPalette();
-  const pathname = useRouterState({ select: s => s.location.pathname });
+  const pageSearch = usePageHasSearch();
+  const { pathname, places } = where;
   const moduleLinks = (place: 'top' | 'bottom') =>
     moduleApps
       .filter(({ app }) => app.rail === place)
@@ -114,29 +44,34 @@ export default function MainNav({ sectionNav, phone, standalone }: MainNavProps)
           <HugeiconsIcon icon={app.icon} size={16} />
         </RailLink>
       ));
+  // Home is the first place, ahead of the modules' sections, though it belongs to the platform.
+  const homeLink = (
+    <RailLink to='/' label='Home' active={pathname === '/'}>
+      <HugeiconsIcon icon={Home01Icon} size={16} />
+    </RailLink>
+  );
   const settingsLink = import.meta.env.DEV && (
     <RailLink to={'/settings' as never} label='Studio settings' active={pathname === '/settings'}>
       <HugeiconsIcon icon={Settings01Icon} size={16} />
     </RailLink>
   );
-  const menuButton = sectionNav && (
-    <RailButton
-      label={`${sectionNav.open ? 'Hide' : 'Show'} navigation`}
-      onClick={sectionNav.toggle}
-      expanded={sectionNav.open}
-    >
-      <HugeiconsIcon icon={sectionNav.open ? Cancel01Icon : Menu01Icon} size={18} />
+  // Gives the page the whole window (frame.tsx), remembered. The immersive bar's Dock navigation comes back.
+  const frame = useFrame();
+  if (frame.frame === 'immersive') return <ImmersiveBar where={where} sectionNav={sectionNav} phone={phone} />;
+  const immersiveButton = frame.switchable && (
+    <RailButton label='Float navigation' onClick={frame.toggle}>
+      <HugeiconsIcon icon={ArrowExpand01Icon} size={16} />
     </RailButton>
   );
-  if (standalone)
-    return phone && menuButton ? (
+  if (frame.frame === 'downloaded')
+    return phone && sectionNav ? (
       <TooltipSide.Provider value='bottom'>
         <nav
           aria-label='Main'
           data-testid='main-nav'
-          className='flex h-12 shrink-0 items-center justify-end border-b border-sidebar-border bg-sidebar px-2 [&_button]:size-10'
+          className='flex h-12 shrink-0 items-center justify-end border-b border-sidebar-border surface-docked px-2 [&_button]:size-10'
         >
-          {menuButton}
+          <NavButton nav={sectionNav} />
         </nav>
       </TooltipSide.Provider>
     ) : null;
@@ -146,20 +81,21 @@ export default function MainNav({ sectionNav, phone, standalone }: MainNavProps)
         <nav
           aria-label='Main'
           data-testid='main-nav'
-          className='flex h-12 shrink-0 items-center gap-1 border-b border-sidebar-border bg-sidebar px-2 [&_a]:size-10 [&_button]:size-10'
+          className='flex h-12 shrink-0 items-center gap-1 border-b border-sidebar-border surface-docked px-2 [&>a]:size-10 [&>button]:size-10 [&_a]:text-sidebar-accent-foreground [&_button]:text-sidebar-accent-foreground [&_button[aria-expanded=true]]:bg-sidebar-foreground/10'
         >
           <RailLink to='/' label={APP_NAME} className='active:scale-95'>
-            <Logo className='h-3.5 w-auto' />
+            <Logo width={18} height={18} />
           </RailLink>
-          <div className='flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'>
-            {moduleLinks('top')}
-            {moduleLinks('bottom')}
-            {settingsLink}
+          <div className='flex min-w-0 flex-1 items-center'>
+            <PlaceMenu places={places} />
           </div>
-          <RailButton label='Search' onClick={openPalette}>
-            <HugeiconsIcon icon={Search01Icon} size={16} />
-          </RailButton>
-          {menuButton}
+          {sectionNav && <NavButton nav={sectionNav} />}
+          {immersiveButton}
+          {!pageSearch && (
+            <RailButton label='Search' onClick={openPalette}>
+              <HugeiconsIcon icon={Search01Icon} size={16} />
+            </RailButton>
+          )}
         </nav>
       </TooltipSide.Provider>
     );
@@ -167,10 +103,10 @@ export default function MainNav({ sectionNav, phone, standalone }: MainNavProps)
     <nav
       aria-label='Main'
       data-testid='main-nav'
-      className='flex w-12 shrink-0 flex-col items-center gap-1 border-r border-sidebar-border bg-sidebar py-3'
+      className='flex w-12 shrink-0 flex-col items-center gap-1 border-r border-sidebar-border surface-docked py-3'
     >
       <RailLink to='/' label={APP_NAME} className='active:scale-95'>
-        <Logo className='h-3.5 w-auto' />
+        <Logo width={18} height={18} />
       </RailLink>
       <RailButton label='Search (⌘K)' onClick={openPalette}>
         <HugeiconsIcon icon={Search01Icon} size={16} />
@@ -178,19 +114,14 @@ export default function MainNav({ sectionNav, phone, standalone }: MainNavProps)
       <div className='h-2' />
       {/* With many modules the top group scrolls, so none is ever out of reach. */}
       <div className='flex min-h-0 flex-col items-center gap-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'>
+        {homeLink}
         {moduleLinks('top')}
       </div>
 
       <div className='mt-auto' />
-      {sectionNav && (
-        <RailButton
-          label={`${sectionNav.open ? 'Hide' : 'Show'} navigation (⌘;)`}
-          onClick={sectionNav.toggle}
-          expanded={sectionNav.open}
-        >
-          <HugeiconsIcon icon={sectionNav.open ? PanelLeftCloseIcon : PanelLeftOpenIcon} size={16} />
-        </RailButton>
-      )}
+      {/* The same order as the bars, and Float navigation in the same spot whether or not the page has navigation. */}
+      {sectionNav && <NavButton nav={sectionNav} shortcut='⌘;' />}
+      {immersiveButton}
       {moduleLinks('bottom')}
       {settingsLink}
     </nav>

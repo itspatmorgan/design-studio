@@ -26,5 +26,3 @@ export const moduleById = (id: string) => MODULES.find(m => m.id === id);
 // rootOf (src/platform/core/roots.ts) needs the sections of prototype-shaped folders; this runs before anything asks. (The systems' folders are registered by
 // src/platform/app/data/systemServices.ts, which the app's file and manifest data import.)
 setSections(MODULES.filter(m => m.section?.items === 'prototypes' && !m.section.byPerson).map(m => m.section!.key));
-// Whether a section's items open on their own, filling the window, on the deployed site.
-export const isStandalone = (key: string) => MODULES.some(m => m.section?.key === key && m.section.standalone);

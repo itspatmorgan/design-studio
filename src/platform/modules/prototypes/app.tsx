@@ -1,9 +1,10 @@
-// Prototypes in the app: the gallery at /prototypes, its rail button, and its entries in the ⌘K palette.
+// Prototypes in the app: the gallery at /prototypes, its rail button, and its group in the ⌘K palette.
 // A prototype itself opens in the viewer (viewer/), through the platform's item routes
 // (src/platform/app/router.tsx), at /prototypes/<person>/<id>.
 import { createRoute } from '@tanstack/react-router';
 import { CursorInWindowIcon } from '@hugeicons/core-free-icons';
-import { CommandGroup, CommandItem, CommandSeparator } from '@/platform/systems/studio/components/command';
+import { CommandGroup } from '@/platform/systems/studio/components/command';
+import { PaletteItem } from '@/platform/app/shell/PaletteItem';
 import { HomeHint, HomeSection } from '@/platform/app/items/HomeSection';
 import { useMe } from '@/platform/app/data/files';
 import { APP_NAME } from '@/platform/app/data/config';
@@ -16,36 +17,23 @@ import { PrototypeRow } from './gallery/PrototypeCard';
 
 type GallerySearch = { q?: string; system?: string };
 
-function PrototypesPlaces({ go }: PaletteContext) {
-  return (
-    <CommandItem value='prototypes gallery' onSelect={() => go({ to: '/prototypes' } as never)}>
-      Prototypes
-    </CommandItem>
-  );
-}
-
+// The prototypes in the palette, newest first, the archived left out, each by its title alone: who made it is for the
+// gallery, where it helps tell work apart.
 function PrototypesPalette({ manifest, current, go }: PaletteContext) {
-  const prototypes = [...manifest.prototypes].sort(newestFirst);
+  const prototypes = manifest.prototypes.filter(p => p.status !== 'archived').sort(newestFirst);
   if (!prototypes.length) return null;
   return (
-    <>
-      <CommandSeparator />
-      <CommandGroup heading='Prototypes'>
-        {prototypes.map(p => (
-          <CommandItem
-            key={`${p.contributorKey}/${p.id}`}
-            value={`${p.title} ${p.contributor ?? ''} ${p.contributorKey}/${p.id}`}
-            disabled={p === current}
-            onSelect={() => go(prototypeLink(p))}
-          >
-            <span className='truncate'>{p.title}</span>
-            <span className='ml-auto shrink-0 text-xs text-muted-foreground'>
-              {(p.contributor || p.contributorKey).split(' ')[0]}
-            </span>
-          </CommandItem>
-        ))}
-      </CommandGroup>
-    </>
+    <CommandGroup heading='Prototypes'>
+      {prototypes.map(p => (
+        <PaletteItem
+          key={`${p.contributorKey}/${p.id}`}
+          id={`prototypes:${p.contributorKey}/${p.id}`}
+          label={p.title}
+          current={p === current}
+          onSelect={() => go(prototypeLink(p))}
+        />
+      ))}
+    </CommandGroup>
   );
 }
 
@@ -114,7 +102,5 @@ export default {
     }),
   ],
   overview: Overview,
-  places: PrototypesPlaces,
   palette: PrototypesPalette,
-  paletteOrder: 25, // after Systems (20), as before
 } satisfies ModuleApp;

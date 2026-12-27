@@ -3,7 +3,8 @@ import { Suspense } from 'react';
 // and prototype systems in the ⌘K palette. The pages are in src/platform/modules/systems/pages/.
 import { createRoute, Outlet, notFound, redirect, useRouterState, lazyRouteComponent } from '@tanstack/react-router';
 import { Shapes01Icon } from '@hugeicons/core-free-icons';
-import { CommandGroup, CommandItem, CommandSeparator } from '@/platform/systems/studio/components/command';
+import { CommandGroup } from '@/platform/systems/studio/components/command';
+import { PaletteItem } from '@/platform/app/shell/PaletteItem';
 import { HomeSection } from '@/platform/app/items/HomeSection';
 import { ItemRow } from '@/platform/app/items/ItemRow';
 import { getSystem, getSystems, systemKeyFromIdentity, systemPath } from '#studio/systems';
@@ -66,36 +67,26 @@ async function loadSystemPage(params: { system: string; page?: string; _splat?: 
   return { componentKey: system + '/' + component.slug, componentData: await loadComponentPage(system, component) };
 }
 
-function SystemsPlaces({ go }: PaletteContext) {
+// The team's own design systems in the palette, one entry each. The platform's own system is how the app itself is
+// built, so the palette, which searches the team's content, leaves it out.
+function SystemsPalette({ go }: PaletteContext) {
   const pathname = useRouterState({ select: s => s.location.pathname });
   const on = (system: string) => pathname === systemPath(system) || pathname.startsWith(systemPath(system) + '/');
-  // The team's own design systems, one entry each. The platform's own system is how the app itself is built, so the
-  // palette, which searches the team's content, leaves it out.
+  const systems = Object.entries(PROTOTYPE_SYSTEMS);
+  if (!systems.length) return null;
   return (
-    <>
-      {Object.entries(PROTOTYPE_SYSTEMS).map(([id, system]) => (
-        <CommandItem
+    <CommandGroup heading='Systems'>
+      {systems.map(([id, system]) => (
+        <PaletteItem
           key={id}
-          value={`${system.label} system components`}
-          disabled={on(id)}
+          id={'systems:' + id}
+          label={system.label}
+          keywords={['system components']}
+          current={on(id)}
           onSelect={() => go({ to: systemPath(id) } as never)}
-        >
-          {system.label} system
-        </CommandItem>
+        />
       ))}
-    </>
-  );
-}
-
-function SystemsPalette(context: PaletteContext) {
-  if (!Object.keys(PROTOTYPE_SYSTEMS).length) return null;
-  return (
-    <>
-      <CommandSeparator />
-      <CommandGroup heading='Systems'>
-        <SystemsPlaces {...context} />
-      </CommandGroup>
-    </>
+    </CommandGroup>
   );
 }
 

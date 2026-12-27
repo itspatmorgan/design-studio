@@ -1,13 +1,19 @@
 // The app's mark, shown at the top of the rail. It is filled with the current text colour, so it is dark
-// in light mode and light in dark mode with nothing to switch. To use your own, replace the paths below
-// (and the boxed SVGs in public/brand/ and public/favicon.svg). Keep this rail mark unboxed.
+// in light mode and light in dark mode with nothing to switch. To use your own, replace the shapes below
+// (and the boxed SVGs in public/favicon.svg, favicon.ico and apple-touch-icon.png). Keep this rail mark unboxed.
+// Design Studio's own is a D in braille, with a cursor in the place the letter leaves empty.
 import type { SVGProps } from 'react';
 
 export function Logo(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg viewBox='12.48 12 25.03 24' fill='currentColor' aria-hidden='true' {...props}>
-      <path d='M21.3943 12H12.48V36H21.3943V12Z' />
-      <path d='M23.7944 12H25.5087C28.6913 12 31.7436 13.2643 33.994 15.5147C36.2444 17.7652 37.5087 20.8174 37.5087 24C37.5087 27.1826 36.2444 30.2348 33.994 32.4853C31.7436 34.7357 28.6913 36 25.5087 36H23.7944V12Z' />
+    // overflow visible: inside a composited layer (the immersive bar) the browser snaps the clip to whole pixels, which can
+    // cut an edge short. Its box is centred on the square its pixels make, and the cursor hangs
+    // a little out of it. The bars show it at 18px, where it stands as tall as their icons.
+    <svg viewBox='6.75 5.25 16 16' fill='currentColor' overflow='visible' aria-hidden='true' {...props}>
+      <rect x='8.75' y='7.25' width='5' height='5' rx='0.6' />
+      <rect x='15.75' y='7.25' width='5' height='5' rx='0.6' />
+      <rect x='15.75' y='14.25' width='5' height='5' rx='0.6' />
+      <path d='M14.25 13.75l-7 2l3.5 1.5l1.5 3.5z' />
     </svg>
   );
 }

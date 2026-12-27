@@ -38,3 +38,10 @@ Report completed choices, verified local links, and unresolved input. Leave the 
 ## Update to a newer release
 
 Follow manual upgrade guidance ([src/platform/context/ownership.md#updating-a-studio](../../context/ownership.md#updating-a-studio)). Preserve current work, use a separate branch, review the complete merge including cleanly merged content and settings, install and sync, then verify the affected workflows and production build. The release notes and Git history are the source of truth. Do not push or publish without a request.
+
+When a release changes a setting or a module contract, update `studio.config.json` and the studio's own modules (`src/modules/`) in the same change; there are no compatibility layers. Current changes:
+
+- **`studio.config.json` declares `frame`.** Add `"frame": { "local": "studio", "published": "immersive" }`, or the frames the team wants; `pnpm check` names it until it's there ([src/platform/modules/prototypes/README.md#frames](../../modules/prototypes/README.md#frames)). Tell the person that the published site now opens with the navigation floating, and that `"published": "studio"` keeps it docked.
+- **`section.standalone` is gone.** Remove it from `module.ts`: the immersive frame opens every page that way.
+- **The palette's `places` and `paletteOrder` are gone.** Search lists every place on the rail by itself and follows `order`. Remove both from a module's `app.tsx`. Draw its `palette` entries with `PaletteItem` from `#studio/ui`, and without `CommandSeparator` ([src/platform/context/modules.md](../../context/modules.md)).
+- **The mark is new.** A studio that put its own logo in `src/platform/app/shell/Logo.tsx` keeps it: give it the 18px square box the navigation draws.

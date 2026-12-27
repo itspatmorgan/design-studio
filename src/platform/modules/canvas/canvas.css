@@ -36,9 +36,14 @@
 }
 
 /*
- * The app's theme for Excalidraw's UI: its accent, typography, and every control as a card-colored
- * island with the app's border and a light shadow, all 40px tall. Tokens come from the app
- * (--primary, --card, --border, --radius).
+ * The app's theme for Excalidraw's UI: its accent and typography, and its floating controls drawn as the studio's own
+ * surfaces (src/platform/systems/studio/context/surfaces.md; the utilities in src/platform/app/styles.css): floating
+ * controls as floating chrome raised over the work (the sidebar color at 90%, the hairline, shadow-md), 12px from the
+ * window's edges, and its menus as overlays (the popover color, the hairline, shadow-lg). A row of controls (the menu,
+ * the tools, zoom) is 44px high at the chrome's radius (--radius-xl), its buttons nested inside it (--radius-md); a panel
+ * or menu keeps the app's radius. Hover tints a control with
+ * the foreground at 5%, as on the bar. Tokens come from the app (--primary, --sidebar, --popover, --foreground,
+ * --radius); they're resolved here because Excalidraw redefines --background inside its own buttons.
  */
 .canvas .excalidraw,
 .canvas .excalidraw.theme--dark,
@@ -74,14 +79,19 @@
   /* Canvas selection outline and handles (read from CSS by Excalidraw's renderer). */
   --color-selection: var(--primary);
 
-  --island-bg-color: var(--card);
+  --island-bg-color: var(--popover);
   --default-border-color: var(--border);
-  --shadow-island: 0 1px 2px rgb(0 0 0 / 0.05), 0 1px 3px rgb(0 0 0 / 0.06);
+  --chrome-surface: color-mix(in oklab, var(--sidebar) 90%, transparent);
+  --chrome-edge: 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent);
+  --chrome-hover: color-mix(in oklab, var(--foreground) 5%, transparent);
+  --shadow-island: var(--chrome-edge), var(--shadow-md);
+  --shadow-overlay: var(--chrome-edge), var(--shadow-lg);
   --border-radius-lg: var(--radius, 0.5rem);
+  --editor-container-padding: 12px;
 
   --button-bg: var(--card);
-  --button-hover-bg: var(--accent);
-  --button-active-bg: var(--accent);
+  --button-hover-bg: var(--chrome-hover);
+  --button-active-bg: color-mix(in oklab, var(--foreground) 10%, transparent);
   --button-selected-bg: color-mix(in oklab, var(--primary) 12%, transparent);
   --button-selected-hover-bg: color-mix(in oklab, var(--primary) 18%, transparent);
   --button-selected-border: color-mix(in oklab, var(--primary) 40%, transparent);
@@ -103,36 +113,59 @@
   color: var(--muted-foreground);
 }
 
-/* Every floating island: card-colored, bordered, light shadow. */
+/* Every floating island: the chrome's surface, hairline and raised shadow (the hairline is in the shadow, so it never
+   adds to a control's size). */
 .canvas .excalidraw .Island {
-  background: var(--card);
-  border: 1px solid var(--border);
+  background: var(--chrome-surface);
+  backdrop-filter: blur(var(--blur-xs));
+  border: 0;
   box-shadow: var(--shadow-island);
 }
 
-/* Standalone buttons (menu, help) default to a lavender fill; make them
-   islands like the toolbar and zoom/undo groups. */
+/* Menus and popovers open over the chrome: overlays, solid and a level higher. */
+.canvas .excalidraw .dropdown-menu-container,
+.canvas .excalidraw .properties-content {
+  background: var(--island-bg-color);
+  backdrop-filter: none;
+  box-shadow: var(--shadow-overlay);
+}
+
+/* Standalone buttons (menu, help) default to a lavender fill; draw them at the bar's height and radius. */
 .canvas .excalidraw .main-menu-trigger,
 .canvas .excalidraw .help-icon {
-  height: 2.5rem;
-  min-width: 2.5rem;
-  background: var(--card);
-  border: 1px solid var(--border);
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: var(--chrome-surface);
+  backdrop-filter: blur(var(--blur-xs));
   box-shadow: var(--shadow-island);
   color: var(--foreground);
 }
 
 .canvas .excalidraw .main-menu-trigger:hover,
 .canvas .excalidraw .help-icon:hover {
-  background: var(--accent);
+  background: linear-gradient(var(--chrome-hover) 0 0), var(--chrome-surface);
 }
 
-/* Toolbar: 32px tools + 3px padding + 1px border = 40px, matching the other controls. */
+/* The bottom row keeps the same 12px from the edges as the top (Excalidraw fixes it at 16px). */
+.canvas .excalidraw .App-menu_bottom {
+  bottom: var(--editor-container-padding);
+  padding: 0 var(--editor-container-padding);
+}
+
+/* Toolbar: 44px high at the chrome's radius, 32px tools in 6px of padding, as the bar's controls sit in it. */
 .canvas .excalidraw .App-toolbar {
   --default-button-size: 2rem;
   --lg-button-size: 2rem;
-  padding: 3px;
-  border: 1px solid var(--border);
+  padding: 6px;
+  border: 0;
+  border-radius: var(--radius-xl);
+}
+
+.canvas .excalidraw .App-toolbar .ToolIcon__icon {
+  border-radius: var(--radius-md);
 }
 
 .canvas .excalidraw .App-toolbar .App-toolbar__extra-tools-trigger {
@@ -144,8 +177,9 @@
 
 .canvas .excalidraw .zoom-actions,
 .canvas .excalidraw .undo-redo-buttons {
-  height: 2.5rem;
-  border: 1px solid var(--border);
+  height: 44px;
+  border: 0;
+  border-radius: var(--radius-xl);
   box-shadow: var(--shadow-island);
 }
 
@@ -195,7 +229,7 @@
   display: none !important;
 }
 
-/* Zoom + undo/redo groups: match the toolbar (3px padding, white 32px buttons that
+/* Zoom + undo/redo groups: match the toolbar (6px padding, 32px buttons that
    tint on hover) instead of grey edge-to-edge buttons. */
 .canvas .excalidraw .zoom-actions,
 .canvas .excalidraw .undo-redo-buttons {
@@ -203,25 +237,26 @@
   flex-direction: row;
   align-items: center;
   gap: 2px;
-  padding: 3px;
-  background: var(--card);
+  padding: 6px;
+  background: var(--chrome-surface);
+  backdrop-filter: blur(var(--blur-xs));
   /* Excalidraw fills these buttons with --color-surface-low; hover uses -high. */
   --color-surface-low: transparent;
-  --color-surface-high: var(--accent);
+  --color-surface-high: var(--chrome-hover);
 }
 
 .canvas .excalidraw .zoom-actions .ToolIcon,
 .canvas .excalidraw .undo-redo-buttons .ToolIcon {
   height: 2rem;
   min-width: 2rem;
-  border-radius: calc(var(--radius, 0.5rem) - 2px);
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--foreground);
 }
 
 .canvas .excalidraw .zoom-actions .ToolIcon:hover,
 .canvas .excalidraw .undo-redo-buttons .ToolIcon:hover:not(:disabled) {
-  background: var(--accent);
+  background: var(--chrome-hover);
 }
 
 .canvas .excalidraw .zoom-actions .reset-zoom-button {
@@ -278,6 +313,13 @@
 .excalidraw .context-menu li[data-testid="addToLibrary"],
 .excalidraw .context-menu li[data-testid="addToLibrary"] + hr {
   display: none !important;
+}
+
+/* Immersive, the studio's bar floats at the window's top left (ImmersiveBar.tsx), so the canvas's menu sits 8px to its
+   right (past the 12px inset it already has), following it as it opens and settles. --studio-bar-inset, the bar's
+   right edge, is set only while the bar is there. */
+.canvas .App-menu_top__left {
+  margin-left: max(0px, calc(var(--studio-bar-inset, 0px) - 4px));
 }
 
 /* Help is in the main menu (and on "?"); no corner button. */

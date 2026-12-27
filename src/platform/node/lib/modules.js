@@ -44,7 +44,6 @@ export const PROTOTYPE_SECTIONS = ENABLED_MODULES.filter(oneFolderPerId).map(m =
   key: m.section.key,
   dir: path.join(ROOT, m.section.folder),
   policy: m.section.policy,
-  standalone: m.section.standalone === true,
 }));
 
 // The server.ts files of the enabled modules (routes they add to the dev server), as [id, file]. The dev

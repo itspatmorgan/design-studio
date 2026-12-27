@@ -669,7 +669,9 @@ export default function SystemsPage() {
           </Suspense>
         </main>
       ) : (
-        <main ref={mainRef} className='min-w-0 flex-1 overflow-y-auto'>
+        // The system's own background reaches the window's top under the immersive bar (data-full-bleed, App.tsx), and
+        // its page starts below the bar (--studio-bar-room), rather than under a band of the studio's background.
+        <main ref={mainRef} data-full-bleed='' className='min-w-0 flex-1 overflow-y-auto'>
           <ThemeScope
             themeClass={
               page && !['assets', 'fonts', 'icons', 'images', 'libraries'].includes(page)
@@ -681,7 +683,7 @@ export default function SystemsPage() {
             <div
               ref={rendered}
               tabIndex={-1}
-              className='mx-auto w-full max-w-3xl px-8 py-10 outline-none'
+              className='mx-auto w-full max-w-3xl px-8 pt-[calc(2.5rem+var(--studio-bar-room,0px))] pb-10 outline-none'
               data-testid={`${system}-set`}
             >
               {content}

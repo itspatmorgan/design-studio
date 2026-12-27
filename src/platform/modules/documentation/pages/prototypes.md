@@ -89,6 +89,10 @@ Use **+** in navigation to add artifacts or folders. Drag to move or reorder the
 
 Right-click an item for file actions. Shared links use permanent prototype and artifact IDs, so renaming or moving a file within its prototype preserves that link. Navigation continues to reflect the actual filenames and folders.
 
+Inside a prototype the navigation either floats or is docked. Floating, the open file has the whole window: a small bar at the top left holds, in order, your studio's logo (Home), a step back up to the prototype's section, the button that shows or hides the prototype's files, **Dock navigation**, and search. The files start hidden; shown, they open in a panel over the page and stay open as you move between them until you hide them again; with them hidden, the bar shrinks to the logo while you look, and comes back when you point at it or tap it. Docked, the rail and the prototype's files stay fixed beside the page. Switch with **Float navigation** on the rail (on a phone, in the top bar, beside the navigation button) or **Dock navigation** on the floating bar, beside the files button. The switch is on every page, and your browser remembers the choice everywhere in the studio.
+
+Your published studio opens with the navigation floating, and a local one with it docked, unless an Admin changes **How pages open** in Studio settings. Visitors can switch too, and their own browser remembers it. Links don't carry the choice, so share a page's ordinary link.
+
 Imports, relative document links, and assets still depend on file locations. Studio repairs known source references and embeds when files move within a prototype. Moves in your editor or Finder need Studio running for repair. Deleted targets, moves while Studio is closed, and dynamically built links may need the agent's help.
 
 ## How do supporting artifacts connect?

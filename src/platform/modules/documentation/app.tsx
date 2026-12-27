@@ -1,14 +1,15 @@
 import { Suspense } from 'react';
 // The Manual in the app: its rail button and its routes (/documentation/manual and /documentation/manual/<page>). The pages are in
 // src/platform/modules/documentation/pages/ with availability and order recorded in the manifest.
-import { createRoute, notFound, lazyRouteComponent } from '@tanstack/react-router';
+import { createRoute, notFound, lazyRouteComponent, useRouterState } from '@tanstack/react-router';
 import { BookOpen01Icon } from '@hugeicons/core-free-icons';
 import { APP_NAME } from '@/platform/app/data/config';
 import type { ModuleApp } from '#studio/ui';
 import { loadManifest } from '@/platform/app/data/manifest';
 import { loadManualPage } from './loadManual';
 import { manualPages } from './manualPages';
-import { CommandGroup, CommandItem, CommandSeparator } from '@/platform/systems/studio/components/command';
+import { CommandGroup } from '@/platform/systems/studio/components/command';
+import { PaletteItem } from '@/platform/app/shell/PaletteItem';
 import type { PaletteContext } from '#studio/ui';
 
 // Manual pages render in DocLayout, loaded with the first Manual page.
@@ -54,23 +55,22 @@ const manualPath = (slug: string) => '/documentation/manual' + (slug === 'index'
 
 // The Manual's chapters in the ⌘K palette.
 function ManualPalette({ manifest, go }: PaletteContext) {
+  const pathname = useRouterState({ select: s => s.location.pathname }).replace(/\/$/, '');
   const pages = manualPages(manifest);
   if (!pages.length) return null;
   return (
-    <>
-      <CommandSeparator />
-      <CommandGroup heading='Manual'>
-        {pages.map(page => (
-          <CommandItem
-            key={'manual:' + page.slug}
-            value={'manual ' + page.title + ' ' + (page.source ?? page.slug)}
-            onSelect={() => go({ to: manualPath(page.slug) } as never)}
-          >
-            <span className='truncate'>{page.title}</span>
-          </CommandItem>
-        ))}
-      </CommandGroup>
-    </>
+    <CommandGroup heading='Manual'>
+      {pages.map(page => (
+        <PaletteItem
+          key={page.slug}
+          id={'manual:' + page.slug}
+          label={page.title}
+          keywords={['manual']}
+          current={pathname === manualPath(page.slug)}
+          onSelect={() => go({ to: manualPath(page.slug) } as never)}
+        />
+      ))}
+    </CommandGroup>
   );
 }
 
