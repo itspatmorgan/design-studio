@@ -1,17 +1,9 @@
 import { validLifecycle, type ArtifactLifecycle } from '../../../core/artifact-lifecycle/index.ts';
+import type { Config, Surface, Target } from './address.ts';
+export { previewUrl, type Config, type Surface, type Target } from './address.ts';
 // Transport validation, not a security sandbox. Same-origin repository code is trusted.
 export const CHANNEL = 'studio-preview';
 export const VERSION = 2;
-export type Target = {
-  contributor: string;
-  prototype: string;
-  prototypeId: string | null;
-  artifact: string;
-  artifactId: string | null;
-};
-export type Surface = 'page' | 'embed';
-// `still`: an embed holds its motion once rendered (README.md#still-embeds). A page is never still.
-export type Config = { target: Target; href: string; dark: boolean; surface: Surface; still: boolean };
 export type Envelope = {
   channel: typeof CHANNEL;
   version: typeof VERSION;
@@ -118,11 +110,6 @@ export function acceptsPreview(
     event.data.session === session &&
     (event.data.kind === 'hello' || (event.data.runtime === runtime && event.data.identity === identity))
   );
-}
-// `page` is the document that runs the app (src/platform/app/data/downloaded.ts appPage).
-export function previewUrl(config: Config, session: string, page: string) {
-  const params = new URLSearchParams({ 'studio-preview': '1', session, config: JSON.stringify(config) });
-  return page + '?' + params;
 }
 export function readBootstrap(search: string): { config: Config; session: string } {
   if (search.length > 8192) throw new Error('Preview address is too long.');

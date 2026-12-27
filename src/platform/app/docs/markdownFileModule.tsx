@@ -1,7 +1,8 @@
 // Shared Markdown file reader for independently owned content scopes.
+import { lazy } from 'react';
 import { lazyRouteComponent } from '@tanstack/react-router';
 import { File01Icon } from '@hugeicons/core-free-icons';
-import type { FileTypeModule } from '@/platform/app/data/fileTypeModule';
+import type { EmbedProps, FileTypeModule } from '@/platform/app/data/fileTypeModule';
 import { artifactFolder, artifactSlug } from '@/platform/app/data/manifest';
 import { addressOf, SYSTEM_CONTENT_KEY, rootOf } from '@/platform/core/roots';
 import type { createLoader } from '@/platform/app/data/createLoader';
@@ -14,6 +15,7 @@ export type MarkdownModule = { default: MDXContent; frontmatter?: DocFrontmatter
 // the main bundle.
 const preload = () => import('./MarkdownPage');
 const MarkdownPage = lazyRouteComponent(preload);
+const MarkdownEmbed = lazy(() => import('./MarkdownEmbed').then(m => ({ default: m.MarkdownEmbed })));
 
 export function markdownFileModule(documents: ReturnType<typeof createLoader<MarkdownModule>>): FileTypeModule {
   return {
@@ -48,5 +50,6 @@ export function markdownFileModule(documents: ReturnType<typeof createLoader<Mar
     },
 
     Page: MarkdownPage,
+    Embed: (props: EmbedProps) => <MarkdownEmbed {...props} documents={documents} />,
   };
 }

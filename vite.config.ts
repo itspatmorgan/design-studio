@@ -20,6 +20,7 @@ import tailwindcss from '@tailwindcss/vite';
 import importGuard from './src/platform/node/build/vite-import-guard-plugin.js';
 import publicApi from './src/platform/node/build/vite-public-api-plugin.js';
 import manifestWatch from './src/platform/node/build/vite-manifest-watch-plugin.js';
+import covers from './src/platform/node/build/vite-covers-plugin.js';
 import spa404 from './src/platform/node/build/vite-spa-404-plugin.js';
 import socialMetadata from './src/platform/node/build/vite-social-metadata-plugin.js';
 import deploymentRecovery from './src/platform/node/build/vite-deployment-recovery-plugin.js';
@@ -168,6 +169,7 @@ export default defineConfig({
     moduleEntries(),
     resourceDirectoryPlugin(),
     manifestWatch(),
+    covers(),
     settings(),
     files(),
     buildAssets(),

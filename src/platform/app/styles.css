@@ -124,3 +124,8 @@ html.dark {
     -moz-osx-font-smoothing: grayscale;
   }
 }
+
+/* While a picture of a page is taken for its card (cover-pictures.ts), what floats over the work goes. */
+[data-picturing] [data-picture-hidden] {
+  display: none !important;
+}

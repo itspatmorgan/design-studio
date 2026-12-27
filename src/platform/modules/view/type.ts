@@ -22,7 +22,13 @@ function setLofi(source: string, on: boolean) {
 }
 
 export default defineFileType({
-  capabilities: { source: true, create: true, fidelity: true, embeds: ['document', 'canvas'], actions: [] },
+  capabilities: {
+    source: true,
+    create: true,
+    fidelity: true,
+    embeds: ['document', 'canvas', 'prototypes/card'],
+    actions: [],
+  },
   systemUsage: 'assigned',
   inPrototype: true,
   inSystemContent: false,
@@ -32,6 +38,7 @@ export default defineFileType({
   extensions: ['.tsx', '.jsx'],
   language: 'tsx',
   fidelity: { isLofi, setLofi },
+  cover: 'preview',
 
   // View owns the runtime sentinel; the host supplies the empty-state presentation.
   template: () =>

@@ -3,6 +3,10 @@
 ## Unreleased
 
 - Design Studio has a new mark: a D in braille, with a cursor in the place the letter leaves empty. It's in the navigation, the browser tab and the sharing images. A studio with its own logo keeps it.
+- A prototype opens on its **Overview**: every view, document, canvas and diagram in it as a card, grouped by folder in navigation order. Before, it opened its first artifact. A link to one artifact still opens that artifact.
+- Cards have pictures. The gallery shows each prototype's cover, its first view or one you pick with **Use as cover** on a file's menu, the Overview shows every artifact, and the Systems page shows each system's own look. Studio takes the pictures itself while it runs and retakes one when what it shows changes. They need no hosting account and stay out of Git, and a card without one draws its file live. `pnpm studio covers` takes them all at once.
+- A shared link shows the prototype's name and a picture of it, instead of the same artwork for every link. Pick another picture with `share` in its `meta.json`, and the studio's own card with `share` in `studio.config.json`.
+- A downloaded prototype opens on its Overview and carries its pictures.
 - Navigation can float. The page gets the whole window, with a small bar at the top left for Home, the places, the page's own navigation and search, and inside a prototype the bar shrinks to the logo while you look. The published site opens this way, and a local studio keeps the navigation docked beside the page. Anyone can switch on any page, with **Float navigation** and **Dock navigation**, and their browser remembers it. An Admin sets how each opens in **Studio settings → General**.
 - Home is on the rail. On a phone, the places are one menu named after where you are, so the top bar stays the same however many modules are on.
 - Search lists every place the navigation goes to, and finds things by the words you see. Before, a few letters could match a permanent ID nobody sees. Archived prototypes are left out, and the page you're on is marked.
@@ -27,6 +31,8 @@ Follow the [manual upgrade guidance](src/platform/context/ownership.md#updating-
 
 - Add `"frame": { "local": "studio", "published": "immersive" }` to `studio.config.json`. `pnpm check` asks for it until it's there. To keep the published site's navigation docked, use `"published": "studio"`.
 - In your own modules, remove `standalone` from a section, and `places` and `paletteOrder` from `app.tsx`. Search lists a module's section by itself. Draw palette entries with `PaletteItem`, without dividers.
+- Add `"cover": "auto"` to the `meta.json` of each prototype that should show a picture in the gallery. Without it, a prototype has no cover. New prototypes come with it.
+- To publish with every picture ready, run `pnpm studio covers --deploy --into dist --last --within 240` after `pnpm build` in the publishing workflow ([Cards' pictures](src/platform/context/publishing.md#cards-pictures)). Without it, published cards draw their pages live.
 
 ## 0.7.1 (2026-12-21)
 

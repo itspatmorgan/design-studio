@@ -17,6 +17,9 @@ const HELP = `Usage: pnpm studio <command> [options]
   rename <prototype-folder> --title "..."
   duplicate <prototype-folder> [--title "..."] [--system <id> | --no-system]
                                       the prototype menu's Rename and Duplicate, for a prototype you own
+  covers [--all] [--url <studio>]     take the pictures this studio's cards lack; --all retakes every one
+  covers --into <build> [--published <studio>] [--within <seconds>] [--last] [--deploy]
+                                      add the pictures a build lacks to it before it's published
   identity-audit [--json]             inspect existing and missing IDs; never writes
   identify <prototype-folder> [--yes] [--json]
                                       assign missing IDs to files created outside Studio
@@ -36,4 +39,5 @@ if (command === 'help' || process.argv.includes('--help') || process.argv.includ
 // Identity inspection and scoped assignment run without loading the runtime manifest.
 if (['identity-audit', 'identify'].includes(command)) await import('./studio-identity.js');
 else if (command === 'preferences') await import('./studio-preferences.js');
+else if (command === 'covers') await import('./studio-covers.js');
 else await import('./studio-runtime.js');

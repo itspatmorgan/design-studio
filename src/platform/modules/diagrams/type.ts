@@ -2,7 +2,13 @@ import { diagramIdentity } from './identity.ts';
 import { defineFileType } from '#studio/files';
 
 export default defineFileType({
-  capabilities: { source: true, create: true, fidelity: false, embeds: ['document', 'canvas'], actions: [] },
+  capabilities: {
+    source: true,
+    create: true,
+    fidelity: false,
+    embeds: ['document', 'canvas', 'prototypes/card'],
+    actions: [],
+  },
   systemUsage: 'independent',
   inPrototype: true,
   inSystemContent: false,

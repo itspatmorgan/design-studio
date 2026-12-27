@@ -141,6 +141,9 @@ export type FileTypeSpec = {
     isLofi(source: string): boolean;
     setLofi(source: string, on: boolean): string;
   };
+  // 'preview' if a file of this type can be a prototype's cover or a shared link's picture (core/cover.ts): it's drawn on
+  // the platform's preview page, as a view is.
+  cover?: 'preview';
   // The contents of a new file called `name` ("user-settings.tsx"). Without it, the "+" menu
   // doesn't offer to make this type.
   template?: (name: string) => string;
@@ -205,6 +208,8 @@ export const defineFileType = (spec: FileTypeSpec) => {
     (caps.fidelity && (typeof spec.fidelity?.isLofi !== 'function' || typeof spec.fidelity?.setLofi !== 'function'))
   )
     throw new Error(`File type ${spec.label}: fidelity capability must match its fidelity implementation.`);
+  if (spec.cover !== undefined && spec.cover !== 'preview')
+    throw new Error(`File type ${spec.label}: cover must be 'preview', or left out.`);
   return spec;
 };
 
@@ -280,7 +285,7 @@ export const markdownFileType: FileTypeSpec = {
   label: 'Document',
   systemUsage: 'independent',
   identity: markdownIdentity,
-  capabilities: { source: true, create: true, fidelity: false, embeds: [], actions: [] },
+  capabilities: { source: true, create: true, fidelity: false, embeds: ['prototypes/card'], actions: [] },
   inPrototype: true,
   inSystemContent: false,
   fallback: false,

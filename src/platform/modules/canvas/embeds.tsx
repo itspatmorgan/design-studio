@@ -26,7 +26,7 @@ export const validateEmbed = (link: string) => appPathOf(link) !== null;
 
 // A canvas shows only items from its own prototype, so a prototype is all of its own: an item from
 // another one doesn't resolve (and its spot says so: ArtifactCard).
-const inspect = (manifest: Manifest, link: string | null, current: Prototype) =>
+export const inspect = (manifest: Manifest, link: string | null, current: Prototype) =>
   inspectArtifact(
     {
       reference: link ?? '',

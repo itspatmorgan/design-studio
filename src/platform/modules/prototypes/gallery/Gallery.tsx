@@ -23,7 +23,7 @@ import { newestFirst } from '@/platform/app/data/manifest';
 import type { PrototypeInfo } from '@/platform/app/data/types';
 import { ArchivedHeading, Collection, ViewToggle } from '@/platform/app/items/Collection';
 import NewPrototypeButton from '@/platform/modules/prototypes/gallery/NewPrototypeDialog';
-import PrototypeCard, { PrototypeRow } from './PrototypeCard';
+import PrototypeCard, { PrototypeRow, showsCovers } from './PrototypeCard';
 import {
   Empty,
   EmptyDescription,
@@ -167,11 +167,12 @@ export default function Gallery() {
       .filter(p => matchesSystem(p, system) && (!q || matches(p, q)))
       .sort(newestFirst);
     // Archived prototypes show here, below the rest. The deployed site leaves them out.
+    const covers = showsCovers(prototypes);
     const list = (ps: PrototypeInfo[]) => (
       <Collection
         items={ps}
         keyOf={p => `${p.contributorKey}/${p.id}`}
-        card={p => <PrototypeCard prototype={p} />}
+        card={p => <PrototypeCard prototype={p} covers={covers} />}
         row={p => <PrototypeRow prototype={p} showCreated />}
       />
     );

@@ -21,6 +21,8 @@ assertUniqueExtensions(FILE_TYPES);
 
 // The id of the type that owns a file, by its extension, or null for a plain file.
 export const fileTypeOf = file => matchFileType(FILE_TYPES, file);
+// How a type's files are pictured on cards and shared links (src/platform/core/cover.ts), by the type's ID.
+export const coverOf = id => FILE_TYPES[id]?.cover;
 // Whether a file can open as text: under the size limit every committed file has
 // (check-asset-size.js) and with no NUL bytes in its start, which binary files have.
 const MAX_TEXT_BYTES = 750 * 1024;

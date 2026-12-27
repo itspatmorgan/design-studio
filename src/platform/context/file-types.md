@@ -79,6 +79,10 @@ The enabled browser registry validates that declared embed surfaces have an `Emb
 
 Source viewing remains available without edit permission. It does not depend on a working page renderer, so broken code remains repairable. Source edits and fidelity changes require current edit authority and local execution. Creation does not require an existing artifact. Pages and embeds require an artifact and renderer in the declared content scope. Embed resolution checks that scope as well as the declared surface. The resolver describes UI availability; server write checks remain authoritative.
 
+### Covers
+
+A type whose file can be a prototype's cover declares `cover: "preview"`, meaning the file's own preview page, as a view has. Left out, it can't be one. See the [Prototypes module](../modules/prototypes/README.md#covers).
+
 ### Module-owned actions
 
 A type can add an action without changing the shared file menu. Declare its ID in `capabilities.actions`, then provide the implementation in `open.tsx.actions`. IDs use `<file-type-id>.<action-name>`.
@@ -105,7 +109,9 @@ Supported editor languages are `tsx`, `markdown`, `json`, `mermaid`, and `text`.
 
 The app record is `Artifact`, and a loaded `Prototype` holds an `artifacts` collection. Manifest lookup and navigation use `findArtifact`, `firstArtifact`, `artifactLink`, and `artifactSlug`. Shared readers such as the system context reuse the same record and file-type machinery while keeping their own user-facing document terms.
 
-An `Embed` in `open.tsx` supplies a read-only preview for documents and canvases. Core resolves references and uses this contract without importing individual modules. The required `capabilities.embeds` array in `type.ts` explicitly permits declared host IDs, or neither (`[]`). Omission never enables a surface. Types without a preview on that surface appear as cards. Canvas restricts its preview to documents, keeping canvas nesting bounded.
+An `Embed` in `open.tsx` supplies a read-only preview for documents and canvases. Core resolves references and uses this contract without importing individual modules. The required `capabilities.embeds` array in `type.ts` explicitly permits declared host IDs, or neither (`[]`). Omission never enables a surface. Types without a preview on that surface appear as cards. Canvas restricts its preview to documents and cards, keeping canvas nesting bounded.
+
+List `prototypes/card` to have a file drawn live on its card on a prototype's Overview until it has a picture; a type with `cover` is drawn there already. A card holds many files at once and passes the screen's width as `viewport`, so keep that preview light: a canvas gives a drawing rather than its editor.
 
 A module can provide a lightweight `EmbedPending` in `open.tsx` for document loading. The shared reader uses it during reference resolution and lazy renderer loading. It passes the same `loadingStartedAt` timestamp to the pending surface and `Embed`, so delayed feedback can continue across the handoff. Modules without this surface retain generic loading feedback. The pending component must not import its heavy renderer.
 
@@ -125,7 +131,7 @@ Follow the [module contract](modules.md) for installation, disabling, removal, a
 
 Disabling a prototype file type preserves its files as plain files. Normal navigation hides them unless Show all files is selected.
 
-The first available artifact in navigation order opens by default. Disabling a file type removes its artifacts from that order.
+A prototype opens on its Overview, which shows its artifacts in navigation order. Disabling a file type removes its artifacts from it.
 
 Required types cannot be disabled or removed with studio commands. Required types may be imported by the platform and other modules.
 

@@ -27,6 +27,7 @@ import {
   useMe,
 } from '@/platform/app/data/files';
 import { downloaded } from '@/platform/app/data/downloaded';
+import type { MenuAction } from '@/platform/app/items/ActionMenu';
 import { isSectionKey } from '@/platform/core/roots';
 import { prototypeLink } from '@/platform/app/data/manifest';
 import type { PrototypeInfo } from '@/platform/app/data/types';
@@ -35,9 +36,9 @@ import { toast } from '@/platform/systems/studio/components/toast';
 import RenamePrototypeDialog from '@/platform/modules/prototypes/viewer/RenamePrototypeDialog';
 import DuplicatePrototypeDialog from '@/platform/modules/prototypes/viewer/DuplicatePrototypeDialog';
 import DeletePrototypeDialog from '@/platform/modules/prototypes/viewer/DeletePrototypeDialog';
-type Icon = typeof Link01Icon;
 
-export type Action = { label: string; icon: Icon; onSelect: () => void; destructive?: boolean; shortcut?: string };
+/** An ActionMenu entry, with the key that runs it from the header. */
+export type Action = MenuAction & { shortcut?: string };
 
 export function usePrototypeActions(proto: PrototypeInfo) {
   const router = useRouter();

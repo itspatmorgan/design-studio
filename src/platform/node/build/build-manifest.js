@@ -18,8 +18,20 @@ import { jsonIdentity } from '../../core/resourceIdentity.ts';
 import { SYSTEM_CONTENT_KEY, SYSTEM_CONTENT_SECTIONS, TEAM_SYSTEMS_ROOT, rootOf, contentId } from '../../core/roots.ts';
 import { STATUSES, forDeploy, linksToArchived, parseStatus } from '../../core/archive.ts';
 import { byOrder, parseOrder } from '../../core/order.ts';
+import { isCoverSetting, resolveCover } from '../../core/cover.ts';
+import { isShareSetting, resolveShare } from '../../core/share.ts';
+import { pictureRequests, shareRequest } from '../lib/covers.ts';
+import { readyCovers } from '../lib/cover-pictures.ts';
+import { once } from '../lib/drawn-from.ts';
 import { parseMaintainers } from '../../core/permissions.ts';
-import { FILE_TYPES, INSTALLED_FILE_TYPES, fileTypeOf, systemContentTypeOf, isTextFile } from '../lib/file-types.js';
+import {
+  FILE_TYPES,
+  INSTALLED_FILE_TYPES,
+  coverOf,
+  fileTypeOf,
+  systemContentTypeOf,
+  isTextFile,
+} from '../lib/file-types.js';
 import { auditResourceIdentities } from '../lib/resource-identity-audit.js';
 import { ENABLED_MODULES, MODULES, MODULE_DIRS, PROTOTYPE_SECTIONS, SECTION_KEYS } from '../lib/modules.js';
 import { frontmatter } from '../lib/frontmatter.js';
@@ -232,6 +244,14 @@ function readPrototype(dir, contributorKey, id, out, contributors, policy = 'own
     status = parseStatus(meta.status);
     if (!status) return skip(`has "status": ${JSON.stringify(meta.status)}, which isn't one of ${STATUSES.join(', ')}`);
   }
+  // "cover" (optional) is "auto", a file's permanent ID, or null (src/platform/core/cover.ts).
+  const cover = resolveCover(meta.cover, artifacts, coverOf);
+  if (meta.cover !== undefined && !isCoverSetting(meta.cover))
+    out.warn(
+      `[manifest] ${metaFile}: "cover" should be "auto", a view's permanent ID, or null; the card shows no cover.`,
+    );
+  else if (typeof meta.cover === 'string' && meta.cover !== 'auto' && cover !== meta.cover)
+    out.warn(`[manifest] ${metaFile}: "cover" names a file that isn't a view here, so the card shows its first one.`);
   return {
     errors,
     entry: {
@@ -253,6 +273,8 @@ function readPrototype(dir, contributorKey, id, out, contributors, policy = 'own
           contributorGithub: contributors[contributorKey].github.trim(),
         }),
       created: meta.created ?? null,
+      ...(cover && { cover }),
+      share: shareOf(meta.share, artifacts, cover, dir, metaFile, out),
       system,
       systemId,
       // The screens its views are laid out at: its system's, or the app's own without one (spec.ts).
@@ -264,6 +286,30 @@ function readPrototype(dir, contributorKey, id, out, contributors, policy = 'own
       ...(status === 'archived' && { status }),
     },
   };
+}
+
+// "share" (optional) is "auto", a view's permanent ID, an image in the folder, or null (src/platform/core/share.ts). An
+// image is given its path in the studio, which the build copies it from.
+function shareOf(setting, artifacts, cover, dir, metaFile, out) {
+  const auto = () => resolveShare('auto', artifacts, coverOf, cover);
+  if (setting !== undefined && !isShareSetting(setting)) {
+    out.warn(
+      `[manifest] ${metaFile}: "share" should be "auto", a view's permanent ID, a PNG or JPEG in its folder, or null; its link shows its first view.`,
+    );
+    return auto();
+  }
+  const share = resolveShare(setting, artifacts, coverOf, cover);
+  if (share && 'image' in share) {
+    const file = path.join(dir, share.image);
+    if (fs.existsSync(file)) return { ...share, file: path.relative(ROOT, file).split(path.sep).join('/') };
+    out.warn(
+      `[manifest] ${metaFile}: "share" names ${share.image}, which isn't in its folder; its link shows its first view.`,
+    );
+    return auto();
+  }
+  if (typeof setting === 'string' && setting !== 'auto' && share?.view !== setting)
+    out.warn(`[manifest] ${metaFile}: "share" names a file that isn't a view here, so its link shows its first view.`);
+  return share;
 }
 
 // Writes a file only when its text changes, so a dev server doesn't see files it already has as new. What was last
@@ -584,6 +630,20 @@ export function buildManifest({ deploy = false, write = true, quiet = false, tou
     Object.keys(sections).map(key => [key, kept.filter(p => p.contributorKey === key)]),
   );
 
+  // The pictures cards want (src/platform/node/lib/covers.ts): each prototype's artifacts', its cover's among them, and the
+  // one a link to it shows. Their keys are worked out every time, not kept with the entry: they read its system and the
+  // app's styles too. The gallery's own cards come first, since more people meet them than any one prototype's Overview,
+  // and a run may be cut short.
+  const coverRequests = once(() =>
+    (deploy ? keptPrototypes : prototypes).flatMap(entry => {
+      const dir = path.join(ROOT, 'src', rootOf(entry.contributorKey, entry.id));
+      const cards = pictureRequests(entry, dir).map(r =>
+        r.target.artifactId === entry.cover ? { ...r, first: true } : r,
+      );
+      return [...cards, shareRequest(entry, dir) ?? []].flat();
+    }),
+  ).sort((a, b) => Number(b.first ?? false) - Number(a.first ?? false));
+
   // A canvas or document that stays on the deployed site but links to an archived prototype would show
   // a placeholder there: say which, so the link can be fixed or the prototype unarchived. Never an error.
   if (deploy && archived.length) {
@@ -608,6 +668,8 @@ export function buildManifest({ deploy = false, write = true, quiet = false, tou
     }),
     systems,
     skillCatalog: skillCatalog(ROOT, knowledgeOwners(ENABLED_MODULES, SYSTEM_SOURCES)),
+    // The cover keys with a picture here, which cards show instead of drawing the page (ItemCover).
+    covers: readyCovers(coverRequests),
   };
   if (write) writeManifest(manifest);
   out.log(
@@ -619,7 +681,7 @@ export function buildManifest({ deploy = false, write = true, quiet = false, tou
   );
   if (deploy && archived.length)
     out.log(`[manifest] Left out of the deployed site: ${archived.length} archived prototype(s)`);
-  return { manifest, errors, archived: deploy ? archived : [] };
+  return { manifest, errors, archived: deploy ? archived : [], coverRequests };
 }
 
 // Run as a script: node src/platform/node/build/build-manifest.js [--strict] [--deploy] [--identify]
