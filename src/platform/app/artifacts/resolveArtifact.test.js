@@ -1,13 +1,7 @@
 import assert from 'node:assert/strict';
 import { test, after } from 'node:test';
-import path from 'node:path';
-import { createServer } from 'vite';
-const server = await createServer({
-  configFile: path.resolve('vite.config.ts'),
-  configLoader: 'native',
-  server: { middlewareMode: true, hmr: false, ws: false, watch: null },
-  optimizeDeps: { noDiscovery: true },
-});
+import { studioViteServer } from '../../node/lib/fixtures/vite-server.js';
+const server = await studioViteServer();
 after(() => server.close());
 const { inspectArtifact, resolveArtifact } = await server.ssrLoadModule('/platform/api/data.ts');
 const proto = {

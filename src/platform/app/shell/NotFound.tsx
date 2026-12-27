@@ -3,20 +3,16 @@ import { Link } from '@tanstack/react-router';
 // Unknown URLs, prototypes, and views.
 export function NotFound() {
   return (
-    <div className='space-y-2 p-8'>
-      <p className='text-sm font-medium text-foreground'>Page not found</p>
-      <p className='text-sm text-muted-foreground'>
-        There's nothing at this address.{' '}
-        <Link to='/' className='text-primary hover:underline'>
-          View all prototypes
-        </Link>
+    <main className='flex min-h-[70svh] flex-col items-center justify-center gap-2 p-8 text-center'>
+      <h1 className='text-xl font-semibold tracking-tight text-foreground'>Page not found</h1>
+      <p className='text-sm text-balance text-muted-foreground'>
+        There's nothing at this address.
+        {/* Archived work isn't on the deployed site (src/platform/core/archive.ts), and nothing there says which address it was. */}
+        {!import.meta.env.DEV && ' If it was archived, open the studio locally to see it.'}
       </p>
-      {/* Archived work isn't on the deployed site (src/platform/core/archive.ts), and nothing there says which address it was. */}
-      {!import.meta.env.DEV && (
-        <p className='text-sm text-muted-foreground'>
-          If it was archived, it isn't on the deployed site. Run the sandbox locally to open it.
-        </p>
-      )}
-    </div>
+      <Link to='/' className='mt-2 rounded-sm text-sm font-medium text-foreground underline underline-offset-4'>
+        Go to Home
+      </Link>
+    </main>
   );
 }

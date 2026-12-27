@@ -369,6 +369,11 @@ function Editor({
   return (
     <div
       ref={container}
+      // Something dropped here from the navigation leaves the keyboard on the row it was dragged from, so Delete would
+      // delete that file rather than what was just placed. The canvas takes the keyboard with the drop.
+      onDropCapture={() =>
+        container.current?.querySelector<HTMLElement>('.excalidraw-container')?.focus({ preventScroll: true })
+      }
       className='canvas relative min-h-0 min-w-0 flex-1 overflow-hidden bg-muted/30'
       data-items-only={itemsOnly ? '' : undefined}
       data-controls-hidden={controlsHidden ? '' : undefined}

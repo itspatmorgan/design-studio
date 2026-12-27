@@ -1,29 +1,54 @@
 // Inert preview laid out at a screen width (the surface's, or the prototype's default screen), scaled to fit
-// the embedding surface's width and cropped at its height.
+// the embedding surface's width and cropped at its height. It starts once it's within a screen of being seen, and
+// stays, so a document with many views opens on the ones in front rather than all at once.
+import { useEffect, useRef, useState } from 'react';
 import type { EmbedProps } from '@/platform/app/data/fileTypeModule';
 import PreviewHost from './preview/PreviewHost';
 import { prototypeScopeOf } from './preview/protocol';
 import { loadPreview } from './preview/target';
 
+/** The nearest ancestor that scrolls, or none for the window. */
+function scroller(el: HTMLElement): HTMLElement | null {
+  for (let at = el.parentElement; at; at = at.parentElement) {
+    if (/(auto|scroll)/.test(getComputedStyle(at).overflowY)) return at;
+  }
+  return null;
+}
+
 export default function ViewEmbed({ proto, item, width, height, viewport, still }: EmbedProps) {
+  const box = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || near) return;
+    // Watched against what it scrolls in, since a margin on the window doesn't reach past a scrolling pane's edge.
+    const seen = new IntersectionObserver(([entry]) => entry?.isIntersecting && setNear(true), {
+      root: scroller(el),
+      rootMargin: '100% 0px',
+    });
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, [near]);
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return null;
   const screen = viewport ?? proto.screens[0].width;
   const scale = width / screen;
   const preview = loadPreview({ proto, item });
   return (
-    <div aria-hidden inert className='relative overflow-hidden bg-background' style={{ width, height }}>
+    <div ref={box} aria-hidden inert className='relative overflow-hidden bg-background' style={{ width, height }}>
       <div
         className='absolute left-0 top-0 flex origin-top-left'
         style={{ width: screen, height: height / scale, transform: 'scale(' + scale + ')' }}
       >
-        <PreviewHost
-          key={prototypeScopeOf(preview.target)}
-          {...preview}
-          surface='embed'
-          still={still}
-          width={screen}
-          height={height / scale}
-        />
+        {near && (
+          <PreviewHost
+            key={prototypeScopeOf(preview.target)}
+            {...preview}
+            surface='embed'
+            still={still}
+            width={screen}
+            height={height / scale}
+          />
+        )}
       </div>
     </div>
   );
