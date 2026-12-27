@@ -27,7 +27,7 @@ The navigation uses the unboxed mark in [Logo.tsx](../../app/shell/Logo.tsx). Ex
 
 `.github/images/` is only for this repository's page on GitHub, so its pictures aren't part of any published studio.
 
-The two sharing images are one design, drawn as [a visual in the maintainer's own studio](https://studio.itspatmorgan.com/prototypes/s4nw56wgamxh2n3k/artifacts/emfehbx81xmfjcfn) with its own design system: export it at both sizes and replace the files. It's the same in light and dark, because link previews don't follow the viewer's theme. A studio with its own card declares it as `share` in `studio.config.json`.
+The two sharing images are one design, drawn as [a visual in the maintainer's own studio](https://studio.itspatmorgan.com/prototypes/s4nw56wgamxh2n3k/artifacts/ha9kpra7nmxpsj45) with its own design system: export it at both sizes and replace the files. It's the same in light and dark, because link previews don't follow the viewer's theme. A studio with its own card declares it as `share` in `studio.config.json`.
 
 Upload the GitHub one through the repository's **Settings → General → Social preview**. Changing the file here does not update that setting.
 
