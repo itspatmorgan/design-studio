@@ -62,7 +62,7 @@ export default function ArtifactCard({
                 : // On the deployed site a missing file may be archived work, which it leaves out (src/platform/core/archive.ts).
                   import.meta.env.DEV
                   ? 'This file was moved or deleted. Ask your agent to fix the link.'
-                  : 'Not on this site. It may be archived. Run the sandbox locally to see it.'}
+                  : 'Not on this site. It may be archived. Open the studio locally to see it.'}
         </div>
       </div>
       {found && (

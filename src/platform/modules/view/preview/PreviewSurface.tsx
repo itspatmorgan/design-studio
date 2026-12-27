@@ -61,10 +61,12 @@ export default function PreviewSurface({
         themeClass={themeClass}
         className={
           (lofi ? 'lofi-view ' : '') +
-          'bg-background text-foreground relative flex min-h-0 flex-1 flex-col [contain:layout]'
+          // A literal 0px, not min-h-0: that reads the view's own --spacing-0, which a view with no system doesn't
+          // have, and without it a tall view can't scroll.
+          'bg-background text-foreground relative flex min-h-[0px] flex-1 flex-col [contain:layout]'
         }
       >
-        <div className='min-h-0 flex-1 overflow-auto'>
+        <div className='min-h-[0px] flex-1 overflow-auto'>
           <PortalContext.Provider value={portal}>
             <PrototypeNavigationProvider value={prototype}>
               <Component />
