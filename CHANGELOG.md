@@ -63,6 +63,7 @@ Design Studio opens on the work now. Home leads with your best prototypes, every
 - **Breaking:** `studio.config.json` declares `frame`. For module authors, `section.standalone`, `ModuleApp.places` and `ModuleApp.paletteOrder` are removed, and palette entries use `PaletteItem` from `#studio/ui`.
 - `pnpm check` warns about a token class that names a token no theme declares, such as `bg-old-name` after a token is renamed or a prototype comes from another codebase. Such a class generates no CSS, so its color, border or shadow went missing without a word. The warning names the file and class, and the closest declared token when there is one ("Did you mean text-muted-foreground?"). It doesn't fail the check, since a prototype's own class names can look the same.
 - `pnpm test` keeps its own Vite cache, so running it no longer breaks a dev server that is open, and it passes in a studio with modules of its own or with optional ones turned off.
+- Security updates for dependencies: linkedom 0.18.15 and postcss-selector-parser 7.1.8. After updating, run `pnpm install`.
 - A new module starts with an icon of its own, not Home's.
 - GitHub Codespaces support is removed: it was slow to start and used up its free hours. To review a pull request with editing, check out its branch in your own studio. A team that relies on Codespaces can keep its `.devcontainer/` folder, and needs `server.allowedHosts` in `vite.config.ts` for the forwarded address.
 
