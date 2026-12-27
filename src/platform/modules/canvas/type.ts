@@ -1,4 +1,5 @@
 import { canvasIdentity } from './identity.ts';
+import { pictureOf } from './pictures.ts';
 // A canvas: a page you can arrange things on. Views and documents from its own prototype sit on it
 // beside sticky notes, text, and arrows, drawn with Excalidraw. The file is Excalidraw's own
 // format (an .excalidraw file is JSON), so its name, without the extension, is the canvas's name
@@ -43,12 +44,12 @@ export default defineFileType({
     if (!canvas || typeof canvas !== 'object' || Array.isArray(canvas)) return ['a canvas is one JSON object.'];
     const problems: string[] = [];
     if (!Array.isArray(canvas.elements)) problems.push('"elements" must be a list (use [] for an empty canvas).');
-    else if (canvas.elements.some(el => (el as { type?: string })?.type === 'image'))
+    else if (canvas.elements.some(el => (el as { type?: string })?.type === 'image' && !pictureOf(el as object)))
       problems.push(
-        "a canvas can't hold images: their bytes would be stored inside the file. Remove the image elements, and put the view itself on the canvas instead of a screenshot of it.",
+        "an image on it isn't a file. A canvas shows pictures from its own prototype by path: give the image's `fileId` the picture's path from the canvas, such as \"./images/wall.webp\" (png, jpg, webp, gif or avif), or remove it. To show a view, put the view itself on the canvas.",
       );
     if (canvas.files && Object.keys(canvas.files).length)
-      problems.push('"files" must be empty. Images aren\'t stored in a canvas.');
+      problems.push('"files" must be empty. A picture\'s bytes aren\'t stored in a canvas.');
     // A canvas shows only its own prototype's items, so a prototype is all of its own. Links are stored as app
     // paths ("/prototypes/samples/hello-world/lofi/main", or the older "/samples/hello-world/lofi/main").
     if (prototype && Array.isArray(canvas.elements)) {

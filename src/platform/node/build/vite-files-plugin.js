@@ -4,6 +4,7 @@ import { watchMoves } from './files/watch-moves.js';
 import { moveUpdates } from './files/move-updates.js';
 import { canonicalDirectory } from '../lib/safe-paths.js';
 import { configurationRestartPending } from './vite-settings-plugin.js';
+import { readPersistedStudioConfig } from '../lib/persisted-studio-config.js';
 import { documentationSources, sourceFile } from './files/source.js';
 // The file layer behind the prototype navigation's file tree, during `pnpm dev` only.
 // (The deployed site is static, so this doesn't exist there.)
@@ -13,6 +14,7 @@ import { documentationSources, sourceFile } from './files/source.js';
 //        (reserved contributor "system-content" reads a system-owned Context or Skills section)
 //   GET  /__studio/file?contributor=<key>&prototype=<id>&path=<file>   an item's text and its version
 //   POST /__studio/write   { contributor, prototype, path, content, base }  save an item you own, or a system content file (Source view)
+//   POST /__studio/image?contributor=<key>&prototype=<id>&name=<name>   save the image in the body into a prototype you own
 //   POST /__studio/reveal   { contributor, prototype, path }  show a file in Finder
 //   POST /__studio/op       { contributor, prototype, op, ... }  change files, in your folder only:
 //        create   { path: folder, name, dir? }   a new file (from its type's template, by extension) or folder
@@ -76,7 +78,8 @@ import {
   systemOf,
   versionOf,
 } from './files/paths.js';
-import { readJson, sameOrigin, send } from './files/http.js';
+import { MAX_IMAGE_BYTES, saveImage } from './files/images.js';
+import { readBytes, readJson, sameOrigin, send } from './files/http.js';
 import { canChange, canWriteSource, ownedPrototype, ownerError, owns } from './files/policy.js';
 import { reveal, runOp, trash } from './files/ops.js';
 
@@ -261,6 +264,21 @@ export default function filesPlugin() {
               rel.endsWith(`/${SKILL_FILE}`);
             const warnings = skill ? skillProblems(rel.split('/')[0], frontmatter(content)) : [];
             return send(res, 200, { version: versionOf(content), warnings });
+          }
+          if (req.method === 'POST' && url.pathname === '/image') {
+            const bytes = await readBytes(req, MAX_IMAGE_BYTES);
+            const [contributor, prototype, name] = ['contributor', 'prototype', 'name'].map(k =>
+              url.searchParams.get(k),
+            );
+            const owned = ownedPrototype(contributor, prototype, me());
+            if (owned.error) return send(res, owned.status, { error: owned.error });
+            if (!bytes) return send(res, 413, { error: 'This image is over 25 MB. Make it smaller and add it again.' });
+            try {
+              const { assetLimitKB } = readPersistedStudioConfig(ROOT).config;
+              return send(res, 200, { path: saveImage(owned.dir, { name, bytes, limitKB: assetLimitKB }) });
+            } catch (e) {
+              return send(res, 400, { error: e.message });
+            }
           }
           if (req.method === 'POST' && url.pathname === '/op') {
             const body = await readJson(req);

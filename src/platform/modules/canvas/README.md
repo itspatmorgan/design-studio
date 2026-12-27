@@ -31,6 +31,18 @@ Canvas declares `systemUsage: 'independent'`. Its scene remains readable locally
   placed, and the agent tools' `screen` sets another of its screens or any width, only when asked. New views are
   a third of their screen width and 900 px of height, so views at different screens compare at one scale.
   Resizing the element changes the crop, not the screen. Nothing in it takes clicks.
+- **Pictures are files.** An Excalidraw `image` whose `fileId` is a picture's path from the canvas
+  (`./images/wall.webp`) shows that file, so a canvas, a view and a document can share one, and a changed file
+  changes everywhere it's shown. Its bytes are never in the canvas file. The file is in the canvas's own prototype, in any
+  folder. In dev the picture loads from where it is, and one that's gone shows Excalidraw's placeholder. The build
+  publishes the pictures its canvases show and stops if one is missing. Moving a picture or a canvas updates the path.
+  Agents add one with `create`'s `image` type.
+- **Adding an image is Excalidraw's own:** paste, drop, **Insert image** (9), and crop. Excalidraw would store the bytes in the
+  canvas file, so `addPictures.ts` saves each image as a file first, through `generateIdForFile`, and that file's path
+  is the `fileId`. An image is made WebP, at most 2400 px on its longest side and smaller if the studio's `assetLimitKB`
+  needs it; a GIF is kept as it is. It goes to the prototype's `images/` folder, and adding the same file twice keeps one.
+  Images pasted with shapes from another canvas are saved here too. Taking an image off a canvas leaves its file, so undo
+  works and other artifacts can go on using it.
 - **Agents** use the tools in tools.ts, live in the open canvas or on the file (src/platform/modules/canvas/skills/use-canvas/SKILL.md). Tools select artifacts by source filename and store permanent links. CLI mutations require the owner or an Admin and an active prototype; read-only tools preserve the file.
 - **Dev:** edits save to the file through the same file layer as the Source view, and changes made to the
   file from outside (an agent) are taken in live. **Deployed:** the committed file, read-only.
@@ -43,14 +55,16 @@ Canvas declares `systemUsage: 'independent'`. Its scene remains readable locally
 
 | File | What it does |
 | --- | --- |
-| `type.ts` | The spec the build reads: extension, template (an empty scene), and `check` (valid JSON, no images) |
+| `type.ts` | The spec the build reads: extension, template (an empty scene), and `check` (valid JSON, and images only as files) |
 | `open.tsx` | Icon, and `load`: the file's text (from the file layer in dev, bundled in production). Loads `Canvas` lazily, so Excalidraw isn't in the main bundle |
 | `loader.ts` | The glob of canvas files for the deployed site |
 | `CanvasEmbed.tsx` | Read-only, fitted document preview; no saving or editor tools |
 | `Canvas.tsx` | Wires the pieces into `<Excalidraw>` |
 | `theme.ts` | Shares Studio's current color mode between the editor and canvas previews |
 | `canvas.css` | The app's theme for Excalidraw's UI, from the app's tokens, and how its top row compacts when the canvas is narrow |
-| `format.ts` | The file format: slim and stable so canvases diff cleanly. No deleted elements, no images, defaults dropped, numbers rounded, keys sorted, links stored as app paths |
+| `format.ts` | The file format: slim and stable so canvases diff cleanly. No deleted elements, no image bytes, defaults dropped, numbers rounded, keys sorted, links stored as app paths |
+| `pictures.ts`, `usePictures.ts`, `vite.ts` | Pictures by path: which element shows which file, handing their addresses to Excalidraw, and publishing them |
+| `addPictures.ts` | Saves an image pasted, dropped or inserted as a file in the prototype, for Excalidraw to show by its path |
 | `useCanvasFile.ts` | Saving and taking in changes: debounce, one save at a time, base version and conflict merge, retry with backoff, flush on leaving |
 | `mergeRemote.ts` | Merging a changed file into unsaved edits |
 | `embeds.tsx` | How an artifact renders on a canvas; sizing rules for new ones; culling off-screen ones |

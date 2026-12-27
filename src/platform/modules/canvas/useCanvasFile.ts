@@ -20,6 +20,7 @@ import type { Artifact, Prototype } from '@/platform/app/data/types';
 import { toast } from '@/platform/systems/studio/components/toast';
 import { parseCanvas, serializeCanvas } from './format';
 import { mergeRemote } from './mergeRemote';
+import { pictureOf } from './pictures';
 
 const SAVE_DEBOUNCE_MS = 1200;
 const SAVE_MAX_WAIT_MS = 5000;
@@ -31,8 +32,10 @@ const RETRY_MAX_MS = 30000;
 type Disk = { content: string; version: string; ids: Set<string> };
 type Snapshot = { elements: readonly ExcalidrawElement[]; appState: AppState };
 
-const idsOf = (elements: readonly { id: string; isDeleted?: boolean }[]) =>
-  new Set(elements.filter(el => !el.isDeleted).map(el => el.id));
+// An image still being saved as a file (addPictures.ts) isn't in the canvas file yet.
+const isSavingPicture = (el: { type?: string }) => el.type === 'image' && !pictureOf(el);
+const idsOf = (elements: readonly { id: string; type?: string; isDeleted?: boolean }[]) =>
+  new Set(elements.filter(el => !el.isDeleted && !isSavingPicture(el)).map(el => el.id));
 
 export function useCanvasFile({
   proto,

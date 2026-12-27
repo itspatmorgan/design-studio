@@ -8,7 +8,7 @@ description: "Create or edit a Design Studio canvas containing views, diagrams, 
 This skill applies when Canvases is enabled. The module README ([src/platform/modules/canvas/README.md](../../README.md)) describes rendering and storage.
 
 - Keep embedded artifacts within the canvas's own prototype. Copy another prototype's artifact before embedding it.
-- Do not store images in a canvas. Embed the working view instead.
+- Show a picture from the prototype's own files with the `image` type, by its path from the canvas (`./images/wall.webp`). Never store an image's bytes in a canvas, and embed the working view rather than a screenshot of it.
 - Prefer native Excalidraw tools for canvas composition: text for annotations, with shapes, lines, arrows, and frames as needed. Sticky notes (the `note` kind, Excalidraw's `stickynote`) are optional, not the default for screen annotations.
 - To draw a flowchart, sequence, class, state or ER diagram as shapes the person can rearrange, use the `mermaid` tool. For a diagram that stays Mermaid, make a diagram artifact and embed it instead.
 - A view is shown at one of its system's screens (`artifacts` lists them; the first is the default). Show a view at another screen, or the same view at several screens side by side, only when the person asks: `screen` on `create` or `update`. Keep the default size, a third of the screen, so views compare at one scale.

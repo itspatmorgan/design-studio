@@ -30,6 +30,7 @@ import {
   wrapText,
   type El,
 } from './elements.ts';
+import { isPicturePath, pictureOf } from './pictures.ts';
 
 export { ToolError, type El };
 
@@ -121,7 +122,7 @@ export const TOOLS: ToolDef[] = [
       'Make things. Pass { elements: [...] } (or one element). Each has a `type`; see help("create") for the types. Placement: x and y, or `below`, `rightOf` (an id or @ref), or `section`. With none, it goes below everything. `align` sets how it lines up with what it is beside: "start" (left edge under something, top edge beside it) or "center" (centered on it). `rightOf` centers by default, so arrows between things of different heights run straight; `below` aligns left. The result lists `warnings` if something landed on top of something else or repeats existing content. `ref` names it, so later elements in the same call can use @name.',
     args: {
       elements: 'a list of elements to make',
-      type: 'text, rectangle, ellipse, diamond, arrow, line, artifact, section, or note',
+      type: 'text, image, rectangle, ellipse, diamond, arrow, line, artifact, section, or note',
       align: '"start" or "center", with below / rightOf',
       ...STYLE_ARGS,
     },
@@ -241,6 +242,17 @@ const ELEMENT_TYPES: Record<string, { summary: string; args: Record<string, stri
       ...STYLE_ARGS,
     },
     example: { type: 'rectangle', text: 'Payment', color: 'blue', rounded: true, x: 600, y: 0 },
+  },
+  image: {
+    summary:
+      'A picture from this prototype, shown from its own file, so a canvas and a view can share one. To show a view, use an artifact, not a screenshot of it.',
+    args: {
+      image: 'its path from the canvas ("./images/wall.webp"): png, jpg, webp, gif or avif',
+      width: "its width, in the picture's own proportions",
+      height: 'its height',
+      opacity: '0 to 100',
+    },
+    example: { type: 'image', image: './images/wall.webp', width: 320, height: 240 },
   },
   arrow: {
     summary:
@@ -639,6 +651,30 @@ function create(input: El[], args: any, ctx: Ctx, laidOut = false): Run {
           ];
           break;
         }
+        case 'image': {
+          const picture = str(spec.image, 'image');
+          if (!isPicturePath(picture))
+            throw new ToolError(
+              `image must be a picture's path from the canvas, starting with ./ or ../ (png, jpg, webp, gif or avif), not ${JSON.stringify(picture)}`,
+            );
+          // A street or a pipe is a picture too, so these aren't held to a shape's sizes.
+          const w = num(spec.width, 'width');
+          const h = num(spec.height, 'height');
+          if (!w || !h || w < 1 || h < 1)
+            throw new ToolError("an image needs a width and a height, in the picture's own proportions");
+          made = [
+            make('image', {
+              ...place(spec, w, h),
+              width: w,
+              height: h,
+              fileId: picture,
+              status: 'saved',
+              scale: [1, 1],
+              ...styleOf(spec),
+            }),
+          ];
+          break;
+        }
         case 'rectangle':
         case 'ellipse':
         case 'diamond': {
@@ -813,7 +849,7 @@ function create(input: El[], args: any, ctx: Ctx, laidOut = false): Run {
         }
         default:
           throw new ToolError(
-            `unknown type ${JSON.stringify(spec.type)}. Types: note, text, rectangle, ellipse, diamond, arrow, line, artifact, section`,
+            `unknown type ${JSON.stringify(spec.type)}. Types: note, text, image, rectangle, ellipse, diamond, arrow, line, artifact, section`,
           );
       }
       made = made.map(inSection);
@@ -1311,7 +1347,8 @@ function describe(scene: El[], args: any, ctx: Ctx) {
       width: round(b.width),
       height: round(b.height),
     };
-    if (el.type !== 'text' && el.type !== 'frame' && el.type !== 'embeddable') out.shape = el.type;
+    if (el.type === 'image') out.image = pictureOf(el);
+    else if (el.type !== 'text' && el.type !== 'frame' && el.type !== 'embeddable') out.shape = el.type;
     const words =
       el.type === 'text' ? (el.originalText ?? el.text) : label ? (label.originalText ?? label.text) : undefined;
     if (words !== undefined) out.text = words;
