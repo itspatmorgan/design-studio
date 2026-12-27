@@ -45,6 +45,7 @@ export default function ViewEmbed({ proto, item, width, height, viewport, still 
             {...preview}
             surface='embed'
             still={still}
+            reduced={scale < 0.5}
             width={screen}
             height={height / scale}
           />

@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { coverKey, pictureRequests } from './covers.ts';
 import { readyCovers } from './cover-pictures.ts';
+import { ENABLED_MODULES } from './modules.js';
 
 const entry = () => ({
   id: 'demo',
@@ -80,7 +81,10 @@ test('a file brings what it imports, and only what changes the picture changes t
   }
 });
 
-test("each of a prototype's artifacts wants a picture, at its first screen, in a card's shape", () => {
+const canvasOff = !ENABLED_MODULES.some((m: { id: string }) => m.id === 'canvas') && 'Canvases is off in this studio';
+test("each of a prototype's artifacts wants a picture, at its first screen, in a card's shape", {
+  skip: canvasOff,
+}, () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-covers-'));
   const canvas = { path: 'flow.excalidraw', studioId: 'cccccccccccccccc', fileType: 'canvas' };
   const write = (name: string, text: string) => fs.writeFileSync(path.join(dir, name), text);

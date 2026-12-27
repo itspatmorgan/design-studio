@@ -1,6 +1,7 @@
 // The app's mark, shown at the top of the rail. It is filled with the current text colour, so it is dark
 // in light mode and light in dark mode with nothing to switch. To use your own, replace the shapes below
 // (and the boxed SVGs in public/favicon.svg, favicon.ico and apple-touch-icon.png). Keep this rail mark unboxed.
+// Home draws the mark in dots, from its own shapes: change PIXELS and CURSOR in ../pages/home/MarkGrid.tsx too.
 // Design Studio's own is a D in braille, with a cursor in the place the letter leaves empty.
 import type { SVGProps } from 'react';
 

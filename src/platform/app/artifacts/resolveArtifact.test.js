@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { test, after } from 'node:test';
 import { studioViteServer } from '../../node/lib/fixtures/vite-server.js';
+import { ENABLED_MODULES } from '../../node/lib/modules.js';
+const hostsOff =
+  !['canvas', 'document'].every(id => ENABLED_MODULES.some(m => m.id === id)) &&
+  'Canvases or Documents is off in this studio';
 const server = await studioViteServer();
 after(() => server.close());
 const { inspectArtifact, resolveArtifact } = await server.ssrLoadModule('/platform/api/data.ts');
@@ -28,7 +32,9 @@ test('inspection has no format renderer in its dependency graph', () => {
     false,
   );
 });
-test('declared hosts share scope, permanent identity, relative reference, and availability decisions', async () => {
+test('declared hosts share scope, permanent identity, relative reference, and availability decisions', {
+  skip: hostsOff,
+}, async () => {
   const permanent = '/prototypes/0123456789abcdef/artifacts/bcdefghjkmnpqrst';
   for (const surface of ['document', 'canvas']) {
     const live = inspectArtifact(request(permanent, surface), manifest);

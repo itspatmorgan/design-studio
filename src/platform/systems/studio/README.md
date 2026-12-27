@@ -10,7 +10,7 @@ Platform operating context and skills belong to the [platform](../../README.md).
 
 ## Platform brand assets
 
-The navigation uses the unboxed mark in [Logo.tsx](../../app/shell/Logo.tsx). External placements use the square tiles below. Both tile variants share a 64-unit square, a 14-unit corner radius, and the mark, a D in braille with a cursor in the place the letter leaves empty. Center the mark on the square its pixels make, half the tile's width, and let the cursor hang out of it: centering its whole outline looks off. Preserve the complete square when resizing; do not crop to the mark.
+The navigation uses the unboxed mark in [Logo.tsx](../../app/shell/Logo.tsx), and Home draws it in dots from its own shapes in [MarkGrid.tsx](../../app/pages/home/MarkGrid.tsx): change both for another logo. External placements use the square tiles below. Both tile variants share a 64-unit square, a 14-unit corner radius, and the mark, a D in braille with a cursor in the place the letter leaves empty. Center the mark on the square its pixels make, half the tile's width, and let the cursor hang out of it: centering its whole outline looks off. Preserve the complete square when resizing; do not crop to the mark.
 
 | Placement | Asset | Size |
 | --- | --- | --- |

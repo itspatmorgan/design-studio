@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Design Studio has a new mark: a D in braille, with a cursor in the place the letter leaves empty. It's in the navigation, the browser tab and the sharing images. A studio with its own logo keeps it.
+- Design Studio has a new mark: a D in braille, with a cursor in the place the letter leaves empty. It's in the navigation, on Home, in the browser tab and in the sharing images. A studio with its own logo keeps it, except on Home, where the mark is drawn in dots ([how to change it](src/platform/systems/studio/README.md)).
 - A prototype opens on its **Overview**: every view, document, canvas and diagram in it as a card, grouped by folder in navigation order. Before, it opened its first artifact. A link to one artifact still opens that artifact.
 - Home is one page for every studio: a greeting under the studio's mark in a grid of dots, a search that works in place, the places you can go, and the work itself as cards. Before, it was a narrow list of links.
 - An Admin can lead Home with the best work. **Add to Featured** on a prototype's menu puts it on a board, live, and each tile opens for a closer look, with a title, summary and links you can edit there. A studio with nothing featured shows its newest prototypes in the same place, yours first.
@@ -25,10 +25,13 @@
 - Page not found is a page of its own, with a link to Home, and the filter field in a prototype's navigation has even space around it.
 - **Open in editor** finds Cursor under its new name, Grok Build. After that rename, a new install on a Mac wasn't found. The guides name Grok Build and Google Antigravity among the agents that work with a studio.
 - The picture for a link to a studio that hasn't declared its own card is new. It shows Design Studio at work, in place of an illustration.
+- The studio serves a canvas's fonts itself, so a canvas looks right offline and on a network that blocks font CDNs. Chinese, Japanese and Korean text on a canvas, and a downloaded prototype, still fetch theirs.
+- A view with a blurred backdrop, such as an open dialog, no longer looks garbled on a card drawn live.
+- A new module starts with an icon of its own, not Home's.
 - Inline code in a document no longer shows a backtick on each side.
 - The README shows what Design Studio does now, with pictures in light and dark. They live in `.github/images/`, so they no longer add 440 KB to every published studio, and the public demo is replaced by a link to a studio in daily use.
 - GitHub Codespaces support is removed: it was slow to start and used up its free hours. To review a pull request with editing, check out its branch in your own studio. A team that relies on Codespaces can keep its `.devcontainer/` folder, and needs `server.allowedHosts` in `vite.config.ts` for the forwarded address.
-- `pnpm test` keeps its own Vite cache, so running it no longer breaks a dev server that is open, and it passes in a studio with modules of its own.
+- `pnpm test` keeps its own Vite cache, so running it no longer breaks a dev server that is open, and it passes in a studio with modules of its own or with optional ones turned off.
 - Resizing the section navigation no longer sticks when you let go over a preview: the navigation follows the pointer across it and the drag ends on release.
 - Code blocks in a light-only system stay readable when Studio is in dark mode. Highlighting now follows the nearest color mode, so a local light or dark scope gets matching syntax colors.
 - `pnpm check` warns about a token class that names a token no theme declares, such as `bg-old-name` after a token is renamed or a prototype comes from another codebase. Such a class generates no CSS, so its color, border or shadow went missing without a word. The warning names the file and class, and the closest declared token when there is one ("Did you mean text-muted-foreground?"). It doesn't fail the check, since a prototype's own class names can look the same.
@@ -37,7 +40,7 @@
 
 Follow the [manual upgrade guidance](src/platform/context/ownership.md#updating-a-studio), then:
 
-- Add `"frame": { "local": "studio", "published": "immersive" }` to `studio.config.json`. `pnpm check` asks for it until it's there. To keep the published site's navigation docked, use `"published": "studio"`.
+- Add `"frame": { "local": "studio", "published": "immersive" }` to `studio.config.json`. If you've changed your studio's tagline, Git reports a conflict there: keep your tagline and add `frame` below it. `pnpm check` asks for it until it's there. To keep the published site's navigation docked, use `"published": "studio"`.
 - In your own modules, remove `standalone` from a section, and `places` and `paletteOrder` from `app.tsx`. Search lists a module's section by itself. Draw palette entries with `PaletteItem`, without dividers.
 - Add `"cover": "auto"` to the `meta.json` of each prototype that should show a picture in the gallery. Without it, a prototype has no cover. New prototypes come with it.
 - A module's block on Home is now as wide as the page. In your own modules, show its items as cards there (`CollectionCard` in a `HomeSection`); a list of `ItemRow`s still works but looks sparse. Systems no longer has a block, since Home links to it.

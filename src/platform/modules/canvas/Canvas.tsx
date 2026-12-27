@@ -3,6 +3,7 @@
 // the deployed site shows the committed file, read-only.
 //
 // This wires the pieces together; each lives in its own module (README.md).
+import './fonts';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Excalidraw, FONT_FAMILY, getSceneVersion, restoreElements } from '@excalidraw/excalidraw';
 import '@excalidraw/excalidraw/index.css';

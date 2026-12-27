@@ -38,13 +38,17 @@ An embed mounts its runtime only once it comes within a screen of being seen, me
 
 An embed configured `still` holds its motion one second after it renders, so it stays on screen as a still picture and costs nothing while untouched. Views share Studio's main thread, and a few looping views otherwise keep a canvas busy every frame. `preview/still.ts` wraps the child window's animation frames and timers: while held, frame and timeout callbacks wait, interval ticks are skipped, and running animations and media pause. Configuring the embed as not still, a file or manifest change, or a hot update releases everything that waited, and a still embed holds again after it settles. The runtime schedules its own work with the native timers. Pages are never still. Canvas makes every view still except the one selected item; documents keep embeds moving.
 
+### Reduced embeds
+
+An embed drawn at under half its size, as on a card, is configured `reduced`, and its page draws without backdrop blurs. Chrome mirrors and repeats what is behind such a blur on a page drawn small, and the blur itself can't be seen at that size.
+
 ## Communication and authority
 
 `preview/protocol.ts` defines version 2 of the `studio-preview` channel:
 
 | Direction | Message | Purpose |
 | --- | --- | --- |
-| Host → child | configure | Explicit artifact target, public href, color mode, immutable page/embed surface, and whether an embed is still |
+| Host → child | configure | Explicit artifact target, public href, color mode, immutable page/embed surface, and whether an embed is still or reduced |
 | Child → host | hello | Same-session bootstrap/reload handshake; host supplies its current target |
 | Child → host | lifecycle | Source, preparation and displayed revisions; monotonic sequence and bounded lifecycle payload |
 | Child → host | status | Loading, successful render commit, or error; bounded detail and render-attempt counter |

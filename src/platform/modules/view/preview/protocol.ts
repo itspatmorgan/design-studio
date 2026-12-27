@@ -50,7 +50,8 @@ export function validConfig(value: unknown): value is Config {
     typeof value.dark === 'boolean' &&
     (value.surface === 'page' || value.surface === 'embed') &&
     typeof value.still === 'boolean' &&
-    !(value.surface === 'page' && value.still)
+    typeof value.reduced === 'boolean' &&
+    !(value.surface === 'page' && (value.still || value.reduced))
   );
 }
 function envelope(value: unknown): value is Record<string, unknown> & Envelope {

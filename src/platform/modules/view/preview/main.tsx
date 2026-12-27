@@ -226,6 +226,12 @@ function start() {
     if (!current.still || !rendered) stillness.release();
     else settling = later(stillness.hold, SETTLE_MS);
   };
+  // Chrome mirrors and repeats what is behind a backdrop blur on a page drawn small, which fills a card with garbled text.
+  // At that size nobody could see the blur itself, so a reduced embed goes without (README.md#reduced-embeds).
+  const unblurred = document.createElement('style');
+  unblurred.textContent = '*, ::before, ::after, ::backdrop { backdrop-filter: none !important; }';
+  const updateBlur = () => (current.reduced ? document.head.append(unblurred) : unblurred.remove());
+  updateBlur();
   const history = createMemoryHistory({ initialEntries: [current.href] });
   const rootRoute = createRootRoute({ component: Outlet });
   const viewRoute = createRoute({ getParentRoute: () => rootRoute, path: '$', component: RuntimeView });
@@ -276,6 +282,7 @@ function start() {
         addressBase.href = new URL(next.href, location.href).href;
         describe(next);
         updateMotion();
+        updateBlur();
         setConfig(next);
         if (history.location.href !== next.href) {
           void router.navigate({ to: routerHref(next.href, import.meta.env.BASE_URL) as never, replace: true });

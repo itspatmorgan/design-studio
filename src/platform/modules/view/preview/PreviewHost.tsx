@@ -27,6 +27,7 @@ export default function PreviewHost({
   title,
   surface,
   still,
+  reduced = false,
   width,
   height,
 }: {
@@ -36,6 +37,8 @@ export default function PreviewHost({
   surface: Surface;
   // An embed that holds its motion once rendered. A page is never still.
   still: boolean;
+  /** Drawn at under half its size, as on a card. */
+  reduced?: boolean;
   width?: number;
   height?: number;
 }) {
@@ -79,7 +82,14 @@ export default function PreviewHost({
     surface === 'page'
       ? pageUrl.pathname + pageUrl.search + pageUrl.hash
       : import.meta.env.BASE_URL.replace(/\/$/, '') + href;
-  const config: Config = { target, href: currentHref, dark, surface, still: surface === 'embed' && still };
+  const config: Config = {
+    target,
+    href: currentHref,
+    dark,
+    surface,
+    still: surface === 'embed' && still,
+    reduced: surface === 'embed' && reduced,
+  };
   const current = useRef(config);
   current.current = config;
   // Stable URL: artifact, theme and search changes travel through configure, never a remount.
@@ -113,7 +123,7 @@ export default function PreviewHost({
   }, [identity]);
   // A moved or renamed view keeps its identity and address but not its path, which the preview loads and verifies.
   const targetPath = JSON.stringify([target.contributor, target.prototype, target.artifact]);
-  useEffect(send, [identity, targetPath, currentHref, dark, config.still]);
+  useEffect(send, [identity, targetPath, currentHref, dark, config.still, config.reduced]);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const arm = () => {
