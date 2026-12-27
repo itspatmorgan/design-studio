@@ -38,13 +38,17 @@ An embed mounts its runtime only once it comes within a screen of being seen, me
 
 An embed configured `still` holds its motion one second after it renders, so it stays on screen as a still picture and costs nothing while untouched. Views share Studio's main thread, and a few looping views otherwise keep a canvas busy every frame. `preview/still.ts` wraps the child window's animation frames and timers: while held, frame and timeout callbacks wait, interval ticks are skipped, and running animations and media pause. Configuring the embed as not still, a file or manifest change, or a hot update releases everything that waited, and a still embed holds again after it settles. The runtime schedules its own work with the native timers. Pages are never still. Canvas makes every view still except the one selected item; documents keep embeds moving.
 
+### Reduced embeds
+
+An embed drawn at under half its size, as on a card, is configured `reduced`, and its page draws without backdrop blurs. Chrome mirrors and repeats what is behind such a blur on a page drawn small, and the blur itself can't be seen at that size.
+
 ## Communication and authority
 
 `preview/protocol.ts` defines version 2 of the `studio-preview` channel:
 
 | Direction | Message | Purpose |
 | --- | --- | --- |
-| Host → child | configure | Explicit artifact target, public href, color mode, immutable page/embed surface, and whether an embed is still |
+| Host → child | configure | Explicit artifact target, public href, color mode, immutable page/embed surface, and whether an embed is still or reduced |
 | Child → host | hello | Same-session bootstrap/reload handshake; host supplies its current target |
 | Child → host | lifecycle | Source, preparation and displayed revisions; monotonic sequence and bounded lifecycle payload |
 | Child → host | status | Loading, successful render commit, or error; bounded detail and render-attempt counter |
@@ -71,7 +75,7 @@ Preview shortcuts preserve Studio search and navigation as well as source/grid c
 
 Each child receives Vite HMR and manifest/file-loader notifications. Pending loads are cancelled logically so stale responses cannot replace the current artifact. Ordinary component updates preserve state when Fast Refresh supports the edit; missing/incomplete files and source repair use the existing loader and error handling.
 
-Native browser tooling can inspect and interact with real elements inside a page iframe. Codex's in-app browser is verified; Cursor, ChatGPT, and other harnesses require their own browser-tool checks. DOM access does not establish component/props inspection.
+Native browser tooling can inspect and interact with real elements inside a page iframe. Codex's in-app browser is verified; Grok Build, Google Antigravity, ChatGPT, and other harnesses require their own browser-tool checks. DOM access does not establish component/props inspection.
 
 The direct runtime remains available to harness tooling through `previewUrl` in `preview/protocol.ts`. An agent can open a page preview’s iframe `src` in a separate tab when nested inspection is unavailable. This starts a fresh runtime using actual source and assignment. It does not copy interaction state. Studio does not expose this capability in menus or recovery links. An unresponsive page preview shows a notice after a bounded wait. Embeds remain inert even when a harness can inspect their DOM.
 

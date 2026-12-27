@@ -2,7 +2,7 @@
 // name, so nothing else needs to know about it. An app.tsx can also add routes, entries in the ⌘K palette, and entries in
 // every prototype's "…" menu: see src/platform/context/modules.md.
 import { createRoute } from '@tanstack/react-router';
-import { Home01Icon } from '@hugeicons/core-free-icons';
+import { Package01Icon } from '@hugeicons/core-free-icons';
 import type { ModuleApp } from '#studio/ui';
 import { APP_NAME } from '#studio/data';
 
@@ -16,7 +16,7 @@ function Page() {
 }
 
 export default {
-  icon: Home01Icon,
+  icon: Package01Icon,
   rail: 'top',
   order: 50,
   routes: (root) => [

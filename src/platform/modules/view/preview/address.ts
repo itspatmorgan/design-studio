@@ -8,8 +8,16 @@ export type Target = {
   artifactId: string | null;
 };
 export type Surface = 'page' | 'embed';
-// `still`: an embed holds its motion once rendered (README.md#still-embeds). A page is never still.
-export type Config = { target: Target; href: string; dark: boolean; surface: Surface; still: boolean };
+// `still`: an embed holds its motion once rendered (README.md#still-embeds). `reduced`: it's drawn at under half its size,
+// as on a card (README.md#reduced-embeds). A page is never either.
+export type Config = {
+  target: Target;
+  href: string;
+  dark: boolean;
+  surface: Surface;
+  still: boolean;
+  reduced: boolean;
+};
 
 // `page` is the document that runs the app (src/platform/app/data/downloaded.ts appPage).
 export function previewUrl(config: Config, session: string, page: string) {

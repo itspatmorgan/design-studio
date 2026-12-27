@@ -334,6 +334,7 @@ async function openDrawn(page: Page, request: CoverRequest, theme: CoverTheme, r
       dark: theme === 'dark',
       surface: 'embed',
       still: false,
+      reduced: false,
     };
     await page.goto(previewUrl(config, `cover-${request.key.slice(0, 12)}`, new URL('index.html', root).href));
     // The preview page marks its state when it has drawn (main.tsx), as it tells a host that embeds it.

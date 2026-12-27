@@ -1,5 +1,6 @@
 // A canvas on a card: the whole of it as one drawing, its notes, arrows and frames, with each view a block that says its
 // name. It has no editor and boots no views, so a page of cards can hold several, on a phone too.
+import './fonts';
 import { useEffect, useRef, useState } from 'react';
 import { convertToExcalidrawElements, exportScene } from '@excalidraw/excalidraw';
 import type { EmbedProps } from '@/platform/app/data/fileTypeModule';

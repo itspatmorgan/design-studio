@@ -38,7 +38,7 @@ Design Studio is open source. Your studio and its source files live in a folder 
 
 Useful defaults give you a working starting point. Bring in your own design system and product knowledge to make the work feel like yours. Your agent can also change the platform or add modules for your needs.
 
-Design Studio works with coding agents such as Codex, Claude Code, and Cursor. It does not supply its own agent. Continue in the agent environment you already use.
+Design Studio works with coding agents such as Claude Code, Codex, Grok Build, and Google Antigravity. It does not supply its own agent. Continue in the agent environment you already use.
 
 ## What is it compatible with?
 

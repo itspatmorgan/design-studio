@@ -55,6 +55,8 @@ function declarations(root) {
   fs.mkdirSync(path.join(root, 'src/systems/acme'), { recursive: true });
   fs.writeFileSync(path.join(root, 'src/systems/acme/system.ts'), "export default { studioId: 'abcdefghjkmnpqrs' };");
   const config = JSON.parse(fs.readFileSync('studio.config.json'));
+  // The studio running this may have Welcome off.
+  config.modules.onboarding = true;
   config.usage = 'personal';
   config.admins = ['0123456789abcdef'];
   config.systems = ['acme'];

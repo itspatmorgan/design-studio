@@ -32,11 +32,11 @@ The browser's selected system does not change prototype assignment or conversati
 
 Canonical sources remain under platform, module, and system `skills/` folders. Synchronization inventories platform skills, enabled module skills, and registered system skills, validates metadata, and emits uniquely named project entry points.
 
-- Codex and Cursor discover generated entries under `.agents/skills/`.
-- Claude Code discovers `.claude/skills/` links to those same entries. A newly created `CLAUDE.md` routes to root instructions; existing user files are preserved.
+- Codex, Google Antigravity, and the Grok Build desktop app (formerly Cursor) discover generated entries under `.agents/skills/`.
+- Claude Code and Grok Build discover `.claude/skills/` links to those same entries. A newly created `CLAUDE.md` routes to root instructions; existing user files are preserved.
 - Each entry links to its canonical procedure, which owns supporting resources. System entries require correct assignment or explicit system maintenance; module entries require enabled capabilities.
 
-The generated receipt `.agents/studio-skills.json` tracks exact managed contents. Sync preserves unrelated and modified entries and reports collisions. Obsolete unmodified entries are removed when capabilities disappear. Do not edit generated entries; edit their canonical skill and synchronize. Cursor can also discover Claude-compatible directories; its actual selector behavior must be checked in the installed host.
+The generated receipt `.agents/studio-skills.json` tracks exact managed contents. Sync preserves unrelated and modified entries and reports collisions. Obsolete unmodified entries are removed when capabilities disappear. Do not edit generated entries; edit their canonical skill and synchronize. Grok Build can discover both folders; its actual selector behavior must be checked in the installed host.
 
 `pnpm studio sync --check` inspects routing, adapters, and their receipt without writing. Missing or stale generated entries and preserved collisions fail the check. Custom `CLAUDE.md` files and unrelated skills remain user-owned. No `.cursor/skills` copy is needed.
 
@@ -48,7 +48,7 @@ The setup plugin lives in its own repository, [design-studio-plugin](https://git
 
 The default setup follows the starter-owned [installation guide](installing.md), without plugin tooling. An agent needs filesystem and command execution in the chosen environment; native skill discovery and workspace opening depend on its harness. If discovery is unavailable, read `AGENTS.md` and the linked procedures explicitly. Plugins provide convenient setup and publishing entry points, not a requirement for using the studio. Existing studios use their own current guidance and are never repackaged.
 
-Host conventions: [Codex skills](https://learn.chatgpt.com/docs/build-skills), [Claude Code skills](https://code.claude.com/docs/en/skills), [Cursor skills](https://cursor.com/docs/skills).
+Host conventions: [Codex skills](https://learn.chatgpt.com/docs/build-skills), [Claude Code skills](https://code.claude.com/docs/en/skills), [Grok Build skills](https://docs.grok.com/build/agents-window/skills), [Google Antigravity skills](https://antigravity.google/docs/skills).
 
 ## Inspect and validate
 

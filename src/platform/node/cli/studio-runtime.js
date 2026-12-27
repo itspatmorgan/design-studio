@@ -148,7 +148,7 @@ const syncSkills = () => {
   for (const warning of result.warnings) say(warning);
   if (flags.check && (result.changed || result.warnings.length))
     throw new Error('Project skill adapters need review or synchronization. Run pnpm studio sync.');
-  say(`Project skills synchronized (Codex, Cursor, Claude Code; ${result.changed} changes).`);
+  say(`Project skills synchronized (.agents/skills, .claude/skills; ${result.changed} changes).`);
 };
 const syncInFreshProcess = () => run('node', ['src/platform/node/cli/studio.js', 'sync']);
 const checkInFreshProcess = (onSuccess = () => {}) => {

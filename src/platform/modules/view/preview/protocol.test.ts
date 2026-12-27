@@ -31,6 +31,7 @@ const config: Config = {
   dark: false,
   surface: 'page',
   still: false,
+  reduced: false,
 };
 const envelope = {
   channel: CHANNEL,
@@ -104,6 +105,8 @@ test('configuration identity and surface are explicit and validated', () => {
     { surface: 'invented' },
     { still: undefined },
     { still: true }, // a page is never still
+    { reduced: undefined },
+    { reduced: true }, // or drawn small
     { href: '//evil.example' },
     { target: { ...target, artifactId: 'invalid' } },
     { target: { ...target, prototype: 'x'.repeat(257) } },

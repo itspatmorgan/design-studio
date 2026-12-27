@@ -79,8 +79,10 @@ Canvas declares `systemUsage: 'independent'`. Its scene remains readable locally
 | `mermaid.ts` | Lays out Mermaid with Excalidraw's converter for the `mermaid` tool (with linkedom as the DOM in `cli.ts`) |
 | `menu.tsx`, `shortcuts.ts`, `ControlTooltip.tsx`, `helpDialog.ts` | The trimmed Excalidraw UI: menu and desktop layout, ⌘., fast tooltips, Help dialog |
 
-Excalidraw is patched to hide the link icon on embeds (`patches/README.md`). `UIOptions.getFormFactor` in `menu.tsx` keeps its desktop layout, since the app is often narrow beside other panels. Its fonts load from
-Excalidraw's CDN.
+Excalidraw is patched to hide the link icon on embeds (`patches/README.md`). `UIOptions.getFormFactor` in `menu.tsx` keeps its desktop layout, since the app is often narrow beside other panels. The studio serves
+Excalidraw's fonts itself, in development and in the build (`vite.ts`, `fonts.ts`), so a canvas needs no other host. The
+exceptions are Chinese, Japanese and Korean text, whose font is 13 MB, and a downloaded prototype, which is one file: both
+use Excalidraw's CDN.
 
 ### Remove it
 
