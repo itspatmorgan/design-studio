@@ -20,17 +20,16 @@ The navigation uses the unboxed mark in [Logo.tsx](../../app/shell/Logo.tsx). Ex
 | Browser fallback | `public/favicon.ico` | 16, 32, and 48 px |
 | Apple touch icon | `public/apple-touch-icon.png` | 180 × 180 |
 | Open Graph and Twitter | `public/images/design-studio-social.png` | 1200 × 630 |
-| Dark sharing placement | `public/images/design-studio-social-dark.png` | 1200 × 630 |
-| GitHub repository social preview | `.github/images/social-preview.png` | 1280 × 640 |
+| GitHub repository social preview | `.github/images/social-preview.png` | 1280 × 640, at 2x |
 | README banner | `.github/images/readme-banner-light.jpg` and `-dark.jpg` | 2400 × 1260 |
 | README pictures, in a browser window | `.github/images/`: `home`, `overview`, `prototype` and `system`, each `-light.webp` and `-dark.webp` | 1600 wide |
 | Canvas screenshot in the banner | `.github/images/canvas-light.jpg` and `-dark.jpg` | 1600 × 1000 |
 
 `.github/images/` is only for this repository's page on GitHub, so its pictures aren't part of any published studio.
 
-The editable sharing artwork is [social-card.html](assets/brand/social-card.html). Open it from the repository with dependencies installed. It uses the local Geist font and the public logo tiles. Render at 1200 × 630, wait for fonts and images, and export the light and dark PNGs using the respective browser color schemes. The default external sharing image stays light because link previews do not select artwork by the viewer's theme.
+The two sharing images are one design, drawn as [a visual in the maintainer's own studio](https://studio.itspatmorgan.com/prototypes/s4nw56wgamxh2n3k/artifacts/emfehbx81xmfjcfn) with its own design system: export it at both sizes and replace the files. It's the same in light and dark, because link previews don't follow the viewer's theme. A studio with its own card declares it as `share` in `studio.config.json`.
 
-For GitHub, fit the light social card into 1280 × 640 without cropping or stretching, using its background color for the remaining horizontal margin. Upload it through the repository's **Settings → General → Social preview**; changing the README does not update that setting.
+Upload the GitHub one through the repository's **Settings → General → Social preview**. Changing the file here does not update that setting.
 
 README pictures show the real interface with the supplied samples, never private work. The README picks light or dark with `<picture>`, falling back to light. Retake all of them, in both modes, after an interface change they show:
 

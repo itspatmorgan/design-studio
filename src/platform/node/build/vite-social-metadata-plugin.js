@@ -26,9 +26,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../.
 const DESIGN_STUDIO = {
   siteName: 'Design Studio',
   title: 'Design Studio — Design with intent. Build with an agent.',
-  description: 'Design Studio is an open source, AI prototype sandbox for designers and product managers who build.',
+  description: 'An open-source prototype sandbox for designers and product managers who build with agents.',
   image: 'images/design-studio-social.png',
-  alt: 'Design Studio. Design with intent. Build with an agent. Connected prototype, context, and flow cards.',
+  alt: 'Design Studio. An open-source prototype sandbox for designers and product managers who build with agents. Beside it, a canvas with a website’s home page at desktop and phone sizes and an alternative.',
 };
 
 /** The studio's own card, from studio.config.json. */
