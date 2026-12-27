@@ -25,5 +25,5 @@ Delete a section's prompt once you answer it. Write "None" rather than deleting 
 <!-- Checks run and their results. For interface changes: before and after screenshots and a short recording of the changed flow. -->
 
 ### To approve
-<!-- The exact steps a reviewer takes to confirm it works, as a checklist. For editor behaviour, start with the Codespace link: https://codespaces.new/OWNER/REPO/pull/NUMBER -->
+<!-- The exact steps a reviewer takes to confirm it works, as a checklist. -->
 - [ ] 
