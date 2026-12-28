@@ -24,6 +24,7 @@ import covers from './src/platform/node/build/vite-covers-plugin.js';
 import spa404 from './src/platform/node/build/vite-spa-404-plugin.js';
 import socialMetadata from './src/platform/node/build/vite-social-metadata-plugin.js';
 import deploymentRecovery from './src/platform/node/build/vite-deployment-recovery-plugin.js';
+import startup from './src/platform/node/build/vite-startup-plugin.js';
 import previewTheme from './src/platform/node/build/vite-preview-theme-plugin.js';
 import files from './src/platform/node/build/vite-files-plugin.js';
 import settings from './src/platform/node/build/vite-settings-plugin.js';
@@ -176,6 +177,7 @@ export default defineConfig({
     buildAssets(),
     spa404(),
     socialMetadata(),
+    startup(),
     deploymentRecovery(),
     previewTheme(),
     ...modulePlugins,
