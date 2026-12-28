@@ -20,6 +20,7 @@
     "onboarding": true,
     "contributors": true,
     "dialkit": true,
+    "visuals": true,
     "media": false
   },
   "systems": [

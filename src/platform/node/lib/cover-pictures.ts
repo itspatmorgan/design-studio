@@ -7,7 +7,6 @@
 //   by `pnpm studio covers` for any that are missing.
 // - A module can keep them for everyone (ModuleBuild.pictures): one missing here is fetched before it's taken, and one
 //   taken here is saved there.
-import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -30,6 +29,7 @@ import { SHARE_HEIGHT, SHARE_PATH, SHARE_WIDTH, sharePictureName } from '../../c
 import { previewUrl, type Config } from '../../modules/view/preview/address.ts';
 import { pageOverflow } from '../../modules/view/preview/overflow.ts';
 import { moduleBuilds } from './module-builds.js';
+import { openBrowser } from './browser.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 /** Where pictures are kept on this machine. */
@@ -283,40 +283,6 @@ export function publishCovers(outDir: string, covers?: Record<string, string>, p
     for (const theme of COVER_THEMES)
       for (const name of [coverPictureName(key, theme), ...(id.includes('@') ? [smallPictureName(key, theme)] : [])])
         fs.copyFileSync(path.join(COVERS_DIR, name), path.join(dir, name));
-}
-
-// Playwright's browser, one of your own (CHROME_PATH), or the Chrome this computer has.
-async function openBrowser() {
-  const { chromium } = await import('playwright');
-  const own = process.env.CHROME_PATH;
-  try {
-    return await chromium.launch({ executablePath: own || undefined });
-  } catch (error) {
-    const chrome = own ? undefined : await chromium.launch({ channel: 'chrome' }).catch(() => undefined);
-    if (chrome) return chrome;
-    throw new Error(
-      `No browser to take covers with (${(error as Error).message.split('\n')[0]}). Install Chrome, or run pnpm studio covers --browser.`,
-    );
-  }
-}
-
-/** Makes sure this computer has a browser to take pictures with, and gets Playwright's when it has none. */
-export async function ensureBrowser(out: Out): Promise<void> {
-  try {
-    await (await openBrowser()).close();
-    return out.log('covers: this computer has a browser to take pictures with.');
-  } catch (error) {
-    if (process.env.CHROME_PATH) throw error;
-  }
-  out.log("covers: no browser to take pictures with, so getting Playwright's.");
-  const got = spawnSync('pnpm', ['exec', 'playwright', 'install', '--only-shell', 'chromium'], {
-    cwd: ROOT,
-    stdio: 'inherit',
-    shell: process.platform === 'win32',
-  });
-  if (got.status !== 0) throw new Error("Playwright's browser couldn't be downloaded. Install Chrome instead.");
-  await (await openBrowser()).close();
-  out.log('covers: ready.');
 }
 
 /** How many pages are drawn at once. Each waits more than it works, so there are more of them than processors. */

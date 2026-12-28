@@ -46,6 +46,8 @@ export default function media(): Plugin[] {
       configureServer(server) {
         const { info, warn } = server.config.logger;
         const log = (message: string) => info(message);
+        // Tells the app that what's uploaded changed, so its marks (app.tsx) ask again.
+        const tell = () => server.ws.send({ type: 'custom', event: 'media:changed' });
         const pending = new Map<string, ReturnType<typeof setTimeout>>();
         let told = false;
         // Read at each upload, so running setup beside the dev server needs no restart.
@@ -71,14 +73,19 @@ export default function media(): Plugin[] {
             file,
             setTimeout(() => {
               pending.delete(file);
-              queue = queue.then(() => upload(file)).catch(e => warn(`media: ${(e as Error).message}`));
+              queue = queue
+                .then(() => upload(file))
+                .then(tell)
+                .catch(e => warn(`media: ${(e as Error).message}`));
             }, 1500),
           );
         };
         server.watcher.on('add', changed);
         server.watcher.on('change', changed);
         server.watcher.on('unlink', file => {
-          if (forget(file)) log(`media: ${path.relative(root, file)} removed from its manifest`);
+          if (!forget(file)) return;
+          log(`media: ${path.relative(root, file)} removed from its manifest`);
+          tell();
         });
       },
     },

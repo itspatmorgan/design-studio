@@ -1,0 +1,17 @@
+/* Echo's link preview, laid out on a 1200 × 630 canvas. */
+.card { position: relative; width: 100%; height: 100%; overflow: hidden; }
+.brand { display: flex; align-items: center; gap: 12px; font-size: 32px; font-weight: 600; letter-spacing: -0.02em; }
+.mark { width: 40px; height: 40px; }
+.title { font-weight: 600; line-height: 1; letter-spacing: -0.045em; }
+
+/* The headline over the whole inbox, as on the light homepage. */
+.light { background: radial-gradient(60% 60% at 50% 100%, color-mix(in oklab, var(--brand) 16%, transparent), transparent 70%), var(--surface); }
+.light .copy { display: grid; justify-items: center; gap: 24px; padding-top: 48px; text-align: center; }
+.light .title { font-size: 68px; }
+.light .shot { width: 960px; margin: 40px auto 0; }
+
+/* The headline large on cobalt, beside a close crop of the inbox. */
+.cobalt { background: radial-gradient(80% 90% at 20% 0%, rgb(255 255 255 / 0.16), transparent 70%), var(--band); color: #fff; }
+.cobalt .copy { display: flex; flex-direction: column; justify-content: space-between; width: 480px; height: 100%; padding: 56px 0 56px 64px; }
+.cobalt .title { font-size: 92px; line-height: 0.96; }
+.cobalt .shot { position: absolute; top: 72px; left: 584px; width: 900px; transform: scale(1.3); transform-origin: top left; }

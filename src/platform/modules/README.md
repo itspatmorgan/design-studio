@@ -7,7 +7,12 @@ Modules provide capabilities. Each module's README explains its purpose and tech
 - [Canvas](canvas/README.md)
 - [Documents](document/README.md)
 - [Diagrams](diagrams/README.md)
+- [Visuals](visuals/README.md)
+- [DialKit](dialkit/README.md)
+- [Media](media/README.md)
 - [Documentation](documentation/README.md)
+- [Contributors & Permissions](contributors/README.md)
+- [Onboarding](onboarding/README.md)
 - [Views](view/README.md)
 - [Text files](text/README.md)
 

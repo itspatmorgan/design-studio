@@ -22,5 +22,7 @@ Start on the [Review Board](review-board.excalidraw).
 
 - [Home](home.tsx) is the final page. Check it on desktop and phone, in light and dark. Its hero headline size and how far the product shot hangs below the hero are DialKit dials.
 - [Alternative light hero](alternative-light-hero.tsx) is the same page with cobalt only in the headline and buttons. It's kept as an example of comparing iterations side by side.
+- [Homepage](homepage/v02.tsx) is a visual: the picture a shared link to the page shows. It has two versions, and v01's direction says what led to v02. Compare them, or download the pick.
+- [Launch post](launch-post/v01.tsx) is a visual drawn once and laid out at two sizes: a wide article cover and a tall social post. Press **F** on its page to switch.
 
 Customers, quotes, and figures on the page are fictional. It uses no real logos or company names.
