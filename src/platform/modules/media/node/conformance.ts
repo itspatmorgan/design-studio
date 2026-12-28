@@ -108,6 +108,27 @@ export async function testGateway(gateway: string, visibility: 'private' | 'publ
       if (visibility === 'public' && status !== 200)
         return `Reading with no credential got ${status}; it should get 200.`;
     });
+  let link: string | undefined;
+  await rule('Plays a file on a published site', async () => {
+    const asked = await fetch(`${gateway}/links/${sample}.mp4`, { headers: me });
+    if (!asked.ok) return `GET /links got ${asked.status}.`;
+    link = ((await asked.json().catch(() => ({}))) as { address?: string }).address;
+    if (!link || !URL.canParse(link)) return 'GET /links should answer { address }.';
+    const whole = await fetch(link);
+    if (!whole.ok || !Buffer.from(await whole.arrayBuffer()).equals(SAMPLE))
+      return `Its address, with no credential, got ${whole.status}; it should give the file.`;
+    if (whole.headers.get('content-type') !== 'video/mp4')
+      return 'An address ending in .mp4 should answer as video/mp4.';
+    if (whole.headers.get('access-control-allow-origin') !== '*') return 'Any site should be able to read the address.';
+    const part = await fetch(link, { headers: { range: 'bytes=7-12' } });
+    const range = `bytes 7-12/${SAMPLE.length}`;
+    if (part.status !== 206 || part.headers.get('content-range') !== range)
+      return `Part of a file got ${part.status}; it should get 206 and "${range}". Safari plays nothing without it.`;
+    if (!Buffer.from(await part.arrayBuffer()).equals(SAMPLE.subarray(7, 13)))
+      return 'Part of a file came back different.';
+    if (visibility === 'private' && !known && !refused((await fetch(`${gateway}/links/${sample}.mp4`)).status))
+      return 'Someone unknown can ask for an address.';
+  });
   // A real picture's name, of nothing any card wants, so cleanup takes it if nothing below does.
   const picture = `${gateway}/pictures/${sample}-light.webp`;
   await rule('Keeps cards’ pictures, and replaces one', async () => {
@@ -156,6 +177,7 @@ export async function testGateway(gateway: string, visibility: 'private' | 'publ
         const gone = await fetch(url, { method: 'HEAD', headers: me });
         if (gone.status !== 404) return `Something deleted still answers ${gone.status}.`;
       }
+      if (link && (await fetch(link, { cache: 'no-store' })).ok) return 'A deleted file still plays at its address.';
     });
   return results;
 }

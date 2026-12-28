@@ -57,7 +57,7 @@ It fails after adding what it has, so a workflow can publish anyway (`continue-o
 
 ## Hosted media
 
-With [Media](../modules/media/README.md#publishing) on, the build downloads the studio's large files, so it needs access to the repository: a GitHub Actions job with `id-token: write`, or a `GITHUB_TOKEN` elsewhere. It stops when it can't get one, rather than publish without it.
+With [Media](../modules/media/README.md#publishing) on, the build downloads the studio's large files, so it needs access to the repository: a GitHub Actions job with `id-token: write`, or a `GITHUB_TOKEN` elsewhere. It stops when it can't get one, rather than publish without it. The site plays video and sound from Media's storage, so they work in Safari and at any size on whatever host you choose.
 
 ## Social link previews
 

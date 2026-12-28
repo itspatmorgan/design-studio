@@ -31,9 +31,19 @@ function bucket() {
   return {
     objects,
     head: async (key: string) => (objects.has(key) ? { size: objects.get(key)!.length, httpEtag: '"e"' } : null),
-    get: async (key: string) =>
-      objects.has(key) ? { size: objects.get(key)!.length, httpEtag: '"e"', body: objects.get(key) } : null,
-    async put(key: string, body: ReadableStream, { sha256 }: { sha256?: string }) {
+    get: async (key: string, { range }: { range?: Headers } = {}) => {
+      const body = objects.get(key);
+      if (!body) return null;
+      const [, from = '0', to = body.length - 1] = /^bytes=(\d+)-(\d+)$/.exec(range?.get('range') ?? '') ?? [];
+      const part = body.subarray(Number(from), Number(to) + 1);
+      return {
+        size: body.length,
+        httpEtag: '"e"',
+        body: part,
+        range: { offset: Number(from), length: part.length },
+      };
+    },
+    async put(key: string, body: BodyInit, { sha256 }: { sha256?: string } = {}) {
       const bytes = Buffer.from(await new Response(body).arrayBuffer());
       if (sha256 && crypto.createHash('sha256').update(bytes).digest('hex') !== sha256)
         throw new Error('hash mismatch');
@@ -146,7 +156,8 @@ test('setup makes the bucket and the gateway, tests them, and does nothing twice
     branch: 'trunk',
     cloudflare: { account: ACCOUNT, bucket: 'my-studio-media', worker: 'my-studio-media' },
   });
-  assert.equal(state.buckets.get('my-studio-media')!.objects.size, 1, 'the clip, and not the test file');
+  const stored = [...state.buckets.get('my-studio-media')!.objects.keys()].filter(key => key !== 'keys/links');
+  assert.equal(stored.length, 1, 'the clip, and not the test files');
   assert.ok(fs.existsSync(path.join(root, '.github/workflows/media-cleanup.yml')));
 
   await setup(root, { ...quiet, run });
@@ -228,7 +239,7 @@ test('a studio moves to a gateway of its own with its files', async t => {
   const config = readConfig(root)!;
   assert.equal(config.gateway, 'https://media.example');
   assert.equal(config.cloudflare, undefined);
-  assert.equal(MEDIA.objects.size, 1);
+  assert.equal([...MEDIA.objects.keys()].filter(key => key.startsWith('sha256/')).length, 1);
   // Run again, it stays there without being told.
   await setup(root, { ...quiet, run, check: true });
 });
@@ -251,8 +262,8 @@ test('the gateway test catches a careless gateway', async t => {
   // Anyone may read a private studio's files.
   assert.deepEqual(
     await problems((request, env) => {
-      if (request.method === 'GET' && request.url.includes('/files/')) env.VISIBILITY = 'public';
-      return undefined;
+      const reads = request.method === 'GET' && request.url.includes('/files/');
+      return reads ? worker.fetch(request, { ...env, VISIBILITY: 'public' }) : undefined;
     }),
     ['Refuses a reader who is unknown'],
   );
@@ -266,6 +277,13 @@ test('the gateway test catches a careless gateway', async t => {
       return new Response('', { status: 201 });
     }),
     ['Refuses an upload from someone unknown', 'Refuses bytes that aren’t the file named'],
+  );
+  // Plays from the start only, as a host that ignores range requests does.
+  assert.deepEqual(
+    await problems((request, env) =>
+      request.url.includes('/play/') ? worker.fetch(new Request(request.url), env) : undefined,
+    ),
+    ['Plays a file on a published site'],
   );
   // The first picture of a page stays when it's taken again.
   assert.deepEqual(
