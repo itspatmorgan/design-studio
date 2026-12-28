@@ -1,7 +1,7 @@
 // Loads a view for its page (open.tsx) and for embeds (ViewEmbed.tsx).
 import type { ArtifactContext } from '@/platform/app/data/fileTypeModule';
 import { artifactSlug } from '@/platform/app/data/manifest';
-import { getSystems } from '#studio/systems';
+import { getSystems, loadSystemStyles } from '#studio/systems';
 const PROTOTYPE_SYSTEMS = getSystems({ role: 'prototype' });
 import { repoPath } from '@/platform/app/data/files';
 import { emptyView } from './lib/index';
@@ -19,7 +19,11 @@ export async function loadView({ proto, item }: ArtifactContext) {
       missingSystem: proto.systemMissing.label,
     };
   const file = { contributor: proto.contributorKey, prototype: proto.id, path: item.path };
-  const mod = await views.load(file, { inManifest: true });
+  const themeClass =
+    proto.system === null
+      ? 'prototype-unstyled'
+      : (PROTOTYPE_SYSTEMS[proto.system]?.themeClass ?? 'prototype-unstyled');
+  const [mod] = await Promise.all([views.load(file, { inManifest: true }), loadSystemStyles(themeClass)]);
   if (!mod) return undefined;
   // A new view exports emptyView until something is built in it; the platform draws the empty page (EmptyView.tsx)
   // instead of the view, outside the prototype's theme. Its path is shown in dev only.
@@ -44,9 +48,6 @@ export async function loadView({ proto, item }: ArtifactContext) {
     viewKey: `${file.contributor}/${file.prototype}/${artifactSlug(item.path)}`,
     empty,
     lofi: item.lofi === true,
-    themeClass:
-      proto.system === null
-        ? 'prototype-unstyled'
-        : (PROTOTYPE_SYSTEMS[proto.system]?.themeClass ?? 'prototype-unstyled'),
+    themeClass,
   };
 }
