@@ -10,15 +10,18 @@
 // still wants, so only what changed since it was published is taken.
 // --within <seconds>: starts no more after that long. A card not reached draws its page.
 // --last, with a published studio: a card not reached shows the last picture that studio did instead.
+// --browser: only makes sure this computer has a browser to take pictures with, and gets one when it has none.
 // --deploy: what the published site's cards want, which leaves out what's archived.
 import { buildManifest } from '../build/build-manifest.js';
 import { writeLinkPages } from '../build/vite-social-metadata-plugin.js';
 import path from 'node:path';
 import {
   captureCovers,
+  ensureBrowser,
   fetchPublished,
   lastCovers,
   missingPictures,
+  pageHeights,
   publishCovers,
   readyCovers,
   readyShares,
@@ -37,6 +40,10 @@ const published = option('published') ?? process.env.STUDIO_PUBLIC_URL;
 const out = { log: message => console.log(message), warn: message => console.warn(message) };
 
 try {
+  if (args.includes('--browser')) {
+    await ensureBrowser(out);
+    process.exit(0);
+  }
   const { coverRequests } = buildManifest({ write: false, quiet: true, deploy });
   let take = coverRequests;
   if (!all) {
@@ -70,15 +77,20 @@ try {
     const waiting = coverRequests.filter(r => !tried.has(r));
     const shown = args.includes('--last') && published ? await lastCovers(waiting, published, out) : {};
     if (Object.keys(shown).length) console.log(`covers: ${Object.keys(shown).length} cards show their last picture.`);
-    publishCovers(into, { ...shown, ...readyCovers(coverRequests) });
+    publishCovers(into, { ...shown, ...readyCovers(coverRequests) }, pageHeights(coverRequests));
     writeLinkPages(into);
   }
-  const cards = coverRequests.filter(r => !r.kind).length;
-  const ready = Object.keys(readyCovers(coverRequests)).length;
-  console.log(
-    `covers: ${ready} of ${cards} cards have a picture${ready < cards ? '; the rest draw their pages' : ''}.`,
-  );
-  const links = coverRequests.length - cards;
+  const of = kind => coverRequests.filter(r => r.kind === kind);
+  const report = (requests, what, rest) => {
+    const ready = Object.keys(readyCovers(requests)).length;
+    if (requests.length)
+      console.log(
+        `covers: ${ready} of ${requests.length} ${what} have a picture${ready < requests.length ? `; the rest ${rest}` : ''}.`,
+      );
+  };
+  report(of(undefined), 'cards', 'draw their pages');
+  report(of('embed'), 'views on a canvas', 'are live');
+  const links = of('share').length;
   const shared = Object.keys(readyShares(coverRequests)).length;
   if (links)
     console.log(

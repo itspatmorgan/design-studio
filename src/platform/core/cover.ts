@@ -44,7 +44,35 @@ export const COVER_THEMES = ['light', 'dark'] as const;
 export type CoverTheme = (typeof COVER_THEMES)[number];
 /** A picture's file name: its key and colour mode. */
 export const coverPictureName = (key: string, theme: CoverTheme) => `${key}-${theme}.webp`;
-export const COVER_PICTURE = /^([0-9a-f]{64})-(light|dark)\.webp$/;
+/** A view shown small in another file, such as on a canvas, also has a small copy of its picture, so a canvas seen from
+ * far away loads and holds little. */
+export const smallPictureName = (key: string, theme: CoverTheme) => `${key}-${theme}small.webp`;
+export const COVER_PICTURE = /^([0-9a-f]{64})-(light|dark)(small)?\.webp$/;
+
+/** What an open file tells the dev server when views it shows have no picture (`{ artifacts: [id] }`, nearest first), so
+ * those are taken before any other, and what it's told when there's no browser to take them with. */
+export const PICTURES_WANTED = 'studio:pictures-wanted';
+export const PICTURES_UNAVAILABLE = 'studio:pictures-unavailable';
+
+/** The tallest page pictured for an embed: WebP holds at most 16383 pixels a side. */
+export const EMBED_PICTURE_MOST = 16_000;
+/** Where the manifest's `covers` has the picture of a view as an embed shows it: the file's permanent ID and the size of
+ * the page it's laid out at, or its width alone for a view shown whole, as tall as its page is (`pages` has how tall). */
+export const embedPictureId = (artifactId: string, { width, height }: { width: number; height?: number }) =>
+  height === undefined ? `${artifactId}@${width}` : `${artifactId}@${width}x${height}`;
+
+// A page that still grows with its window after this many looks has no height of its own.
+const MOST_LOOKS = 5;
+
+/** The next window to look at a page in, to show it whole: `more` is what the last one, `height` tall, left out, on the
+ * `look`th try. Parts of a page may grow with its window, so it takes a few. A page that keeps growing is shown as one
+ * `screen`, and one taller than `most` as its top. `done` says there's no more to look at. */
+export function nextWindow(at: { look: number; height: number; more: number; screen: number; most: number }) {
+  const { look, height, more, screen, most } = at;
+  if (more <= 1) return { height, done: true };
+  if (look >= MOST_LOOKS || (height + more > most && look > 1 && more > screen)) return { height: screen, done: true };
+  return height + more >= most ? { height: most, done: true } : { height: height + more, done: false };
+}
 
 /** A picture a card wants: what to draw, at what size, under which key. */
 export type CoverRequest = {
@@ -63,8 +91,11 @@ export type CoverRequest = {
   /** The page's size in CSS pixels; the picture is this shape, scaled to the recipe's width. */
   width: number;
   height: number;
-  /** A picture for a shared link instead of a card (src/platform/core/share.ts): one, in light mode, at 1200 × 630. */
-  kind?: 'share';
+  /** What it's for, when not a card. `share`: a shared link (src/platform/core/share.ts): one, in light mode, at
+   *  1200 × 630. `embed`: a view another file shows (FileTypeSpec.shows), kept at the page's own size, with a small copy. */
+  kind?: 'share' | 'embed';
+  /** An embed shown whole: its page opens in a window of this size, and the picture is as tall as the page turns out. */
+  whole?: boolean;
   /** Taken before the rest: a gallery's own card, which more people meet than any one prototype's Overview. */
   first?: boolean;
   /** Taken on its own page in the studio, without the studio around it, rather than on the preview page a view has: a

@@ -2,49 +2,87 @@
 
 ## Unreleased
 
-- Design Studio has a new mark: a D in braille, with a cursor in the place the letter leaves empty. It's in the navigation, on Home, in the browser tab and in the sharing images. A studio with its own logo keeps it, except on Home, where the mark is drawn in dots ([how to change it](src/platform/systems/studio/README.md)).
-- A prototype opens on its **Overview**: every view, document, canvas and diagram in it as a card, grouped by folder in navigation order. Before, it opened its first artifact. A link to one artifact still opens that artifact.
+## 0.8.0 (2026-12-27)
+
+Design Studio opens on the work now. Home leads with your best prototypes, every prototype has an overview of what's in it, cards show pictures of the real thing, and a canvas stays smooth however many pages are on it.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://github.com/itspatmorgan/design-studio/raw/v0.8.0/.github/images/home-dark.webp"><img alt="Home, with a search and featured prototypes under the studio’s mark" src="https://github.com/itspatmorgan/design-studio/raw/v0.8.0/.github/images/home-light.webp"></picture>
+
+### Home, Overview and cards
+
 - Home is one page for every studio: a greeting under the studio's mark in a grid of dots, a search that works in place, the places you can go, and the work itself as cards. Before, it was a narrow list of links.
 - An Admin can lead Home with the best work. **Add to Featured** on a prototype's menu puts it on a board, live, and each tile opens for a closer look, with a title, summary and links you can edit there. A studio with nothing featured shows its newest prototypes in the same place, yours first.
-- Names in the tagline can link, with `taglineLinks` in `studio.config.json`.
+- A prototype opens on its **Overview**: every view, document, canvas and diagram in it as a card, grouped by folder in navigation order. Before, it opened its first artifact. A link to one artifact still opens that artifact.
 - Cards have pictures. The gallery shows each prototype's cover, its first view or one you pick with **Use as cover** on a file's menu, the Overview shows every artifact, and the Systems page shows each system's own look. Studio takes the pictures itself while it runs and retakes one when what it shows changes. They need no hosting account and stay out of Git, and a card without one draws its file live. `pnpm studio covers` takes them all at once.
 - A shared link shows the prototype's name and a picture of it, instead of the same artwork for every link. Pick another picture with `share` in its `meta.json`, and the studio's own card with `share` in `studio.config.json`.
-- A downloaded prototype opens on its Overview and carries its pictures.
+- A downloaded prototype opens on its Overview and carries its pictures, its canvases' too.
+- Names in the tagline can link, with `taglineLinks` in `studio.config.json`.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://github.com/itspatmorgan/design-studio/raw/v0.8.0/.github/images/overview-dark.webp"><img alt="A prototype’s Overview: its views, documents and canvases as cards" src="https://github.com/itspatmorgan/design-studio/raw/v0.8.0/.github/images/overview-light.webp"></picture>
+
+### Canvases
+
+- A canvas full of long pages moves smoothly in every browser, and no longer gets stuck in Safari. Each view shows a sharp picture of its page, and the one you select runs live, on a phone too. Before, every page near the screen was a running page: in our test, with twelve long ones and no graphics card, a single step of a pan took Safari's engine about four seconds, and now takes about 0.04. Studio takes the pictures itself while it runs, the canvas you have open first, and a view it has none of yet is live until then.
+- A view on a canvas is as tall as its page, from the moment you drop it, and follows the page as it changes, making room for itself. Before, each opened at one height, so long pages were cut off and short ones left a gap. Drag a corner to scale one, or its top or bottom edge to crop it. Views already on your canvases keep their size until you say (see Updating from 0.7.1, below).
+- The pictures need Chrome, or the small browser that `pnpm studio covers --browser` gets. There is nothing else to install and no account to make. Without one a canvas still works, with its views live, and says why it may be slow.
 - A canvas takes images. Paste or drop one, or press **9** to insert it, and crop it there, all with Excalidraw's own tools. Studio makes each image smaller and saves it as a file in the prototype's `images` folder, so the canvas file stays small, a view or a document can use the same image, and duplicates, downloads and the published studio carry it. Agents place one with the canvas tool's `image` type.
+- The studio serves a canvas's fonts itself, so a canvas looks right offline and on a network that blocks font CDNs. Chinese, Japanese and Korean text on a canvas, and a downloaded prototype, still fetch theirs.
+- On a canvas, pressing Delete right after dropping a file from the navigation removes what you placed, not the file you dragged. A canvas with an arrow running left or up opens fitted instead of off to one side.
+
+### Finding your way
+
 - Navigation can float. The page gets the whole window, with a small bar at the top left for Home, the places, the page's own navigation and search, and inside a prototype the bar shrinks to the logo while you look. The published site opens this way, and a local studio keeps the navigation docked beside the page. Anyone can switch on any page, with **Float navigation** and **Dock navigation**, and their browser remembers it. An Admin sets how each opens in **Studio settings → General**.
 - Home is on the rail. On a phone, the places are one menu named after where you are, so the top bar stays the same however many modules are on.
 - Search lists every place the navigation goes to, and finds things by the words you see. Before, a few letters could match a permanent ID nobody sees. Archived prototypes are left out, and the page you're on is marked.
 - The navigation, menus, dialogs and a canvas's controls are drawn as one family, in light and dark. In dark mode a menu now stands off what it opens from. Interface authors: see [Surfaces](src/platform/systems/studio/context/surfaces.md).
 - An open view takes the keyboard when the navigation floats, so its shortcuts work without a click first.
-- **Breaking:** `studio.config.json` declares `frame`. For module authors, `section.standalone`, `ModuleApp.places` and `ModuleApp.paletteOrder` are removed, and palette entries use `PaletteItem` from `#studio/ui`.
+- Resizing the section navigation no longer sticks when you let go over a preview: the navigation follows the pointer across it and the drag ends on release.
+- Page not found is a page of its own, with a link to Home, and the filter field in a prototype's navigation has even space around it.
+
+### The look, the README and agents
+
+- Design Studio has a new mark: a D in braille, with a cursor in the place the letter leaves empty. It's in the navigation, on Home, in the browser tab and in the sharing images. A studio with its own logo keeps it, except on Home, where the mark is drawn in dots ([how to change it](src/platform/systems/studio/README.md)).
+- The picture for a link to a studio that hasn't declared its own card is new. It shows Design Studio at work, in place of an illustration.
+- The README shows what Design Studio does now, with pictures in light and dark. They live in `.github/images/`, so they no longer add 440 KB to every published studio, and the public demo is replaced by a link to a studio in daily use.
+- **Open in editor** finds Cursor under its new name, Grok Build. After that rename, a new install on a Mac wasn't found. The guides name Grok Build and Google Antigravity among the agents that work with a studio.
+
+### Component pages
+
+- Component pages can show a component's Storybook stories as its examples, so a team that already writes `Button.stories.tsx` doesn't write the same examples again. Turn it on with `stories: true` in the system's `system.ts`; a component's examples file still wins over its stories. Studio reads the standard story format (args, render functions, decorators, story names), leaves out stories tagged `!autodocs` or `!dev`, and doesn't run Storybook itself. Add-ons and your `.storybook/preview` setup don't run here, so a story that needs them fails on its own while the rest still show. **Breaking:** every system now declares `stories` (below).
+- An example wider than its frame on a component page scrolls inside the frame, instead of making the whole page scroll sideways.
+
+### Speed and fixes
+
 - Opening a published studio while it deploys can no longer leave a browser on a blank page. On a host that answers for a missing file with the app's page, a browser could keep that page as one of the studio's own files for as long as its cache rule said, and reloading found it again. The studio now fetches such a file afresh before it reloads, so affected browsers repair themselves, and it says so when it can't load instead of staying blank. See [Serve updates reliably](src/platform/context/publishing.md#serve-updates-reliably) for the host setting that causes it.
 - A document with many views opens faster. A view inside a document or on a canvas starts once it is within a screen of being seen, not all of them at once.
 - A view that imports a file over 2 MB, such as a recording, no longer says "Preview inputs could not be verified" for good. Neither does one whose styles compile twice at once.
 - A tall view in a prototype with no system scrolls.
-- On a canvas, pressing Delete right after dropping a file from the navigation removes what you placed, not the file you dragged. A canvas with an arrow running left or up opens fitted instead of off to one side.
-- Page not found is a page of its own, with a link to Home, and the filter field in a prototype's navigation has even space around it.
-- **Open in editor** finds Cursor under its new name, Grok Build. After that rename, a new install on a Mac wasn't found. The guides name Grok Build and Google Antigravity among the agents that work with a studio.
-- The picture for a link to a studio that hasn't declared its own card is new. It shows Design Studio at work, in place of an illustration.
-- The studio serves a canvas's fonts itself, so a canvas looks right offline and on a network that blocks font CDNs. Chinese, Japanese and Korean text on a canvas, and a downloaded prototype, still fetch theirs.
 - A view with a blurred backdrop, such as an open dialog, no longer looks garbled on a card drawn live.
-- A new module starts with an icon of its own, not Home's.
-- Inline code in a document no longer shows a backtick on each side.
-- The README shows what Design Studio does now, with pictures in light and dark. They live in `.github/images/`, so they no longer add 440 KB to every published studio, and the public demo is replaced by a link to a studio in daily use.
-- GitHub Codespaces support is removed: it was slow to start and used up its free hours. To review a pull request with editing, check out its branch in your own studio. A team that relies on Codespaces can keep its `.devcontainer/` folder, and needs `server.allowedHosts` in `vite.config.ts` for the forwarded address.
-- `pnpm test` keeps its own Vite cache, so running it no longer breaks a dev server that is open, and it passes in a studio with modules of its own or with optional ones turned off.
-- Resizing the section navigation no longer sticks when you let go over a preview: the navigation follows the pointer across it and the drag ends on release.
 - Code blocks in a light-only system stay readable when Studio is in dark mode. Highlighting now follows the nearest color mode, so a local light or dark scope gets matching syntax colors.
+- Inline code in a document no longer shows a backtick on each side.
+
+### For module authors and maintainers
+
+- **Breaking:** `studio.config.json` declares `frame`. For module authors, `section.standalone`, `ModuleApp.places` and `ModuleApp.paletteOrder` are removed, and palette entries use `PaletteItem` from `#studio/ui`.
 - `pnpm check` warns about a token class that names a token no theme declares, such as `bg-old-name` after a token is renamed or a prototype comes from another codebase. Such a class generates no CSS, so its color, border or shadow went missing without a word. The warning names the file and class, and the closest declared token when there is one ("Did you mean text-muted-foreground?"). It doesn't fail the check, since a prototype's own class names can look the same.
+- `pnpm test` keeps its own Vite cache, so running it no longer breaks a dev server that is open, and it passes in a studio with modules of its own or with optional ones turned off.
+- Security updates for dependencies: linkedom 0.18.15 and postcss-selector-parser 7.1.8. After updating, run `pnpm install`.
+- A new module starts with an icon of its own, not Home's.
+- GitHub Codespaces support is removed: it was slow to start and used up its free hours. To review a pull request with editing, check out its branch in your own studio. A team that relies on Codespaces can keep its `.devcontainer/` folder, and needs `server.allowedHosts` in `vite.config.ts` for the forwarded address.
 
 ### Updating from 0.7.1
 
-Follow the [manual upgrade guidance](src/platform/context/ownership.md#updating-a-studio), then:
+Ask your agent to update your studio to Design Studio 0.8.0. It follows the [upgrade guidance](src/platform/context/ownership.md#updating-a-studio) and these steps:
 
 - Add `"frame": { "local": "studio", "published": "immersive" }` to `studio.config.json`. If you've changed your studio's tagline, Git reports a conflict there: keep your tagline and add `frame` below it. `pnpm check` asks for it until it's there. To keep the published site's navigation docked, use `"published": "studio"`.
 - In your own modules, remove `standalone` from a section, and `places` and `paletteOrder` from `app.tsx`. Search lists a module's section by itself. Draw palette entries with `PaletteItem`, without dividers.
+- Add `stories: false` to every `system.ts`, beside `docs`, or `stories: true` for a system whose components keep Storybook files you want on their pages. Until it's declared, `pnpm check` names the system.
 - Add `"cover": "auto"` to the `meta.json` of each prototype that should show a picture in the gallery. Without it, a prototype has no cover. New prototypes come with it.
 - A module's block on Home is now as wide as the page. In your own modules, show its items as cards there (`CollectionCard` in a `HomeSection`); a list of `ItemRow`s still works but looks sparse. Systems no longer has a block, since Home links to it.
 - To publish with every picture ready, run `pnpm studio covers --deploy --into dist --last --within 240` after `pnpm build` in the publishing workflow ([Cards' pictures](src/platform/context/publishing.md#cards-pictures)). Without it, published cards draw their pages live.
+- Canvases need no changes to get smooth. Each view's picture is taken the first time you open its canvas in a running studio. That needs Chrome, or run `pnpm studio covers --browser` once on a computer without it.
+- Views already on a canvas keep the height they had, so a long page still looks cut off. Ask your agent to "show the views on my canvases whole". It leaves alone the ones you resized, unless you say otherwise, and moves what's below out of the way. Each person does this for their own canvases, or an Admin for everyone's.
+- Published canvases are smooth once publishing takes pictures, as above. The first time takes longer, since each view on a canvas has one too: raise `--within` if the log says some are left. On a host with no browser, canvases stay as they were.
 - If your studio's own README shows `public/images/design-studio-readme-share.jpg` or `design-studio-product-*.jpg`, point it at the pictures in `.github/images/`, or at your own.
 
 ## 0.7.1 (2026-12-21)

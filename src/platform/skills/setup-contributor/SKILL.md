@@ -31,6 +31,8 @@ Return the contributor key and unresolved identity or access issues to the calle
 
 Offer a first prototype. If requested, create it with `pnpm new` using the existing default system.
 
+Run `pnpm studio covers --browser`. Canvases and cards show pictures the studio takes with a browser; this uses the computer's Chrome, and gets a small one when it has none.
+
 Start the local app and inspect the contributor's work area and any requested prototype. Follow the Working in Studio section of `AGENTS.md` for build and save requirements.
 
 Leave the app available. Report local readiness separately from missing GitHub access.

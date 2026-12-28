@@ -8,7 +8,7 @@ export function componentProps(root) {
   const keyed = [];
   for (const [id, sys] of Object.entries(SYSTEM_SOURCES)) {
     const dir = path.join(root, sys.components);
-    for (const c of systemDocs(dir).components)
+    for (const c of systemDocs(dir, sys).components)
       if (c.files.source) keyed.push([`${id}/${c.files.source}`, path.join(dir, c.files.source)]);
   }
   const byFile = extractProps(

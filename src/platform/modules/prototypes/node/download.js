@@ -54,10 +54,8 @@ function run(out, only) {
 export async function buildDownload(out) {
   const { build: viteBuild } = await import('vite');
   const { buildManifest } = await import('../../../node/build/build-manifest.js');
-  const { COVERS_DIR, captureCovers, missingPictures, readyCovers, serveBuild } = await import(
-    '../../../node/lib/cover-pictures.ts'
-  );
-  const { COVER_THEMES, coverPictureName } = await import('../../../core/cover.ts');
+  const { COVERS_DIR, captureCovers, missingPictures, pageHeights, pictureNames, readyCovers, serveBuild } =
+    await import('../../../node/lib/cover-pictures.ts');
   const { manifest, errors, coverRequests } = buildManifest({ deploy: true, write: false, quiet: true });
   if (errors) throw new Error('The prototype has problems; run pnpm build to see them.');
   await viteBuild({
@@ -74,11 +72,12 @@ export async function buildDownload(out) {
       rolldownOptions: { output: { codeSplitting: false } },
     },
   });
-  // Its cards' pictures, taken now if this computer doesn't have them, on the build just made, which works as a site of its
-  // own once it has a manifest. Without them (no browser, or no time) a card draws its page.
-  const cards = coverRequests.filter(r => !r.kind);
+  // The pictures of its cards and of the views on its canvases, taken now if this computer doesn't have them, on the
+  // build just made, which works as a site of its own once it has a manifest. Without them (no browser, or no time) each
+  // draws its page.
+  const pictured = coverRequests.filter(r => r.kind !== 'share');
   const quiet = { log() {}, warn: message => console.warn(message) };
-  const missing = cards.filter(r => missingPictures([r]).length);
+  const missing = pictured.filter(r => missingPictures([r]).length);
   if (missing.length) {
     fs.mkdirSync(path.join(out, 'prototypes'), { recursive: true });
     fs.writeFileSync(path.join(out, 'prototypes', 'manifest.json'), JSON.stringify(manifest));
@@ -92,7 +91,8 @@ export async function buildDownload(out) {
       await served?.close();
     }
   }
-  manifest.covers = readyCovers(cards);
+  manifest.covers = readyCovers(pictured);
+  manifest.pages = pageHeights(pictured);
   const assets = path.join(out, 'assets');
   const read = file => fs.readFileSync(path.join(assets, path.basename(file)), 'utf8');
   // Keep the text safe inside <script> and <style>, and drop links to files that aren't in the page.
@@ -109,10 +109,11 @@ export async function buildDownload(out) {
   );
   const title = manifest.prototypes[0]?.title;
   if (title) html = html.replace(/<title>[^<]*<\/title>/, `<title>${title.replace(/[<&]/g, '')}</title>`);
-  // The pictures its Overview's cards show, which would otherwise be files beside the page (embeddedPicture, downloaded.ts).
+  // Those pictures, which would otherwise be files beside the page (embeddedPicture, downloaded.ts).
   const pictures = Object.fromEntries(
-    Object.values(manifest.covers)
-      .flatMap(key => COVER_THEMES.map(theme => coverPictureName(key, theme)))
+    pictured
+      .filter(r => !missingPictures([r]).length)
+      .flatMap(pictureNames)
       .map(name => [name, `data:image/webp;base64,${fs.readFileSync(path.join(COVERS_DIR, name), 'base64')}`]),
   );
   const json = (id, value) => `<script type="application/json" id="${id}">${safe(JSON.stringify(value))}</script>`;

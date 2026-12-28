@@ -4,6 +4,8 @@ import { useManifest } from '../data/useManifest';
 import { fileTypeModules, fileTypeOf } from '../data/fileTypes';
 import { inspectArtifact, resolveArtifact, type ArtifactRequest, type ArtifactResolution } from './resolveArtifact';
 import type { Manifest } from '../data/types';
+import { arrivalClass, useDrawn } from '../items/arrival';
+import { cn } from '#studio/runtime';
 import ArtifactCard from './ArtifactCard';
 import EmbedFrame from './EmbedFrame';
 
@@ -20,6 +22,8 @@ export type ArtifactHostProps = {
   interaction?: 'inert' | 'interactive';
   mounted?: boolean;
   hidden?: boolean;
+  // Shown in the preview's place while it isn't mounted, such as a picture of it. It stays underneath once it is.
+  standin?: ReactNode;
   still?: boolean;
   loadingStartedAt?: number;
   className?: string;
@@ -37,6 +41,7 @@ export function ArtifactHost({
   interaction = 'inert',
   mounted = true,
   hidden = false,
+  standin,
   still = false,
   loadingStartedAt,
   className,
@@ -102,6 +107,9 @@ export function ArtifactHost({
       Loading preview…
     </p>
   );
+  // With a stand-in, the preview fades in over it once it has drawn, and one that fails leaves it there.
+  const live = useRef<HTMLDivElement>(null);
+  const drawn = useDrawn(live, Boolean(standin && mounted));
   const preview =
     resolution.state === 'resolved' && resolution.preview.available && presentation === 'preview' && Embed;
   if (resolution.state === 'unavailable' || (resolution.state === 'resolved' && !preview))
@@ -123,7 +131,7 @@ export function ArtifactHost({
   const body = (
     <div
       inert={interaction === 'inert' ? true : undefined}
-      className='min-h-0'
+      className={standin ? 'relative min-h-0 overflow-hidden' : 'min-h-0'}
       style={{
         height,
         flex: '1 1 auto',
@@ -131,31 +139,36 @@ export function ArtifactHost({
         ...(hidden ? { visibility: 'hidden', contentVisibility: 'hidden' } : {}),
       }}
     >
+      {standin && <div className='absolute inset-0'>{standin}</div>}
       {!mounted ? (
-        <div className='h-full bg-muted/50' />
-      ) : preview && target ? (
-        <ErrorBoundary
-          resetKeys={[request.reference, Embed, revision]}
-          fallback={
-            <p role='alert' className='p-4 text-sm'>
-              This preview could not render. Open the file to inspect it.
-            </p>
-          }
-        >
-          <Suspense fallback={pending}>
-            <Embed
-              proto={target.proto}
-              item={target.item}
-              width={width}
-              height={height}
-              viewport={viewport}
-              still={still}
-              loadingStartedAt={started}
-            />
-          </Suspense>
-        </ErrorBoundary>
+        !standin && <div className='h-full bg-muted/50' />
       ) : (
-        pending
+        <div ref={live} className={cn('h-full', standin && ['relative', arrivalClass(drawn)])}>
+          {preview && target ? (
+            <ErrorBoundary
+              resetKeys={[request.reference, Embed, revision]}
+              fallback={
+                <p role='alert' className='p-4 text-sm'>
+                  This preview could not render. Open the file to inspect it.
+                </p>
+              }
+            >
+              <Suspense fallback={pending}>
+                <Embed
+                  proto={target.proto}
+                  item={target.item}
+                  width={width}
+                  height={height}
+                  viewport={viewport}
+                  still={still}
+                  loadingStartedAt={started}
+                />
+              </Suspense>
+            </ErrorBoundary>
+          ) : (
+            pending
+          )}
+        </div>
       )}
     </div>
   );

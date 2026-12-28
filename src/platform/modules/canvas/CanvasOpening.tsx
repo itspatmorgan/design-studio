@@ -36,7 +36,7 @@ export function useCanvasOpening(
       subtree: true,
       childList: true,
       attributes: true,
-      attributeFilter: ['data-preview-state', 'data-artifact-phase', 'role'],
+      attributeFilter: ['data-canvas-picture', 'data-preview-state', 'data-artifact-phase', 'role'],
     });
     const cameraPainted = () => {
       if (expected || finished) return;

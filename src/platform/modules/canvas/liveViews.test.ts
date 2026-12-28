@@ -68,8 +68,12 @@ test('a small device counts page area: one tall page can fill the budget', () =>
   ]);
 });
 
-test('a phone loads only the view tapped; a desktop loads anything on screen', () => {
-  assert.equal(inFocus(false, MOBILE_BUDGET), false);
-  assert.equal(inFocus(true, MOBILE_BUDGET), true);
-  assert.equal(inFocus(false, DESKTOP_BUDGET), true);
+test('a view with a picture runs only while selected; one without goes live on screen, except on a phone', () => {
+  for (const budget of [MOBILE_BUDGET, DESKTOP_BUDGET]) {
+    assert.equal(inFocus(true, true, budget), true);
+    assert.equal(inFocus(false, true, budget), false);
+    assert.equal(inFocus(true, false, budget), true);
+  }
+  assert.equal(inFocus(false, false, DESKTOP_BUDGET), true);
+  assert.equal(inFocus(false, false, MOBILE_BUDGET), false);
 });

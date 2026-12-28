@@ -17,6 +17,8 @@ export type PreviewMessage = Envelope &
     | { kind: 'hello' }
     | { kind: 'lifecycle'; sequence: number; lifecycle: ArtifactLifecycle }
     | { kind: 'status'; state: 'loading' | 'ready' | 'error'; render: number; detail: string }
+    // How much taller the frame would show the whole page (overflow.ts), and how tall the frame was then.
+    | { kind: 'overflow'; more: number; height: number }
     | { kind: 'navigate'; href: string; replace: boolean }
     | { kind: 'shortcut'; action: 'source' | 'grid' | 'palette' | 'navigation' }
   );
@@ -77,6 +79,8 @@ export function isPreviewMessage(value: unknown): value is PreviewMessage {
   if (value.kind === 'hello') return true;
   if (value.kind === 'lifecycle')
     return Number.isSafeInteger(value.sequence) && Number(value.sequence) >= 0 && validLifecycle(value.lifecycle);
+  if (value.kind === 'overflow')
+    return [value.more, value.height].every(n => Number.isSafeInteger(n) && Number(n) >= 0);
   if (value.kind === 'navigate') return validHref(value.href) && typeof value.replace === 'boolean';
   if (value.kind === 'shortcut')
     return typeof value.action === 'string' && ['source', 'grid', 'palette', 'navigation'].includes(value.action);

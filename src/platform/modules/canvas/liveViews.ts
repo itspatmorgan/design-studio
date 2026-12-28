@@ -6,15 +6,19 @@ export const MAX_LIVE = 30;
 // What a device keeps live: a number of views, their total page area (laid-out width × height, in CSS pixels), and
 // whether a view waits for a tap before it goes live (otherwise anything on screen does).
 export type LiveBudget = { count: number; area: number; tap: boolean };
-export const DESKTOP_BUDGET: LiveBudget = { count: MAX_LIVE, area: Infinity, tap: false };
+// On a desktop, that many screens of page too: one full-length page is ten screens, and every one is laid out and painted
+// as the canvas moves. A view with a picture needs no budget: it's a picture until it's selected.
+export const DESKTOP_BUDGET: LiveBudget = { count: MAX_LIVE, area: MAX_LIVE * 1440 * 900, tap: false };
 // A phone or tablet keeps far less. Each live view is a whole page in a frame, and a mobile browser that runs out of
 // memory kills the tab ("A problem repeatedly occurred"). Area counts as well as number: one full-length page drawn
 // at desktop width can be ten screens tall. About four desktop screens' worth; one view always fits, however large.
 // And only what someone taps goes live (selects, on the canvas). The rest show their name and "Tap to load", so
 // opening a canvas of full-length pages costs nothing.
 export const MOBILE_BUDGET: LiveBudget = { count: 2, area: 4 * 1440 * 1000, tap: true };
-/** Whether a view goes live on this device: anything on screen, or on a phone, the one tapped. */
-export const inFocus = (selected: boolean, budget: LiveBudget) => !budget.tap || selected;
+/** Whether a view goes live: the selected one. One with no picture yet goes live whenever it's on screen, except on a
+ * phone. */
+export const inFocus = (selected: boolean, pictured: boolean, budget: LiveBudget) =>
+  selected || (!pictured && !budget.tap);
 const MOBILE = '(pointer: coarse), (max-width: 767px)';
 /** What this device keeps live at once. */
 export const liveBudget = (): LiveBudget =>

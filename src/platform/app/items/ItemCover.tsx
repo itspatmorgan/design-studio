@@ -51,7 +51,8 @@ export function useCoverPicture(studioId: string | undefined): string | undefine
 }
 
 /** Where a picture is: in the page itself for a downloaded prototype, or beside the app. */
-const pictureSrc = (name: string) => embeddedPicture(name) ?? `${import.meta.env.BASE_URL}${COVERS_PATH}/${name}`;
+export const pictureSrc = (name: string) =>
+  embeddedPicture(name) ?? `${import.meta.env.BASE_URL}${COVERS_PATH}/${name}`;
 
 /** A cover's picture, in both colour modes; only the one showing loads. */
 export function CoverPicture({

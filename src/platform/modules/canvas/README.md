@@ -7,7 +7,7 @@ Human orientation: [Prototypes & systems](/documentation/manual/prototypes#what-
 
 Native Excalidraw tools are the authoring default, including text for screen annotations. Sticky notes are Excalidraw's own `stickynote` element (N, or the toolbar): its text shrinks to fit, then the note grows. There is no Library; Canvas hides Excalidraw's.
 
-Trackpad gestures pan the canvas, including over linked frame headers; modifier-wheel gestures retain Excalidraw's zoom behavior. The canvas contains overscroll so horizontal panning does not fall through to browser history navigation. Frame headers still open their artifacts when clicked.
+Trackpad gestures pan the canvas, including over linked frame headers; modifier-wheel gestures retain Excalidraw's zoom behavior. Safari reports a pinch as gesture events, for which Excalidraw draws every element again at each step; `Canvas.tsx` has it keep them until the pinch ends, as its wheel zoom does. The canvas contains overscroll so horizontal panning does not fall through to browser history navigation. Frame headers still open their artifacts when clicked.
 
 **This folder is a self-contained file type.** Core never imports it (`src/platform/node/check/check-modules.js`),
 so the app runs with or without it. Canvas doesn't import another file type either: it asks the
@@ -25,12 +25,18 @@ Canvas declares `systemUsage: 'independent'`. Its scene remains readable locally
   the manifest (`src/platform/app/artifacts/artifactLinks.ts`) to a prototype and an artifact, and the artifact's file type
   decides how it looks: a type that declares the canvas surface in `capabilities.embeds` and provides an `Embed` (views and diagrams on canvases) shows live, any other
   type shows a card (`src/platform/app/artifacts/ArtifactCard.tsx`), and a link to nothing shows "Not found".
-- **Views are pictures.** A view is laid out at a screen width and scaled down to the element's width,
-  cropped at the bottom. Each view element states its screen width in `customData.viewport`; the check
-  fails a view without one. The canvas writes its system's first screen (`screens` in system.ts) when a view is
-  placed, and the agent tools' `screen` sets another of its screens or any width, only when asked. New views are
-  a third of their screen width and 900 px of height, so views at different screens compare at one scale.
-  Resizing the element changes the crop, not the screen. Nothing in it takes clicks.
+- **Views are pictures.** A view is laid out at a screen width and scaled down to the element's width. Each view element
+  states its screen width in `customData.viewport`; the check fails a view without one. The canvas writes its system's
+  first screen (`screens` in system.ts) when a view is placed, and the agent tools' `screen` sets another of its screens or
+  any width, only when asked. New views are a third of their screen width, so views at different screens compare at one
+  scale. Nothing in it takes clicks. A view is shown as a saved picture of that page, and runs live only while it's the one
+  selected. See [Pictures of views](#pictures-of-views).
+- **A view is as tall as its page.** `customData.fit: "page"` says so, and new views have it. Their height follows the page
+  as it changes, and what a taller one would cover moves down, a row at a time ([`pageFit.ts`](pageFit.ts)). An app whose
+  page doesn't scroll as a whole is one screen, 900 px tall. The canvas works heights out from the file and the pages each
+  time, so opening one never writes it: a new height is saved with the next edit. Dragging the top or bottom edge alone
+  makes a view a crop that keeps its height, and drops `fit`; undo, or the agent tools' `height: "page"`, makes it whole
+  again.
 - **Pictures are files.** An Excalidraw `image` whose `fileId` is a picture's path from the canvas
   (`./images/wall.webp`) shows that file, so a canvas, a view and a document can share one, and a changed file
   changes everywhere it's shown. Its bytes are never in the canvas file. The file is in the canvas's own prototype, in any
@@ -69,6 +75,8 @@ Canvas declares `systemUsage: 'independent'`. Its scene remains readable locally
 | `mergeRemote.ts` | Merging a changed file into unsaved edits |
 | `embeds.tsx` | How an artifact renders on a canvas; sizing rules for new ones; culling off-screen ones |
 | `liveViews.ts` | Preview admission and retention |
+| `pageFit.ts` | Keeps whole views as tall as their pages, and makes room below them |
+| `viewPage.ts` | The page each view is laid out at, and every view in a canvas file, for its pictures |
 | `opening.ts` | The bounded opening wait and shared renderer readiness inspection |
 | `CanvasOpening.tsx` | The shared opening lifecycle and status surface for pages and document embeds |
 | `camera.ts` | Where a canvas opens: where you left it, or fitted to its content |
@@ -94,10 +102,20 @@ The module owns the canvas CLI and agent rule. Its npm package and any unused pa
 
 Fitted, read-only canvases in Markdown use the same quiet opening surface, bounded wait, and single reveal as canvas pages. Their frames keep their dimensions while the scene and nested previews load. A lightweight registered pending surface covers reference resolution and lazy canvas-code loading with the same appearance and status timing. Fitted embeds still mount their nested previews together and do not use the editor's admission gate. Source and theme updates preserve the revealed canvas. Changing the embedded canvas identity starts a fresh opening.
 
+### Pictures of views
+
+Moving a canvas has to cost what moving images costs. A live view is a whole page that the browser lays out and paints again as the canvas pans and zooms, even when it holds still, and a canvas can hold a dozen full-length ones: Safari stopped answering on one. So a canvas shows a picture of each view, and draws the page itself only when someone selects it.
+
+- **What's pictured:** `type.ts` declares `shows` (`viewsIn` in `viewPage.ts`): each view on the canvas, whole or at the page size its element lays it out at. A whole one's page is measured as its picture is taken, and the manifest's `pages` says how tall it is. The studio takes and keeps those with the pictures cards show (`embedRequests` in [`covers.ts`](../../node/lib/covers.ts)), in both colour modes, under a key that changes with what the view is drawn from. `viewPage` is the one place that size is worked out, for the picture and the live view.
+- **Two sizes:** the page at its own size, and a small copy a quarter of that each way. Seen from far away a canvas holds only small copies; the full one loads over it once the view is drawn large enough to tell, and is let go again after. On a high-density screen a desktop view stays sharp to about 150%.
+- **Live when selected:** the selected view starts once the pointer lets go, over its picture, and stops when it's deselected. This is the same on a phone.
+- **Just placed,** a view shows its card's picture at once, says how tall its page is as it draws (`studio:page-overflow`), and is that tall before it appears.
+- **Without a picture** a view is drawn live, within the budget below: one that just changed, was just cropped, or is in a studio with no browser to take pictures with. The dev server takes its picture a few seconds later, and an open canvas asks for the ones it's missing first (`PICTURES_WANTED`). With no browser, the canvas says so and how to get one: `pnpm studio covers --browser`. Diagrams and a module's own embeds have no picture and are always live.
+
 ### Preview lifetime
 
 Retained view and diagram embeds use the [shared artifact lifecycle contract](../../context/maintainers/source.md#artifact-revision-and-preview-lifecycle). Offscreen hiding preserves mounted runtimes and updates within the existing admission/eviction policy; it does not pause them. Mounted views are [still embeds](../view/README.md#still-embeds): each holds its motion once rendered, except the one selected item, which plays until it is deselected. Eviction, removal, or leaving disposes their listeners and pending work. Canvas scene saving retains its separate version and conflict model.
 
 ## Shared artifact host
 
-Canvas uses the common artifact resolver for sizing, opening readiness, and agent metadata. `ArtifactHost` owns frames, cards, pending rendering, lazy format preparation, and error containment. Canvas owns its scene, dimensions, inert interaction, overview label, camera, and retention policy. Admission allows one new preview per 150 ms, with a five-second retention grace. The retention budget is per device (`liveBudget` in liveViews.ts): on a desktop, a target of 30 retained previews, which visible or grace-protected previews can temporarily exceed. On a touch or narrow screen, a mobile browser that runs out of memory reloads the tab, so only a selected (tapped) preview goes live, at most 2 at once and about four desktop screens of page area (laid-out width × height; one preview always fits), and a preview past the budget waits as its named placeholder ("Tap to load") until an offscreen one unmounts. Embedded view frames stay transparent until they first draw, so a blank frame never flashes white over a dark studio. Hiding an admitted preview changes layout/paint visibility without unmounting it or replacing its readiness evidence.
+Canvas uses the common artifact resolver for sizing, opening readiness, and agent metadata. `ArtifactHost` owns frames, cards, pending rendering, lazy format preparation, and error containment. Canvas owns its scene, dimensions, inert interaction, overview label, camera, and retention policy. Admission allows one new preview per 150 ms, with a five-second retention grace. The retention budget is per device (`liveBudget` in liveViews.ts): on a desktop, a target of 30 retained previews and 30 desktop screens of page area (laid-out width × height; one preview always fits), and a preview past it waits as its placeholder. On a touch or narrow screen, a mobile browser that runs out of memory reloads the tab, so only a selected (tapped) preview goes live, at most 2 at once and about four desktop screens of page area, and one with no picture waits as its named placeholder ("Tap to load"). Embedded view frames stay transparent until they first draw, so a blank frame never flashes white over a dark studio. Hiding an admitted preview changes layout/paint visibility without unmounting it or replacing its readiness evidence.

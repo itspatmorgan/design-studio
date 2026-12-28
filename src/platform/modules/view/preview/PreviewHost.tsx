@@ -193,6 +193,13 @@ export default function PreviewHost({
           }),
         );
       }
+      if (message.kind === 'overflow')
+        boundary.current?.dispatchEvent(
+          new CustomEvent('studio:page-overflow', {
+            bubbles: true,
+            detail: { more: message.more, height: message.height },
+          }),
+        );
       if (!interactive.current) return;
       if (message.kind === 'navigate')
         void router.navigate({

@@ -21,8 +21,8 @@ import { STATUSES, forDeploy, linksToArchived, parseStatus } from '../../core/ar
 import { byOrder, parseOrder } from '../../core/order.ts';
 import { isCoverSetting, resolveCover } from '../../core/cover.ts';
 import { isShareSetting, resolveShare } from '../../core/share.ts';
-import { pictureRequests, shareRequest } from '../lib/covers.ts';
-import { readyCovers } from '../lib/cover-pictures.ts';
+import { embedRequests, pictureRequests, shareRequest } from '../lib/covers.ts';
+import { pageHeights, readyCovers } from '../lib/cover-pictures.ts';
 import { once } from '../lib/drawn-from.ts';
 import { parseMaintainers } from '../../core/permissions.ts';
 import {
@@ -586,7 +586,7 @@ export function buildManifest({ deploy = false, write = true, quiet = false, tou
   for (const [id, sys] of Object.entries(SYSTEM_SOURCES)) {
     const dir = path.join(ROOT, sys.components);
     if (deploy && SYSTEM_SPECS[id]?.status === 'archived') continue;
-    const { components, problems } = systemDocs(dir);
+    const { components, problems } = systemDocs(dir, sys);
     const themeFile = path.join(ROOT, sys.theme);
     const tokens = fs.existsSync(themeFile) ? themeTokens(fs.readFileSync(themeFile, 'utf8'), sys.scope) : [];
     systems[id] = {
@@ -645,7 +645,7 @@ export function buildManifest({ deploy = false, write = true, quiet = false, tou
       const cards = pictureRequests(entry, dir).map(r =>
         r.target.artifactId === entry.cover ? { ...r, first: true } : r,
       );
-      return [...cards, shareRequest(entry, dir) ?? []].flat();
+      return [...cards, embedRequests(entry, dir), shareRequest(entry, dir) ?? []].flat();
     }),
   ).sort((a, b) => Number(b.first ?? false) - Number(a.first ?? false));
 
@@ -676,6 +676,7 @@ export function buildManifest({ deploy = false, write = true, quiet = false, tou
     skillCatalog: skillCatalog(ROOT, knowledgeOwners(ENABLED_MODULES, SYSTEM_SOURCES)),
     // The cover keys with a picture here, which cards show instead of drawing the page (ItemCover).
     covers: readyCovers(coverRequests),
+    pages: pageHeights(coverRequests),
   };
   if (write) writeManifest(manifest);
   out.log(

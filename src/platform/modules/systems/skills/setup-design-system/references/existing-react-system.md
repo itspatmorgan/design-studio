@@ -36,4 +36,4 @@ Report proposed components, theme, assets, dependencies, adaptations, and the ve
 
 ## Verify an authorized import
 
-Return to Setup Design System to integrate the agreed subset. Verify representative variants, interactions, pop-ups, and supported modes against source evidence. Record API, theme, and behavior differences separately. Identify unresolved differences and make the result reviewable by the engineer providing the system.
+Return to Setup Design System to integrate the agreed subset. When the imported components keep their Storybook files, set `stories: true` in the system's `system.ts` so component pages show the stories as examples, then open a few pages: a story that needs the team's `.storybook/preview` setup (providers, global styles) needs that added to the system, or an examples file in its place. Story files that import from `@storybook/*` need that package in the system's `package.json`. Verify representative variants, interactions, pop-ups, and supported modes against source evidence. Record API, theme, and behavior differences separately. Identify unresolved differences and make the result reviewable by the engineer providing the system.
