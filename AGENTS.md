@@ -34,6 +34,7 @@ Skills are owned by the platform, enabled modules, and registered systems. Inspe
 
 <!-- studio:modules -->
 When the person asks for a canvas (a page of views, documents, and notes arranged together), read [src/platform/modules/canvas/skills/use-canvas/SKILL.md](src/platform/modules/canvas/skills/use-canvas/SKILL.md).
+When the person asks to show a prototype as a user flow, or to map the steps between its views, read [src/platform/modules/canvas/skills/organize-flow/SKILL.md](src/platform/modules/canvas/skills/organize-flow/SKILL.md).
 When the person asks to assign or review team Admins, system maintainers, or contributor permissions, read [src/platform/modules/contributors/skills/use-contributors/SKILL.md](src/platform/modules/contributors/skills/use-contributors/SKILL.md).
 When the person asks for a standalone diagram inside a prototype, read [src/platform/modules/diagrams/skills/create-diagram/SKILL.md](src/platform/modules/diagrams/skills/create-diagram/SKILL.md).
 When the person asks to add, tune, save, or remove DialKit dials on a view, read [src/platform/modules/dialkit/skills/use-dialkit/SKILL.md](src/platform/modules/dialkit/skills/use-dialkit/SKILL.md).

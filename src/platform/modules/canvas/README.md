@@ -2,7 +2,7 @@
 
 A page to arrange things on: live views and diagrams, and cards for documents from its own prototype, beside native
 Excalidraw text, shapes, and arrows. It's [Excalidraw](https://github.com/excalidraw/excalidraw) with the app's
-look, and its design comes from Design Studio's canvas. Agent contract: `src/platform/modules/canvas/skills/use-canvas/SKILL.md`.
+look, and its design comes from Design Studio's canvas. Agent contract: `src/platform/modules/canvas/skills/use-canvas/SKILL.md`, and `src/platform/modules/canvas/skills/organize-flow/SKILL.md` for a user flow.
 Human orientation: [Prototypes & systems](/documentation/manual/prototypes#what-belongs-in-a-prototype).
 
 Native Excalidraw tools are the authoring default, including text for screen annotations. Sticky notes are Excalidraw's own `stickynote` element (N, or the toolbar): its text shrinks to fit, then the note grows. There is no Library; Canvas hides Excalidraw's.

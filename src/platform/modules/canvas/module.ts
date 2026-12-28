@@ -13,6 +13,10 @@ export default {
   settings: { group: 'prototyping', order: 2 },
   instructions: [
     { path: 'skills/use-canvas/', when: 'asks for a canvas (a page of views, documents, and notes arranged together)' },
+    {
+      path: 'skills/organize-flow/',
+      when: 'asks to show a prototype as a user flow, or to map the steps between its views',
+    },
   ],
   optimizeDependencies: ['@excalidraw/excalidraw', '@excalidraw/mermaid-to-excalidraw'],
   dependencies: {
