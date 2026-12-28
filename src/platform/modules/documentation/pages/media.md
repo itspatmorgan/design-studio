@@ -14,6 +14,8 @@ Git keeps every version of every file forever, so video and large images soon ma
 
 Put it in a folder named `hosted-media` inside the prototype, or ask your agent to. While Studio runs, the file uploads by itself, and teammates get it the next time they start Studio. Images you drop on a canvas go there too.
 
+Media also keeps the pictures that cards and canvases show. Each is taken once and shared, so a teammate opens the studio with every picture already there.
+
 Delete the file to take it out of the project. Its stored copy goes a few weeks later, once no recent version of your work uses it. If something was shared by mistake and has to go now, ask your agent to purge it.
 
 ## Who can see the files?

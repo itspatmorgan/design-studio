@@ -80,6 +80,13 @@ const commands: Record<string, () => Promise<void>> = {
     console.log(
       `  ${count(report.removable)} unused: ${values.apply ? 'deleted' : 'deleted by the next cleanup, or `pnpm media prune --apply`'}`,
     );
+    const { pictures } = report;
+    console.log(`media: ${count(pictures.stored)} of cards’ pictures.`);
+    console.log(`  ${count(pictures.inUse)} wanted by a card here`);
+    console.log(`  ${count(pictures.recent)} not wanted, kept until ${config.keepDays} days old`);
+    console.log(
+      `  ${count(pictures.removable)} not wanted: ${values.apply ? 'deleted' : 'deleted by the next cleanup'}`,
+    );
   },
   async purge() {
     if (!target) throw new Error('Name the hosted file: pnpm media purge <file> --yes');

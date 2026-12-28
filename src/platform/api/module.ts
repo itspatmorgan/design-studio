@@ -21,6 +21,8 @@ export type { ModuleCheck } from '../core/modules/index.ts';
 export type { ModuleUses } from '../core/modules/index.ts';
 /** The default export of a module's build.ts: the data it adds to the manifest, folders the dev server watches, and the source files it exposes. */
 export type { ModuleBuild } from '../core/modules/index.ts';
+/** A module's build.ts `pictures`: cards' pictures kept for everyone, somewhere besides Git. */
+export type { PictureStore } from '../core/modules/index.ts';
 /** The platform contract version this copy offers; a module's `requires` names the oldest it works with. */
 export { PLATFORM_VERSION } from '../core/modules/index.ts';
 /** The resolved studio configuration used by settings clients and validators. */

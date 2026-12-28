@@ -7,7 +7,15 @@ import os from 'node:os';
 import path from 'node:path';
 import type { AddressInfo } from 'node:net';
 import type { CoverRequest } from '../../core/cover.ts';
-import { COVERS_DIR, captureCovers, fetchPublished, lastCovers, pageHeights, publishCovers } from './cover-pictures.ts';
+import {
+  COVERS_DIR,
+  captureCovers,
+  fetchPublished,
+  lastCovers,
+  pageHeights,
+  publishCovers,
+  savingAsTaken,
+} from './cover-pictures.ts';
 
 // Keys no real cover has: each is a hash, and these are one character over and over.
 const [OLD, GONE, NEW] = ['a', 'b', 'c'].map(c => c.repeat(64)) as [string, string, string];
@@ -83,6 +91,22 @@ test('a published studio that does not answer leaves cards to draw their pages',
     {},
   );
   assert.equal(said.length, 1);
+});
+
+test('pictures are saved for everyone while more are taken, and trying stops once they are refused', async () => {
+  const saved: string[][] = [];
+  const saving = savingAsTaken(quiet, async names => saved.push(names) > 0);
+  for (let n = 0; n < 60; n++) saving.add(`${n}`);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(saved.flat().length, 48, 'before the last is taken');
+  assert.equal(await saving.done(), true);
+  assert.equal(saved.flat().length, 60);
+
+  let tries = 0;
+  const refused = savingAsTaken(quiet, async () => (tries++, false));
+  for (let n = 0; n < 60; n++) refused.add(`${n}`);
+  assert.equal(await refused.done(), false);
+  assert.equal(tries, 1);
 });
 
 test('pictures taken after a build are added to it, beside the ones it had', t => {

@@ -12,7 +12,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { COVERS_PATH, COVER_PICTURE, PICTURES_UNAVAILABLE, PICTURES_WANTED } from '../../core/cover.ts';
 import { isResourceId } from '../../core/resourceIdentity.ts';
-import { COVERS_DIR, captureCovers, missingPictures, publishCovers } from '../lib/cover-pictures.ts';
+import {
+  COVERS_DIR,
+  captureCovers,
+  fetchKept,
+  missingPictures,
+  publishCovers,
+  saveForAll,
+} from '../lib/cover-pictures.ts';
 import { buildManifest } from './build-manifest.js';
 import { publishManifest } from './vite-manifest-watch-plugin.js';
 
@@ -96,14 +103,18 @@ export default function covers() {
           const next = [...new Set([...waiting, ...others])];
           more = wanted.length > next.length;
           for (const r of next) tried.add(r.key);
-          if (next.length && !browserless) {
+          // Someone may have taken it already: the same change on another machine, or an edit undone.
+          if (next.length) await fetchKept(next, out);
+          const take = next.filter(r => missingPictures([r]).length);
+          if (take.length && !browserless) {
             try {
-              const { written } = await captureCovers(url, next, out, {
+              const { written } = await captureCovers(url, take, out, {
                 atOnce: waiting.length ? PAGES_AT_ONCE_WAITED_FOR : PAGES_AT_ONCE,
                 // Someone may open a canvas while others are being taken, and it shows each of its own as it arrives.
                 taken: () => asked.length && showSoon(),
               });
-              if (written.length) out.log(`[covers] took ${next.map(r => r.label).join(', ')}`);
+              if (written.length) out.log(`[covers] took ${take.map(r => r.label).join(', ')}`);
+              await saveForAll(written, out, { taken: true });
             } catch (error) {
               // Without a browser, nothing more is tried until the server restarts.
               if (error.message.startsWith('No browser')) {

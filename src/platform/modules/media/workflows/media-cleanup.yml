@@ -2,9 +2,10 @@ name: Clean up hosted media
 
 # Deletes from the media bucket what nothing reaches any more (`pnpm media prune --apply`,
 # src/platform/modules/media/README.md, Deleting): a stored file no branch, no commit from the last `keepDays` days
-# (media.config.json) and nothing younger than that uses. So a file deleted from the studio is gone from the bucket too, a few
-# weeks later. The gateway lets this workflow delete only when it runs from the default branch, so a branch can't change what
-# it deletes. `pnpm media setup` wrote this file, and the studio's own from then on.
+# (media.config.json) and nothing younger than that uses, and cards' pictures no card wants. So a file deleted from the
+# studio is gone from the bucket too, a few weeks later. The gateway lets this workflow delete only when it runs from the
+# default branch, so a branch can't change what it deletes. `pnpm media setup` wrote this file, and the studio's own from
+# then on.
 
 on:
   schedule:

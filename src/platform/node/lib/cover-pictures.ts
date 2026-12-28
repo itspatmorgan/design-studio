@@ -5,6 +5,8 @@
 // - They're taken in a browser (Playwright), on the view's own page as the app embeds it (previewUrl), once it reports it
 //   has drawn and has settled, in both colour modes: by the dev server, a few seconds after a cover's files change, and
 //   by `pnpm studio covers` for any that are missing.
+// - A module can keep them for everyone (ModuleBuild.pictures): one missing here is fetched before it's taken, and one
+//   taken here is saved there.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -23,9 +25,11 @@ import {
   type CoverRequest,
   type CoverTheme,
 } from '../../core/cover.ts';
+import type { ModuleBuild, PictureStore } from '../../core/modules/index.ts';
 import { SHARE_HEIGHT, SHARE_PATH, SHARE_WIDTH, sharePictureName } from '../../core/share.ts';
 import { previewUrl, type Config } from '../../modules/view/preview/address.ts';
 import { pageOverflow } from '../../modules/view/preview/overflow.ts';
+import { moduleBuilds } from './module-builds.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 /** Where pictures are kept on this machine. */
@@ -108,6 +112,67 @@ export const readyShares = (requests: CoverRequest[]): Record<string, string> =>
 /** The picture files the requests want that aren't here. */
 export const missingPictures = (requests: CoverRequest[]) =>
   [...new Set(requests.flatMap(pictureNames))].filter(name => !kept(name));
+
+const stores = () =>
+  (moduleBuilds() as [string, ModuleBuild][]).flatMap(([id, { pictures }]): [string, PictureStore][] =>
+    pictures ? [[id, pictures]] : [],
+  );
+
+/** Fetches the pictures missing here from the modules that keep them for everyone, and says how many came. */
+export async function fetchKept(requests: CoverRequest[], out: Out): Promise<number> {
+  let fetched = 0;
+  for (const [id, store] of stores()) {
+    const names = missingPictures(requests);
+    if (!names.length) break;
+    fs.mkdirSync(COVERS_DIR, { recursive: true });
+    try {
+      fetched += await store.fetch({ names, dir: COVERS_DIR, out });
+    } catch (error) {
+      out.warn(`[covers] ${id} couldn't fetch pictures: ${(error as Error).message}`);
+    }
+  }
+  return fetched;
+}
+
+/** Saves the named pictures with every module that keeps them for everyone, and says whether each has them all now. Ones
+ * just `taken` replace what's kept, so `pnpm studio covers --all` reaches everyone. */
+export async function saveForAll(names: string[], out: Out, { taken = false } = {}): Promise<boolean> {
+  let all = true;
+  if (!names.length) return all;
+  for (const [id, store] of stores()) {
+    try {
+      all = (await store.save({ names, dir: COVERS_DIR, out, taken })) && all;
+    } catch (error) {
+      all = false;
+      out.warn(`[covers] ${id} couldn't keep pictures: ${(error as Error).message}`);
+    }
+  }
+  return all;
+}
+
+// How many pictures are taken before they're saved.
+const SAVE_EVERY = 24;
+
+/** Saves pictures for everyone while more are being taken, so a run that's stopped partway loses only the last few. `add`
+ * never waits; `done` does. The first time they can't be saved, it stops trying, so that's said once. */
+export function savingAsTaken(out: Out, save = saveForAll) {
+  const waiting: string[] = [];
+  let last: Promise<boolean> = Promise.resolve(true);
+  const flush = () => {
+    const names = waiting.splice(0);
+    if (names.length) last = last.then(able => able && save(names, out, { taken: true }));
+  };
+  return {
+    add(name: string) {
+      waiting.push(name);
+      if (waiting.length >= SAVE_EVERY) flush();
+    },
+    done() {
+      flush();
+      return last;
+    },
+  };
+}
 
 // Brings pictures the published studio (`published`, its address) shows into COVERS_DIR. `wanted` picks them, given its
 // manifest's `covers`: each is the file names one card or link needs, under the published studio's folder they're in.

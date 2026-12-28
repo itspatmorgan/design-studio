@@ -15,6 +15,7 @@ public/hosted-media/launch.mp4                                 served at /hosted
 - **`pnpm dev` and `pnpm build` download** any hosted file that's missing before anything reads it, so a fresh clone, a cloud agent and CI need no step. The dev server opens without a file it can't get, and says so. A build for publishing stops instead.
 - **`pnpm check`** fails while a hosted file isn't uploaded, so a commit can't leave other clones without it.
 - **An image added to a canvas** goes to its prototype's `hosted-media/`, at up to 25 MB, instead of `images/` in Git.
+- **Cards' and canvases' pictures** are kept too, so each is taken once for everyone ([Cards' pictures](#cards-pictures)).
 
 | Command | What it does |
 | --- | --- |
@@ -32,6 +33,12 @@ Switching branches, or pulling a teammate's change, leaves hosted files where th
 - Work that exists only here is never replaced: a file **changed here** stays, with a note, until you upload it or delete it.
 
 Each file can be up to 100 MB, Cloudflare's limit for one request. Files are stored by their SHA-256 hash, so the same file is stored once, and a move or rename changes only the manifest.
+
+## Cards' pictures
+
+Cards, canvases and shared links show pictures of pages ([Covers](../prototypes/README.md#covers)). Without Media each computer takes its own. With it, a picture one person's dev server or `pnpm studio covers` takes is kept in the bucket, and everyone else's `pnpm dev` and `pnpm build` fetch it ([node/pictures.ts](node/pictures.ts)). So a fresh clone, a cloud agent with no browser and the published site have them from the start.
+
+A picture is named by the key of what it was drawn from, so nothing about it is in Git, and an edit simply asks for another name. One that can't be fetched or kept never stops anything: the card draws its page live, or the picture is taken again.
 
 ## Setup
 
@@ -67,7 +74,7 @@ An agent on your own computer uses your GitHub sign-in and needs nothing more. O
 | `formatVersion` | `1`. |
 | `gateway` | The gateway's address. `""` while setup is unfinished. |
 | `repo` | The GitHub repository whose access is access to the media, as `owner/name`. |
-| `branch` | Its default branch. Only the cleanup workflow run from it may delete. |
+| `branch` | Its default branch. A workflow run from it may keep pictures, and only its cleanup workflow may delete. |
 | `visibility` | `"private"`: only the repository's people read. `"public"`: anyone with a file's address reads. Uploading always needs push access. |
 | `keepDays` | How long a stored file outlives the last commit that uses it, in days. |
 | `cloudflare` | The `account`, `bucket` and `worker` setup made. Left out when the gateway runs somewhere else. |
@@ -78,13 +85,14 @@ The gateway ([gateway/worker.js](gateway/worker.js)) is the only way into the bu
 
 - A GitHub token is checked with GitHub, and the answer is reused for 5 minutes under the token's hash. The token itself is never stored. Uploading needs push access. Reading needs read access on a private repository, and **push access on a public one**, since everyone can read that.
 - A GitHub Actions token (OIDC, `id-token: write`) reads when it comes from the studio's own repository. A fork's pull request gets none, so its build can't include hosted files.
+- Keeping a picture needs push access too, or a GitHub Actions token from a workflow run of the default branch, started by a push, a schedule or by hand. So the pictures a deploy takes reach everyone, and a pull request's don't.
 - Listing and deleting need an Admin of the repository, or the cleanup workflow run from the default branch, so a branch can't change what it deletes.
 
 The published site carries copies of the files it uses and never contacts the gateway, so those are as public as the site.
 
 ## Publishing
 
-The build needs a credential the gateway accepts. GitHub Actions has one: give the job that builds `permissions: id-token: write` with `contents: read`, as the `build` job in `.github/workflows/checks.yml` has. A host that builds from the repository by itself, such as Cloudflare Workers Builds, Netlify or Vercel, needs a `GITHUB_TOKEN` secret that can read the repository (push, for a public one), or a build that runs in GitHub Actions.
+The build needs a credential the gateway accepts, and so does `pnpm studio covers` after it, to keep the pictures it takes. GitHub Actions has one: give the job that builds `permissions: id-token: write` with `contents: read`, as the `build` job in `.github/workflows/checks.yml` has. A host that builds from the repository by itself, such as Cloudflare Workers Builds, Netlify or Vercel, needs a `GITHUB_TOKEN` secret that can read the repository (push, for a public one), or a build that runs in GitHub Actions.
 
 Two limits come from the host that serves the site:
 
@@ -97,6 +105,8 @@ Deleting a hosted file takes it out of the project at once, and out of the bucke
 
 For something that must go now, an Admin runs `pnpm media purge <file> --yes`. Older commits that list it then show it as missing.
 
+A card's picture is kept while a card in the default branch wants it, and while it's younger than `keepDays`. One that went is taken again when something wants it.
+
 ## Another host
 
 Setup covers Cloudflare. A team that must keep files elsewhere, such as Amazon S3, Google Cloud Storage or its own servers, writes a gateway and points Media at it. Everything else works the same.
@@ -105,13 +115,15 @@ A gateway is a small web service that answers these, over https:
 
 | Request | Answer |
 | --- | --- |
-| `GET /access` | What the caller may do: `{ "read", "write", "remove", "public" }`, each true or false. Answers everyone, with no credential too. |
+| `GET /access` | What the caller may do: `{ "read", "write", "pictures", "remove", "public" }`, each true or false. Answers everyone, with no credential too. |
 | `GET` or `HEAD /files/<sha256>` | The file's bytes, or 404. |
 | `PUT /files/<sha256>` | Stores the body. Refuses bytes whose SHA-256 isn't the one named. |
 | `DELETE /files/<sha256>` | Deletes a file. |
 | `GET /files?cursor=` | What's stored, a page at a time: `{ "files": [{ "sha256", "size", "uploaded" }], "cursor" }`, with `cursor` null on the last page. |
+| `GET`, `HEAD`, `PUT` or `DELETE /pictures/<name>` | The same for a card's picture, named `<64 hex characters>-<version>.webp` or `.jpg`. A `PUT` replaces what's there. |
+| `GET /pictures?cursor=` | What's kept: `{ "pictures": [{ "name", "size", "uploaded" }], "cursor" }`. |
 
-The credential comes as `Authorization: Bearer <token>`: a GitHub token, or a GitHub Actions OIDC token whose audience is the gateway's address. Refuse anyone else with 401 or 403, and follow the rules in [Access](#access). [gateway/worker.js](gateway/worker.js) is a complete one in about 200 lines of standard web code; only its `env.MEDIA` calls belong to Cloudflare. Your agent can port it.
+The credential comes as `Authorization: Bearer <token>`: a GitHub token, or a GitHub Actions OIDC token whose audience is the gateway's address. Refuse anyone else with 401 or 403, and follow the rules in [Access](#access). [gateway/worker.js](gateway/worker.js) is a complete one in under 300 lines of standard web code; only its `env.MEDIA` calls belong to Cloudflare. Your agent can port it.
 
 Then:
 
@@ -130,6 +142,7 @@ Hosted files live only in the bucket, so with Media off a clone without them cou
 
 - `node/media.ts`: manifests, hashing, credentials, upload and download. Each change edits only its own entry in `media.json` as it stands on disk, under a short lock, so `pnpm media push` can run beside the dev server.
 - `node/kept.ts`: which versions this copy has already uploaded or downloaded, to tell new work from what a branch left behind.
+- `node/pictures.ts`: fetches and keeps cards' pictures for the platform (`pictures` in `build.ts`).
 - `node/network.ts`: uses the proxy a cloud agent's network names.
 - `node/config.ts`: the settings. `node/setup.ts` and `node/cloudflare.ts`: setup, and what it asks of Cloudflare. `node/conformance.ts`: the gateway's test. `node/cleanup.ts`: `prune` and `purge`. `node/cli.ts`: `pnpm media`.
 - `build.ts` downloads before the manifest is built (`prepare`), and tells the platform which folders it keeps (`keeps`). `vite.ts` uploads on save and keeps the bookkeeping files out of `dist/`. `check.ts` and `uses.ts` are above.

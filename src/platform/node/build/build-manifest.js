@@ -22,7 +22,7 @@ import { byOrder, parseOrder } from '../../core/order.ts';
 import { isCoverSetting, resolveCover } from '../../core/cover.ts';
 import { isShareSetting, resolveShare } from '../../core/share.ts';
 import { embedRequests, pictureRequests, shareRequest } from '../lib/covers.ts';
-import { pageHeights, readyCovers } from '../lib/cover-pictures.ts';
+import { fetchKept, pageHeights, readyCovers } from '../lib/cover-pictures.ts';
 import { once } from '../lib/drawn-from.ts';
 import { parseMaintainers } from '../../core/permissions.ts';
 import {
@@ -714,7 +714,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           `[identity] Assigned ${result.changed} missing identit${result.changed === 1 ? 'y' : 'ies'} in ${result.folder}.`,
         );
   }
-  let { errors } = buildManifest({ deploy: process.argv.includes('--deploy') });
+  const { manifest, coverRequests, ...built } = buildManifest({ deploy });
+  let { errors } = built;
+  // Cards' pictures a module keeps for everyone (ModuleBuild.pictures) come before anything shows a card.
+  if (await fetchKept(coverRequests, console))
+    writeManifest({ ...manifest, covers: readyCovers(coverRequests), pages: pageHeights(coverRequests) });
   if (process.argv.includes('--strict')) {
     // CI applies the same policy between commits; checking uncommitted edits here reports it before a commit.
     const { uncommittedIdentityChangeProblems } = await import('../lib/resource-identity-changes.js');

@@ -50,6 +50,7 @@ pnpm studio covers --deploy --into dist --last --within 480
 The command serves the build on that machine, takes what's missing and adds it to `dist/`. It needs no hosting account.
 
 - With `STUDIO_PUBLIC_URL` set, or `--published <address>`, it first fetches the pictures the published studio still has right, so each deploy takes only what changed. If the published studio needs a sign-in, the command can't read it: keep `node_modules/.cache/studio-covers/` between runs instead, such as with GitHub's cache action.
+- With [Media](../modules/media/README.md#cards-pictures) on, it fetches the pictures anyone has taken already, and keeps the ones it takes for everyone. Give the job `id-token: write`, as for the build. A pull request's job can only fetch, and says so.
 - `--within <seconds>` caps the wait. `--last` gives a card it didn't reach the picture the published studio showed last. Leave `--last` out for a pull request's preview, so nobody reviews an old picture.
 
 It fails after adding what it has, so a workflow can publish anyway (`continue-on-error`).
