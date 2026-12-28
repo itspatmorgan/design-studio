@@ -28,7 +28,7 @@ const DESIGN_STUDIO = {
   title: 'Design Studio — The open-source home for all your prototypes',
   description: 'An open-source prototype sandbox for designers and product managers who build with agents.',
   image: 'images/design-studio-social.png',
-  alt: 'Design Studio. An open-source prototype sandbox for designers and product managers who build with agents. Beside it, a prototype of a feedback inbox open in the studio, with its views, documents and canvases listed.',
+  alt: 'Design Studio. The open-source home for all your prototypes. Beside it, a prototype of a feedback inbox open in the studio, with its views, documents and canvases listed.',
 };
 
 /** The studio's own card, from studio.config.json. */

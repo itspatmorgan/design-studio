@@ -1,7 +1,7 @@
 <a href="https://itspatmorgan.com/design-studio">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/images/readme-banner-dark.jpg">
-    <img src=".github/images/readme-banner-light.jpg" alt="Design Studio. The open-source home for all your prototypes. Below, a canvas with a website’s home page at desktop and phone sizes beside an alternative.">
+    <img src=".github/images/readme-banner-light.jpg" alt="Design Studio. The open-source home for all your prototypes. Beside it, a prototype of a feedback inbox open in the studio, with its views, documents and canvases listed.">
   </picture>
 </a>
 
