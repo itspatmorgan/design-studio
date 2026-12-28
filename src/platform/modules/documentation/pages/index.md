@@ -1,6 +1,6 @@
 ---
 title: Overview
-description: Design with intent. Build with an agent.
+description: The open-source home for all your prototypes
 order: 1
 toc: true
 ---

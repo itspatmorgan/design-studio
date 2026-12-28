@@ -25,7 +25,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../.
 // Design Studio's own card, for a studio that hasn't declared its own.
 const DESIGN_STUDIO = {
   siteName: 'Design Studio',
-  title: 'Design Studio — Design with intent. Build with an agent.',
+  title: 'Design Studio — The open-source home for all your prototypes',
   description: 'An open-source prototype sandbox for designers and product managers who build with agents.',
   image: 'images/design-studio-social.png',
   alt: 'Design Studio. An open-source prototype sandbox for designers and product managers who build with agents. Beside it, a prototype of a feedback inbox open in the studio, with its views, documents and canvases listed.',
