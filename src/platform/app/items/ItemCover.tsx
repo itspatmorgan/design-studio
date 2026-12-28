@@ -59,23 +59,33 @@ export function CoverPicture({
   coverKey,
   aspect,
   className,
+  first = false,
 }: {
   coverKey: string;
   /** Its shape, unless the page gives it one with `className`. */
   aspect?: number;
   className?: string;
+  /** The page opens on it, so it downloads ahead of the rest. */
+  first?: boolean;
 }) {
   return (
     <div className={cn('relative overflow-hidden bg-muted', className)} style={{ aspectRatio: aspect }}>
       {COVER_THEMES.map(theme => {
         const src = pictureSrc(coverPictureName(coverKey, theme));
-        return <Picture key={src} src={src} className={theme === 'light' ? 'dark:hidden' : 'hidden dark:block'} />;
+        return (
+          <Picture
+            key={src}
+            src={src}
+            first={first}
+            className={theme === 'light' ? 'dark:hidden' : 'hidden dark:block'}
+          />
+        );
       })}
     </div>
   );
 }
 
-function Picture({ src, className }: { src: string; className: string }) {
+function Picture({ src, first, className }: { src: string; first: boolean; className: string }) {
   const [arrived, arrive] = useArrival(src);
   // One already here is painted with the page, not a frame after it.
   const [decoding] = useState<'sync' | 'async'>(arrived ? 'sync' : 'async');
@@ -83,7 +93,9 @@ function Picture({ src, className }: { src: string; className: string }) {
     <img
       src={src}
       alt=''
+      // Still lazy, so the other mode's picture, which isn't shown, is never downloaded.
       loading='lazy'
+      fetchPriority={first ? 'high' : undefined}
       decoding={decoding}
       draggable={false}
       // Decoded before it fades, so the fade never starts on an empty picture. One that fails leaves the box as it is.

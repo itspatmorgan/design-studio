@@ -2,6 +2,7 @@ import { useSyncExternalStore, type ComponentProps } from 'react';
 import { getSystems } from '../data/systemServices';
 import { systemColorMode } from '../../modules/systems/spec';
 import { cn } from '#studio/runtime';
+import { useSystemStyles } from './systemStyles';
 
 // One observer serves every mounted view and preview.
 const listeners = new Set<() => void>();
@@ -24,6 +25,7 @@ const snapshot = () => (document.documentElement.classList.contains('dark') ? ('
 
 // Only rendered system content receives a mode boundary. Studio content keeps its global mode.
 export function ThemeScope({ themeClass, className, style, ...props }: ComponentProps<'div'> & { themeClass: string }) {
+  const styled = useSystemStyles(themeClass);
   const global = useSyncExternalStore(subscribe, snapshot, () => 'light' as const);
   const system = Object.values(getSystems()).find(spec => spec.themeClass === themeClass);
   const mode = system
@@ -36,7 +38,8 @@ export function ThemeScope({ themeClass, className, style, ...props }: Component
       {...props}
       className={cn(themeClass, className)}
       data-color-mode={mode}
-      style={{ ...style, ...(mode && { colorScheme: mode }) }}
+      // Laid out but not shown until its styles are here, so it is never seen without them.
+      style={{ ...style, ...(mode && { colorScheme: mode }), ...(!styled && { visibility: 'hidden' }) }}
     />
   );
 }

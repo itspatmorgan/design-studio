@@ -5,7 +5,7 @@ import { createRoute, Outlet, notFound, redirect, useRouterState, lazyRouteCompo
 import { Shapes01Icon } from '@hugeicons/core-free-icons';
 import { CommandGroup } from '@/platform/systems/studio/components/command';
 import { PaletteItem } from '@/platform/app/shell/PaletteItem';
-import { getSystem, getSystems, systemKeyFromIdentity, systemPath } from '#studio/systems';
+import { getSystem, getSystems, loadSystemStyles, systemKeyFromIdentity, systemPath } from '#studio/systems';
 const PROTOTYPE_SYSTEMS = getSystems({ role: 'prototype' });
 const SYSTEM_SPECS = getSystems();
 import { APP_NAME } from '@/platform/app/data/config';
@@ -47,7 +47,7 @@ async function loadSystemPage(params: { system: string; page?: string; _splat?: 
     throw notFound();
   }
   // Preload the layout too, so its initial Suspense boundary does not flash blank.
-  await SystemsPage.preload?.();
+  await Promise.all([SystemsPage.preload?.(), loadSystemStyles(SYSTEM_SPECS[system]!.themeClass)]);
   const manifest = await loadManifest();
   const proto = manifest.systemContent.find(p => p.id === contentId(system, params.page ?? ''));
   if (proto) {
@@ -108,7 +108,11 @@ export default {
           getParentRoute: () => systemsRoute,
           path: '/',
           head: () => ({ meta: [{ title: `Systems — ${APP_NAME}` }] }),
-          loader: () => SystemsIndex.preload?.(),
+          loader: () =>
+            Promise.all([
+              SystemsIndex.preload?.(),
+              ...Object.values(PROTOTYPE_SYSTEMS).map(system => loadSystemStyles(system.themeClass)),
+            ]),
           component: () => (
             <Suspense fallback={null}>
               <SystemsIndex />

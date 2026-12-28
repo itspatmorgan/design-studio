@@ -20,7 +20,21 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../.
 const STYLESHEET = path.join(ROOT, 'src', 'platform', 'app', 'styles.css');
 // The themes' fonts, apart from the styles, which are replaced as someone works (see the file).
 const FONTS = path.join(ROOT, 'src', 'platform', 'app', 'fonts.css');
-const fileOf = id => path.resolve(id.split('?')[0]);
+// Vite reads a stylesheet imported for its address (`?url`) as a module of its own, with no CSS in it.
+const fileOf = id => (/[?&]url\b/.test(id) ? '' : path.resolve(id.split('?')[0]));
+
+// In a build, each prototype system's styles are a stylesheet of their own, so a page downloads and applies only the
+// ones it shows (src/platform/app/systems/systemStyles.ts). Each is this same stylesheet, built with `?system=<theme
+// class>` and cut down to that system's rules; styles.css keeps the rest. The dev server and a downloaded prototype,
+// which is one page, keep everything in one stylesheet.
+const STYLES_MODULE = 'virtual:studio-system-styles';
+const systemOf = id => new URLSearchParams(id.split('?')[1] ?? '').get('system');
+const systemClasses = () => [
+  ...inventories(true)
+    .filter(system => system.role === 'prototype')
+    .map(system => system.themeClass),
+  'prototype-unstyled',
+];
 export function inventories(deploy = false) {
   return Object.entries(SYSTEM_SPECS)
     .filter(([id, spec]) => systemRegistered(CONFIG, id, spec.role) && (!deploy || spec.status !== 'archived'))
@@ -54,6 +68,7 @@ function validateThemes() {
 }
 
 let deploy = false;
+let apart = false;
 export default function css() {
   return {
     name: 'studio-css',
@@ -61,6 +76,19 @@ export default function css() {
     configResolved(config) {
       refreshSystems();
       deploy = config.command === 'build';
+      apart = deploy && !process.env.STUDIO_DOWNLOAD;
+    },
+    resolveId(id) {
+      if (id === STYLES_MODULE) return `\0${STYLES_MODULE}`;
+    },
+    load(id) {
+      if (id !== `\0${STYLES_MODULE}`) return;
+      const classes = apart ? systemClasses() : [];
+      const file = STYLESHEET.split(path.sep).join('/');
+      return [
+        ...classes.map((name, i) => `import url${i} from ${JSON.stringify(`${file}?system=${name}&url`)};`),
+        `export default {${classes.map((name, i) => `${JSON.stringify(name)}: url${i}`).join(', ')}};`,
+      ].join('\n');
     },
     handleHotUpdate(ctx) {
       if (ctx.file.endsWith('.css')) {
@@ -128,6 +156,39 @@ export function scopedUtilities() {
       });
       root.removeAll();
       root.append(scoped.nodes);
+      const id = root.source?.input.file ?? '';
+      if (apart && fileOf(id) === STYLESHEET) keepSystem(root, systemClasses(), systemOf(id));
     },
   };
+}
+
+/** Cuts the whole stylesheet down to one system's rules (`keep`, its theme class), or to what belongs to none of them.
+ * A system owns its utilities' `@scope` and the unlayered rules that start at its theme class. Anything else, such as
+ * a rule for two systems, stays with the styles every page has. */
+export function keepSystem(root, classes, keep) {
+  const starts = (selector, name) => new RegExp(`^\\(?\\s*\\.${name}(?![\\w-])`).test(selector.trim());
+  const ownerOf = node => {
+    if (node.type === 'rule')
+      return classes.find(name => name !== 'prototype-unstyled' && node.selectors.every(s => starts(s, name)));
+    if (node.type !== 'atrule') return undefined;
+    if (node.name === 'scope') return classes.find(name => starts(node.params, name));
+    if (!['media', 'supports', 'container'].includes(node.name) || !node.nodes) return undefined;
+    const owners = new Set(node.nodes.filter(child => child.type !== 'comment').map(ownerOf));
+    return owners.size === 1 ? [...owners][0] : undefined;
+  };
+  // A system's stylesheet comes first in the page, so it has to put the layers in the order the styles do.
+  const layers = new Set();
+  root.walkAtRules('layer', layer => {
+    if (layer.parent === root) for (const name of layer.params.split(',')) if (name.trim()) layers.add(name.trim());
+  });
+  const cut = parent => {
+    for (const node of [...parent.nodes]) {
+      if (node.type === 'atrule' && node.name === 'layer' && node.params === 'utilities' && node.nodes) {
+        cut(node);
+        if (!node.nodes.length) node.remove();
+      } else if ((ownerOf(node) ?? null) !== (keep ?? null)) node.remove();
+    }
+  };
+  cut(root);
+  if (keep && layers.size) root.prepend(postcss.atRule({ name: 'layer', params: [...layers].join(', ') }));
 }

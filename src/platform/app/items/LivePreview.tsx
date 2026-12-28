@@ -20,6 +20,7 @@ export function LivePreview({
   interactive = false,
   still = false,
   pictureOnly = false,
+  first,
 }: {
   /** The file, and the prototype it's in: until both are loaded, only its picture shows. */
   origin?: ArtifactContext;
@@ -39,6 +40,8 @@ export function LivePreview({
   still?: boolean;
   /** Show only its picture for now, so the live view can start when nothing else is moving. */
   pictureOnly?: boolean;
+  /** The page opens on it, so its picture downloads ahead of the rest. */
+  first?: boolean;
 }) {
   // Its picture shows until the preview has drawn, or without one a quiet placeholder with its icon, and the preview fades
   // in over it once it has drawn, its pictures included. One that fails leaves it there, except where it's worked on
@@ -52,7 +55,7 @@ export function LivePreview({
   return (
     <div ref={frame} className='relative h-full w-full'>
       {picture ? (
-        <CoverPicture coverKey={picture} className='absolute inset-0 h-full w-full' />
+        <CoverPicture coverKey={picture} first={first} className='absolute inset-0 h-full w-full' />
       ) : (
         <div aria-hidden className='absolute inset-0 grid place-items-center bg-muted'>
           {icon && <CoverIcon icon={icon} />}

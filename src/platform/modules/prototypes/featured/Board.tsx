@@ -53,6 +53,7 @@ function Work({
   still?: boolean;
   interactive?: boolean;
   pictureOnly?: boolean;
+  first?: boolean;
 } & Box) {
   return (
     <LivePreview
@@ -137,6 +138,7 @@ function rowsOf(tiles: FeaturedItem[]) {
 
 function Tile({
   tile,
+  first,
   origin,
   dimmed,
   paused,
@@ -147,6 +149,8 @@ function Tile({
   menu,
 }: {
   tile: FeaturedItem;
+  /** It leads the board. */
+  first: boolean;
   origin?: ArtifactContext;
   dimmed: boolean;
   paused: boolean;
@@ -197,6 +201,7 @@ function Tile({
           height={(width * h) / w}
           still={!visible || paused}
           pictureOnly={pictureOnly}
+          first={first}
         />
       </div>
       {/* The name sits in the corner. Where there's a pointer it fades in on hover or focus, so the board reads as pictures
@@ -898,6 +903,7 @@ export function Board({ manifest }: { manifest: Manifest }) {
               <Tile
                 key={tile.id}
                 tile={tile}
+                first={i === 0}
                 origin={origins[tile.id]}
                 dimmed={hovered !== null && hovered !== i}
                 paused={resting}
