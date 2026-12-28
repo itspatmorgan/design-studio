@@ -231,11 +231,24 @@
   align-items: center;
   gap: 2px;
   padding: 6px;
-  background: var(--chrome-surface);
-  backdrop-filter: blur(var(--blur-xs));
+  position: relative;
+  isolation: isolate;
   /* Excalidraw fills these buttons with --color-surface-low; hover uses -high. */
   --color-surface-low: transparent;
   --color-surface-high: var(--chrome-hover);
+}
+
+/* The surface is a layer behind, like the toolbar's: a blur on the bar itself makes Safari place the zoom menu, which
+   opens inside it, off the screen. */
+.canvas .excalidraw .zoom-actions::before,
+.canvas .excalidraw .undo-redo-buttons::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--chrome-surface);
+  backdrop-filter: blur(var(--blur-xs));
 }
 
 .canvas .excalidraw .zoom-actions .ToolIcon,

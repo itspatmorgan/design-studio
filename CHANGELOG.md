@@ -1,5 +1,27 @@
 # Changelog
 
+## Unreleased
+
+## 0.10.0 (2026-12-28)
+
+Canvases are better at showing how a prototype flows, and a published studio opens faster on a phone.
+
+- Ask your agent for a user flow of a prototype. It clicks through the prototype first, then lays out the real views on a canvas, with the choices, the branches, and what happens when a step fails. The canvas shows only what it saw work.
+- Agents can draw stepped arrows on a canvas, which turn corners, so a flow with branches is easy to follow. Moving a step keeps its arrows stepped. Straight is still the default.
+- A canvas has a minimap. Turn it on beside the zoom level, and drag in it to move around. It starts off each time a canvas opens.
+- Zoom on a canvas is a menu now: click the zoom level to zoom in or out, fit everything, or reset. Scrolling and the keyboard work as before. In a narrow window, the tools that don't fit are under **⋮**, where some used to be cut off.
+- A published studio opens faster on a phone, because a page downloads only the design systems it shows. On a simulated slow phone, the first large picture on a studio with several systems arrived in about 6.3 seconds, down from about 8.3. Builds take a little longer, since each system's styles are now made separately.
+- Dragging a shape keeps its arrows on its edge. Before, arrows an agent drew jumped to the middle of the shape, over their labels. Arrows already on your canvases keep the old behavior until they're joined again.
+- Text no longer flashes in another font when you save a view.
+- A diagram opens whole, at a readable size, and zooms out. Before, it always filled the page and couldn't go smaller. **Fit diagram** still fills the page.
+- A new Mermaid flowchart on a canvas keeps the arrows it asks for, and curved ones no longer come out angular. With no setting, its arrows are curved, as Excalidraw draws them.
+
+### Updating from 0.9.0
+
+- Run `pnpm install`, since Excalidraw moves to a newer build, then `pnpm studio sync` to add the user flow skill.
+- If you patch or extend Excalidraw in `pnpm-workspace.yaml`, move your changes to `0.18.0-6917251`. Its `packageExtensions` entries are no longer needed.
+- In your own modules, draw a design system's content inside `ThemeScope` from `#studio/systems`, which waits for that system's styles. If a module puts a system's theme class on an element itself, call `loadSystemStyles` with that class first. Without it, the content has no styles in a published studio, though it looks right while you work.
+
 ## 0.9.0 (2026-12-27)
 
 Design Studio makes your images now, and keeps your large files. Draw link previews, article covers and other visuals from your design system, and use video and sound in your work without filling up Git.
