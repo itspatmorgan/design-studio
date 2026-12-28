@@ -270,6 +270,11 @@ export function arrowEnds(from: El, to: El) {
   return { start, end };
 }
 
+// How an arrow's end is joined to an element: aimed at its center and stopped at its edge ("orbit"), so the
+// arrow stays on the edge wherever either is dragged. Without a mode, Excalidraw guesses one from where the
+// end sits, and takes an end on the edge as one drawn inside: dragging then pulls it to the center.
+export const joinTo = (el: El) => ({ elementId: el.id, mode: 'orbit', fixedPoint: [0.5, 0.5] });
+
 // An element with its version raised, so an open canvas takes the change instead of keeping its own.
 export function bump(el: El, patch: El = {}): El {
   return { ...el, ...patch, version: (el.version ?? 0) + 1, versionNonce: random() };
