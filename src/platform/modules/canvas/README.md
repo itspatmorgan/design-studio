@@ -81,6 +81,7 @@ Canvas declares `systemUsage: 'independent'`. Its scene remains readable locally
 | `CanvasOpening.tsx` | The shared opening lifecycle and status surface for pages and document embeds |
 | `camera.ts` | Where a canvas opens: where you left it, or fitted to its content |
 | `tools.ts` | The agent tools, defined once: what each does and takes (`help`), and running them on a list of elements. Pure |
+| `route.ts` | The way a stepped arrow takes between two elements: its sides, its turns, and where its label goes. Pure, for the tools |
 | `elements.ts`, `slim.ts` | Building blocks for the tools (colors, text sizes, arrows), and the small stable stored form. Pure, shared with the command line |
 | `agent.ts` | The tools in the open canvas: `window.__studioCanvas`, dev only |
 | `cli.ts` | The same tools on the file, for agents with no browser: `pnpm canvas` |

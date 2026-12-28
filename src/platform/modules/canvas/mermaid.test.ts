@@ -58,6 +58,21 @@ test('mermaid keeps what the layout needs: small shapes, top labels, groups and 
   );
 });
 
+test('mermaid keeps the way a flowchart draws its arrows: stepped, curved, or straight', async () => {
+  const arrows = async (curve: string) =>
+    (
+      await mermaid(
+        [],
+        `%%{init: {"flowchart": {"curve": "${curve}"}}}%%\nflowchart LR\n  a --> b\n  a --> c\n  b --> d\n  c --> d`,
+      )
+    ).elements.filter(el => el.type === 'arrow');
+  const stepped = await arrows('step');
+  assert.ok(stepped.every(el => el.elbowed && el.roundness === null));
+  assert.ok(stepped.some(el => el.points.length > 2));
+  assert.ok((await arrows('basis')).every(el => !el.elbowed && el.roundness));
+  assert.ok((await arrows('linear')).every(el => !el.elbowed));
+});
+
 test('mermaid says what it cannot draw', async () => {
   await assert.rejects(
     mermaid([], 'pie\n  "a" : 1'),
