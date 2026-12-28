@@ -8,7 +8,7 @@ export default {
   id: 'visuals',
   label: 'Visuals',
   version: '0.1.0',
-  requires: '0.8.0',
+  requires: '0.9.0',
   description:
     'Make images for your site, posts and articles from your design system, compare versions and export them.',
   // exports.json is the record of a prototype's saved exports.
