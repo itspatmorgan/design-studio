@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.9.0 (2026-12-27)
+
+Design Studio makes your images now, and keeps your large files. Draw link previews, article covers and other visuals from your design system, and use video and sound in your work without filling up Git.
 
 - Visuals makes images for your site, posts and articles from your design system. Choose **New visual** in a prototype, and your agent draws it in code at an exact size, with your real components. Compare versions side by side, pick one, and leave a direction for the next. Then export WebP, JPEG or PNG files, or save them to the cloud when Media is on. It comes with six kinds of visual, such as link previews and article covers, and you can add your own to your design system. The sample Echo website has one to look at. See [Visuals](src/platform/modules/visuals/README.md).
 - Media keeps video, recordings and other large files out of Git, in storage your team owns. Put a file in a folder named `hosted-media` beside your work and use it as usual: it uploads by itself, teammates and builds download it by themselves, and whoever can open your repository can see it. Images dropped on a canvas go there too. A published site plays video and sound straight from that storage, so they work in Safari and at any size up to 100 MB, wherever the site is hosted. Pictures of your pages, which cards and canvases show, are kept there as well, so each is taken once for the whole team. Ask your agent to set up Media, or run `pnpm media setup`: it makes everything in your own Cloudflare account, free up to 10 GB, and gives you a link for each step only you can do. It's off until then, and nothing else changes for a studio without it. A team that must keep files elsewhere can [bring its own host](src/platform/modules/media/README.md#another-host), with `pnpm media test` to check it.
@@ -10,6 +12,7 @@
 - A view can start from settings in a shared link: `useSearchParams` from `@module/prototypes` reads the address it was opened at.
 - Duplicating a prototype keeps the cover and share picture you picked. Before, the copy went back to its first view.
 - Names in the navigation and on cards keep small words small and contractions whole: `creation-and-output` reads **Creation and Output**.
+- Two packages Design Studio installs, `nanoid` and `postcss-selector-parser`, move to versions with their security fixes.
 - When Studio settings can't be saved, the reason shows beside **Save changes**. Before, it showed at the top of the page, out of sight.
 
 ### Updating from 0.8.0

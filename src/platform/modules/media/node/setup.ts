@@ -195,13 +195,15 @@ async function findAccount({
   );
 }
 
-// A new address takes a moment to reach every part of Cloudflare, and so does a new version.
+// A new address takes a moment to reach every part of Cloudflare, and so does a new version. Until it has, some requests
+// get the old one, and the test that follows would blame the gateway for it, so several have to agree.
 async function answering(gateway: string, version: string, patience: number) {
   const until = Date.now() + patience;
   let why = '';
   for (;;) {
     try {
-      if ((await readAccess(gateway)).version === version) return;
+      const answers = await Promise.all(Array.from({ length: 5 }, () => readAccess(gateway)));
+      if (answers.every(answer => answer.version === version)) return;
       why = 'It still answers as the one before.';
     } catch (e) {
       why = (e as Error).message;

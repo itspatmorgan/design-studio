@@ -104,7 +104,7 @@ A published site carries copies of its hosted images and other files. Video, sou
 
 - **Import the file as usual.** In a published build the import gives its address on the gateway, and on your computer the file itself. This is for files a view imports, `?url` included. One in `public/`, or named in CSS or with `new URL()`, is copied into the site like any other file.
 - **Anyone with that address can play the file**, as with a file on a public site, until it's deleted. If your site needs a sign-in, the page does and the address doesn't: keep video that must stay private out of a published prototype. The address is signed, so knowing a file's hash isn't enough to find it.
-- **A page that reads the picture out of a video**, such as one that draws it into a canvas, needs `crossOrigin="anonymous"` on the `<video>`, since the file comes from another address.
+- **A page that reads a video's picture or a file's sound**, such as one that draws a video into a canvas or passes sound through Web Audio (`createMediaElementSource`), needs `crossOrigin="anonymous"` on the `<video>` or `<audio>`, set before its `src`, since the file comes from another address. Without it the canvas refuses the picture and the sound is silent, in the published site only.
 - A published site keeps playing a file while something still uses it ([Deleting](#deleting)). A site published from a branch that's gone loses its video `keepDays` later.
 
 ## Deleting

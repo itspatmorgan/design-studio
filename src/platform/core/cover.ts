@@ -122,6 +122,6 @@ export type ModuleCoverRequest = {
   inputs: string[];
   /** Files it's drawn from whose own contents `parts` already stands for: only what they import counts. */
   importsOf?: string[];
-  /** Settings for its page's address, as a shared link opens it with, such as "format=share-card". */
+  /** Settings for its page's address, as a shared link opens it with, such as "format=link-preview". */
   search?: string;
 };

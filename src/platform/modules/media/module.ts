@@ -8,7 +8,7 @@ export default {
   id: 'media',
   label: 'Media',
   version: '0.1.0',
-  requires: '0.8.0',
+  requires: '0.9.0',
   description:
     'Keep video, recordings and other large files out of Git, in storage your team owns. Ask your agent to set it up.',
   optional: true,
