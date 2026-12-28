@@ -16,13 +16,13 @@
 // deletes the ones nothing wants (ModuleBuild.pictures).
 // --deploy: what the published site's cards want, which leaves out what's archived.
 import { buildManifest } from '../build/build-manifest.js';
+import { ensureBrowser } from '../lib/browser.ts';
 import { writeLinkPages } from '../build/vite-social-metadata-plugin.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
   COVERS_DIR,
   captureCovers,
-  ensureBrowser,
   fetchKept,
   fetchPublished,
   lastCovers,

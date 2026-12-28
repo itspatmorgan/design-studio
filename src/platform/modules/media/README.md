@@ -40,6 +40,10 @@ Cards, canvases and shared links show pictures of pages ([Covers](../prototypes/
 
 A picture is named by the key of what it was drawn from, so nothing about it is in Git, and an edit simply asks for another name. One that can't be fetched or kept never stops anything: the card draws its page live, or the picture is taken again.
 
+## Marks beside files
+
+On a prototype's Overview and wherever another module shows a file, a hosted file says where it stands: in the cloud, not there yet, changed since, or not on this computer. The platform asks for this with `useFileStatus` ([app.tsx](app.tsx)), so a module that saves files needs to know nothing about Media, and shows no marks without it.
+
 ## Setup
 
 One person does this once, with `pnpm media setup`; everyone else needs nothing. It goes as far as it can and stops at the first thing only a person can do, with the page to do it on. Run it again to carry on. What a person does:

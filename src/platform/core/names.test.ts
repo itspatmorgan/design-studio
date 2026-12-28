@@ -15,5 +15,5 @@ test('the first and last words keep their capital', () => {
   assert.equal(nameFrom('the-street'), 'The Street');
   assert.equal(nameFrom('04-the-street'), '04 The Street');
   assert.equal(nameFrom('what-to'), 'What To');
-  assert.equal(nameFrom('missed_threats'), 'Missed Threats');
+  assert.equal(nameFrom('launch_post'), 'Launch Post');
 });

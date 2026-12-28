@@ -21,7 +21,7 @@ Open a screen from its preview header to try it yourself. The previews stay conn
 
 ### 2. Try the experience
 
-Open [Overview](app/overview.tsx), then choose **Open issues** to explore the [Feedback inbox](app/feedback-inbox.tsx). Add feedback, open an item in [Feedback detail](app/feedback-detail.tsx), and try changing its status or adding a note.
+Open [Overview](app/overview.tsx), then choose **Open issues** to explore the [Feedback inbox](app/feedback-inbox.tsx). Add feedback, open an item in [Feedback detail](app/feedback-detail.tsx), and try changing its status or adding a note. With the studio running on your computer, Overview also has a panel of dials: change its tiles and bars as you watch, then save the values to its code.
 
 This is sample data, so you can experiment freely. Reloading the page resets it.
 
@@ -45,7 +45,7 @@ The [Feedback flow](discovery/feedback-flow.mermaid) maps the experience, while 
 
 ## Make it your own
 
-This prototype uses the **Product** system for its components and visual style. Its sibling, [Echo website](/prototypes/2h7mkxzppqfjv1xv/artifacts/1hz1pr0jff6c71bh), is the same product's marketing site, built with the **Marketing** system. The two share Echo's brand, the way an in-house team's product and website would.
+This prototype uses the **Product** system for its components and visual style. Its sibling, [Echo website](/prototypes/2h7mkxzppqfjv1xv/artifacts/1hz1pr0jff6c71bh), is the same product's marketing site, built with the **Marketing** system. The two share Echo's brand, the way an in-house team's product and website would. Open it to see two designs of one page side by side, and **visuals**: the images that go with the page, made version by version.
 
 Work with your agent to try a change, such as adding a due date or exploring a different inbox layout. Share what you want to improve and point your agent to Project context so it understands the idea behind the request. You can review the result here and guide the next change.
 

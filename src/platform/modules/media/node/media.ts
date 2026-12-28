@@ -130,6 +130,31 @@ export async function hashFile(file: string): Promise<string> {
   return hash.digest('hex');
 }
 
+type Kept = ReturnType<typeof wasKept>;
+
+// Whether the bucket and this copy agree about one hosted file. `entry` is what its manifest says, if it's in it.
+async function stateOf(full: string, entry: Entry | undefined, kept: Kept): Promise<State> {
+  if (!fs.existsSync(full)) return 'missing here';
+  const sha256 = await hashFile(full);
+  if (!entry) return kept(full, sha256) ? 'left over' : 'not uploaded';
+  if (sha256 === entry.sha256) return 'uploaded';
+  return kept(full, sha256) ? 'out of date' : 'changed here';
+}
+
+/** How each of these files (repository paths) stands, for the hosted ones; the rest are left out. */
+export async function fileStates(root: string, files: readonly string[]): Promise<Record<string, State>> {
+  const states: Record<string, State> = {};
+  const kept = wasKept(root);
+  for (const file of files) {
+    const full = path.resolve(root, file);
+    const folder = hostedFolderOf(full);
+    if (!folder || !full.startsWith(root + path.sep)) continue;
+    const entry = readManifest(folder).files[path.relative(folder, full).split(path.sep).join('/')];
+    if (entry || fs.existsSync(full)) states[file] = await stateOf(full, entry, kept);
+  }
+  return states;
+}
+
 /** Each hosted file, here or in a manifest, and whether the bucket and this copy agree. */
 export async function status(root: string): Promise<Row[]> {
   const rows: Row[] = [];
@@ -140,17 +165,9 @@ export async function status(root: string): Promise<Row[]> {
     for (const name of [...names].sort()) {
       const full = path.join(folder, name);
       const entry = files[name];
-      const here = fs.existsSync(full) ? fs.statSync(full).size : undefined;
-      const file = path.relative(root, full);
-      if (here === undefined) {
-        rows.push({ file, state: 'missing here', size: entry!.size });
-        continue;
-      }
-      const sha256 = await hashFile(full);
-      if (!entry) rows.push({ file, state: kept(full, sha256) ? 'left over' : 'not uploaded', size: here });
-      else if (sha256 !== entry.sha256)
-        rows.push({ file, state: kept(full, sha256) ? 'out of date' : 'changed here', size: here });
-      else rows.push({ file, state: 'uploaded', size: entry.size });
+      const state = await stateOf(full, entry, kept);
+      const size = state === 'missing here' ? entry!.size : fs.statSync(full).size;
+      rows.push({ file: path.relative(root, full), state, size });
     }
   }
   return rows;
