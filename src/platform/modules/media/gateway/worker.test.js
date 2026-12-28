@@ -16,7 +16,17 @@ function bucket() {
   return {
     objects,
     head: async key => (objects.has(key) ? { size: objects.get(key).length } : null),
-    get: async key => (objects.has(key) ? { size: 3, httpEtag: '"e"', body: objects.get(key) } : null),
+    // As R2 answers: the part a Range header names, the whole object without one, and an error for a part it doesn't have.
+    get: async (key, { range } = {}) => {
+      const body = objects.get(key);
+      if (!body) return null;
+      const [, from, to] = /^bytes=(\d*)-(\d*)$/.exec(range?.get('range') ?? '') ?? [];
+      const offset = from ? Number(from) : to ? Math.max(0, body.length - Number(to)) : 0;
+      const end = from && to ? Math.min(Number(to) + 1, body.length) : body.length;
+      if (offset >= end) throw new Error('The requested range is not satisfiable (10039)');
+      const part = body.subarray(offset, end);
+      return { size: body.length, httpEtag: '"e"', body: part, range: { offset, length: part.length } };
+    },
     put: async (key, body) => objects.set(key, new Uint8Array(await new Response(body).arrayBuffer())),
     delete: async key => objects.delete(key),
     list: async ({ prefix }) => ({
@@ -267,4 +277,60 @@ test('a picture: writers keep and replace it, readers read it, and only an Admin
   assert.deepEqual((await (await as('admin', 'GET', { path: '/files' })).json()).files, [], 'not a file');
   assert.equal((await as('admin', 'DELETE')).status, 204);
   assert.equal(MEDIA.objects.size, 0);
+});
+
+test('a reader gets an address anyone can play a file at, whole or in part, until it is deleted', async () => {
+  github = {
+    reader: { private: true, permissions: { pull: true, push: false } },
+    other: { private: true, permissions: { pull: true, push: false } },
+  };
+  const MEDIA = bucket();
+  MEDIA.objects.set(`sha256/${HASH}`, new Uint8Array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]));
+  const get = (path, headers = {}, method = 'GET') =>
+    worker.fetch(new Request(new URL(path, ORIGIN), { method, headers }), { MEDIA, REPO, VISIBILITY: 'private' });
+  const link = async (token, name = `${HASH}.mp4`) => {
+    const answer = await get(`/links/${name}`, { authorization: `Bearer ${token}` });
+    return answer.ok ? (await answer.json()).address : answer.status;
+  };
+  assert.equal((await get(`/links/${HASH}.mp4`)).status, 401);
+  assert.equal(await link('reader', `${'b'.repeat(64)}.mp4`), 404, 'only for a file that is here');
+  const address = await link('reader');
+  assert.ok(address.startsWith(`${ORIGIN}/play/`));
+  assert.equal(await link('other'), address, 'the same each time, so a build changes only when the file does');
+
+  const whole = await get(address);
+  assert.equal(whole.status, 200);
+  assert.equal(whole.headers.get('content-type'), 'video/mp4');
+  assert.equal(whole.headers.get('content-length'), '10');
+  assert.equal((await whole.arrayBuffer()).byteLength, 10);
+  const parts = [
+    ['bytes=0-1', 'bytes 0-1/10', [0, 1]],
+    ['bytes=7-', 'bytes 7-9/10', [7, 8, 9]],
+    ['bytes=-2', 'bytes 8-9/10', [8, 9]],
+    ['bytes=8-100', 'bytes 8-9/10', [8, 9]],
+  ];
+  for (const [range, said, bytes] of parts) {
+    const part = await get(address, { range });
+    assert.equal(part.status, 206, range);
+    assert.equal(part.headers.get('content-range'), said);
+    assert.equal(part.headers.get('content-length'), String(bytes.length));
+    assert.deepEqual([...new Uint8Array(await part.arrayBuffer())], bytes);
+  }
+  const past = await get(address, { range: 'bytes=10-' });
+  assert.equal(past.status, 416);
+  assert.equal(past.headers.get('content-range'), 'bytes */10');
+  assert.equal((await get(address, { range: 'bytes=0-1,4-5' })).status, 200, 'several parts at once: the whole file');
+  const head = await get(address, {}, 'HEAD');
+  assert.equal(head.headers.get('content-length'), '10');
+  assert.equal((await get(address, {}, 'DELETE')).status, 405);
+
+  // The signature is for this file, played as this.
+  assert.equal((await get(address.replace(/\/play\/[0-9a-f]{64}/, `/play/${'0'.repeat(64)}`))).status, 404);
+  assert.equal((await get(address.replace('.mp4', '.html'))).status, 404);
+  assert.equal((await get(address.replace(HASH, 'b'.repeat(64)))).status, 404);
+  const page = await get(await link('reader', `${HASH}.html`));
+  assert.equal(page.headers.get('content-type'), 'application/octet-stream', 'never a page');
+
+  MEDIA.objects.delete(`sha256/${HASH}`);
+  assert.equal((await get(address)).status, 404);
 });

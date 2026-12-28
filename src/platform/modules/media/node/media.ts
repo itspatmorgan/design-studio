@@ -381,7 +381,8 @@ export function githubToken(): string | undefined {
   return undefined;
 }
 
-function accessHint(status: number) {
+/** What to do about a gateway's refusal. */
+export function accessHint(status: number) {
   if (status === 401 || status === 403)
     return 'The gateway doesn’t accept this machine’s GitHub sign-in. Run `pnpm media setup --check` to see why.';
   if (status === 413) return 'The file is over what the gateway takes at once. Make it smaller.';

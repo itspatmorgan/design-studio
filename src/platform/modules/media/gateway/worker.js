@@ -6,6 +6,8 @@
 //   PUT      /files/<sha256>   store a file; the bucket refuses bytes that don't match the hash
 //   DELETE   /files/<sha256>   delete a stored file (cleanup and purge)
 //   GET      /files?cursor=    what's stored, a page at a time: { files: [{ sha256, size, uploaded }], cursor }
+//   GET      /links/<sha256>.<ext>   for a published site: { address }, where anyone can play or download that file
+//   GET|HEAD /play/<signature>/<sha256>.<ext>   that address, answering for part of a file, as Safari needs
 //   GET|HEAD /pictures/<name>  a card's picture, which the studio can always take again (node/pictures.ts)
 //   PUT      /pictures/<name>  keep one, or replace it
 //   DELETE   /pictures/<name>  delete one (cleanup)
@@ -21,6 +23,8 @@
 // - A GitHub Actions OIDC token whose `repository` is REPO may read, so the studio's own CI can build with its media.
 //   A fork's pull request gets no such token. One from a workflow run of the default branch (BRANCH) may also keep
 //   pictures, never files, so the ones a deploy takes reach everyone.
+// Whoever may read a file may link to it, as they could publish a copy. The link is signed, because a public repository
+// lists its files' hashes, and works until the file is deleted.
 // With VISIBILITY "public", anyone may read; writing still needs push access.
 // Deleting and listing are for keeping the bucket clean (`pnpm media prune` and `purge`), so they're narrower: an Admin
 // of the repository, or the studio's cleanup workflow (CLEANUP_WORKFLOW) running from its default branch (BRANCH).
@@ -30,6 +34,22 @@ const ACCESS_TTL = 300; // seconds an answer from GitHub is reused
 const OIDC_ISSUER = 'https://token.actions.githubusercontent.com';
 const CLEANUP_WORKFLOW = '.github/workflows/media-cleanup.yml';
 const PREFIX = 'sha256/';
+const LINK = /^\/links\/(([0-9a-f]{64})\.[a-z0-9]{1,8})$/;
+const PLAY = /^\/play\/([0-9a-f]{64})\/(([0-9a-f]{64})\.([a-z0-9]{1,8}))$/;
+// Where the bucket keeps what links are signed with.
+const LINK_KEY = 'keys/links';
+const PLAYED = {
+  mp4: 'video/mp4',
+  m4v: 'video/mp4',
+  mov: 'video/quicktime',
+  webm: 'video/webm',
+  mp3: 'audio/mpeg',
+  m4a: 'audio/mp4',
+  aac: 'audio/aac',
+  wav: 'audio/wav',
+  ogg: 'audio/ogg',
+  flac: 'audio/flac',
+};
 const PICTURES = 'pictures/';
 // A picture's name: the key of what it was drawn from, which of its versions it is, and an image type.
 const PICTURE = /^\/pictures\/([0-9a-f]{64}-[a-z0-9-]+\.(?:webp|png|jpg))$/;
@@ -41,6 +61,10 @@ const TRUSTED_EVENTS = ['push', 'schedule', 'workflow_dispatch'];
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    const played = url.pathname.match(PLAY);
+    if (played) return play(request, env, played);
+
     const caller = await access(request, env, url.origin);
 
     if (url.pathname === '/access' && request.method === 'GET')
@@ -78,6 +102,14 @@ export default {
         })),
         cursor: page.truncated ? page.cursor : null,
       });
+    }
+
+    const link = url.pathname.match(LINK);
+    if (link) {
+      if (!caller.read) return denied(caller);
+      if (request.method !== 'GET') return text(405, 'Use GET.');
+      if (!(await env.MEDIA.head(`${PREFIX}${link[2]}`))) return text(404, 'Not in the bucket.');
+      return Response.json({ address: `${url.origin}/play/${await sign(env.MEDIA, link[1])}/${link[1]}` });
     }
 
     const picture = url.pathname.match(PICTURE);
@@ -123,6 +155,65 @@ export default {
     return text(405, 'Use GET, HEAD, PUT or DELETE.');
   },
 };
+
+// A file at the address a published site has for it. A browser plays and seeks by asking for parts of it.
+async function play(request, env, [, signature, name, hash, extension]) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return text(405, 'Use GET or HEAD.');
+  const key = `${PREFIX}${hash}`;
+  if (signature !== (await sign(env.MEDIA, name))) return text(404, 'Not found.');
+  const part = /^bytes=(\d+-\d*|-\d+)$/.test(request.headers.get('range') ?? '');
+  const headers = new Headers({
+    // Anything that isn't played is a download, so nothing kept here opens as a page.
+    'content-type': PLAYED[extension] ?? 'application/octet-stream',
+    'x-content-type-options': 'nosniff',
+    'accept-ranges': 'bytes',
+    // The site is on another address, and may draw the video or read the file.
+    'access-control-allow-origin': '*',
+    // Not for good, though the bytes never change: a deleted file should stop playing.
+    'cache-control': 'public, max-age=86400',
+  });
+  let object;
+  try {
+    object =
+      request.method === 'HEAD'
+        ? await env.MEDIA.head(key)
+        : await env.MEDIA.get(key, part ? { range: request.headers } : undefined);
+  } catch (e) {
+    const whole = part && (await env.MEDIA.head(key));
+    if (!whole) throw e;
+    // The bucket has no such part.
+    headers.set('content-range', `bytes */${whole.size}`);
+    headers.delete('cache-control');
+    return new Response(null, { status: 416, headers });
+  }
+  if (!object) return text(404, 'Not found.');
+  headers.set('etag', object.httpEtag);
+  if (request.method === 'HEAD' || !part) {
+    headers.set('content-length', String(object.size));
+    return new Response(request.method === 'HEAD' ? null : object.body, { headers });
+  }
+  const { offset, length } = object.range;
+  headers.set('content-range', `bytes ${offset}-${offset + length - 1}/${object.size}`);
+  headers.set('content-length', String(length));
+  return new Response(object.body, { status: 206, headers });
+}
+
+// The key links are signed with is made the first time one is asked for (setup's own test does) and stays in the bucket,
+// where only this gateway reads it.
+const linkKeys = new WeakMap();
+async function sign(bucket, name) {
+  if (!linkKeys.has(bucket)) {
+    let kept = await bucket.get(LINK_KEY);
+    if (!kept) {
+      await bucket.put(LINK_KEY, crypto.getRandomValues(new Uint8Array(32)));
+      kept = await bucket.get(LINK_KEY);
+    }
+    const raw = await new Response(kept.body).arrayBuffer();
+    const key = await crypto.subtle.importKey('raw', raw, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    linkKeys.set(bucket, key);
+  }
+  return hex(await crypto.subtle.sign('HMAC', linkKeys.get(bucket), new TextEncoder().encode(name)));
+}
 
 // A picture's name says what it was drawn from, not what its bytes are, so whoever may keep one may replace it (the same
 // page, taken again).
@@ -251,8 +342,11 @@ function bytes(binary) {
 }
 
 async function sha256(value) {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
-  return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
+  return hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)));
+}
+
+function hex(buffer) {
+  return [...new Uint8Array(buffer)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
 function denied(caller) {

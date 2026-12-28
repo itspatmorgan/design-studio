@@ -20,7 +20,7 @@ Delete the file to take it out of the project. Its stored copy goes a few weeks 
 
 ## Who can see the files?
 
-The people who can open your repository on GitHub, with nothing new to sign in to. A file that a published prototype uses is as public as the site.
+The people who can open your repository on GitHub, with nothing new to sign in to. A file that a published prototype uses is as public as the site. If your site needs a sign-in, a video in it can still be played by someone who has the video's own address.
 
 ## Set it up
 

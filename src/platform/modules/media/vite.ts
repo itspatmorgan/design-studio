@@ -2,15 +2,28 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Plugin } from 'vite';
 import { readConfig } from './node/config.ts';
+import { publishedAddress } from './node/links.ts';
 import { ensureIgnored, FOLDER, forget, hostedFolderOf, MANIFEST, push } from './node/media.ts';
 
 // While the dev server runs, a file saved into a hosted-media/ folder is uploaded and recorded in its manifest. The build
-// copies hosted files into dist/ like any other file (build.ts pulled them first), and leaves out the manifests and
-// .gitignore files beside them.
+// copies hosted files into dist/ like any other file (build.ts pulled them first), except what the gateway plays
+// (node/links.ts), and leaves out the manifests and .gitignore files beside them.
 export default function media(): Plugin[] {
   const root = process.cwd();
   let outDir = '';
   return [
+    {
+      name: 'studio-media-links',
+      apply: 'build',
+      enforce: 'pre',
+      async load(id) {
+        const [file, query] = id.split('?') as [string, string?];
+        if (query && query !== 'url') return null;
+        const gateway = readConfig(root)?.gateway;
+        const address = gateway && (await publishedAddress(gateway, file));
+        return address ? `export default ${JSON.stringify(address)}` : null;
+      },
+    },
     {
       name: 'studio-media',
       configResolved(config) {

@@ -88,16 +88,20 @@ The gateway ([gateway/worker.js](gateway/worker.js)) is the only way into the bu
 - Keeping a picture needs push access too, or a GitHub Actions token from a workflow run of the default branch, started by a push, a schedule or by hand. So the pictures a deploy takes reach everyone, and a pull request's don't.
 - Listing and deleting need an Admin of the repository, or the cleanup workflow run from the default branch, so a branch can't change what it deletes.
 
-The published site carries copies of the files it uses and never contacts the gateway, so those are as public as the site.
+The published site carries copies of the images and other files it uses, so those are as public as the site. It plays video and sound from the gateway, at addresses that need no sign-in ([Publishing](#publishing)). Whoever may read a file may ask for its address, as they could publish a copy.
 
 ## Publishing
 
 The build needs a credential the gateway accepts, and so does `pnpm studio covers` after it, to keep the pictures it takes. GitHub Actions has one: give the job that builds `permissions: id-token: write` with `contents: read`, as the `build` job in `.github/workflows/checks.yml` has. A host that builds from the repository by itself, such as Cloudflare Workers Builds, Netlify or Vercel, needs a `GITHUB_TOKEN` secret that can read the repository (push, for a public one), or a build that runs in GitHub Actions.
 
-Two limits come from the host that serves the site:
+### Video, sound and very large files
 
-- **File size.** Cloudflare Workers takes static files up to 25 MB each. Compress a video for the page that plays it.
-- **Video in Safari** plays only from a server that answers for part of a file (range requests). Check that yours does before relying on video there.
+A published site carries copies of its hosted images and other files. Video, sound and any file over 25 MB stay in the bucket, and the site plays them from the gateway ([node/links.ts](node/links.ts)). Many hosts take only small files (Cloudflare Workers, 25 MB each), and Safari plays only from a server that answers for part of a file, which many hosts don't. The gateway does, so video works the same wherever the site is hosted, and deploys stay small.
+
+- **Import the file as usual.** In a published build the import gives its address on the gateway, and on your computer the file itself. This is for files a view imports, `?url` included. One in `public/`, or named in CSS or with `new URL()`, is copied into the site like any other file.
+- **Anyone with that address can play the file**, as with a file on a public site, until it's deleted. If your site needs a sign-in, the page does and the address doesn't: keep video that must stay private out of a published prototype. The address is signed, so knowing a file's hash isn't enough to find it.
+- **A page that reads the picture out of a video**, such as one that draws it into a canvas, needs `crossOrigin="anonymous"` on the `<video>`, since the file comes from another address.
+- A published site keeps playing a file while something still uses it ([Deleting](#deleting)). A site published from a branch that's gone loses its video `keepDays` later.
 
 ## Deleting
 
@@ -117,13 +121,14 @@ A gateway is a small web service that answers these, over https:
 | --- | --- |
 | `GET /access` | What the caller may do: `{ "read", "write", "pictures", "remove", "public" }`, each true or false. Answers everyone, with no credential too. |
 | `GET` or `HEAD /files/<sha256>` | The file's bytes, or 404. |
+| `GET /links/<sha256>.<ext>` | For anyone who may read the file: `{ "address" }`, where it plays without a credential until it's deleted, the same each time. The address answers range requests, as the type its extension names, to any site (`access-control-allow-origin: *`). |
 | `PUT /files/<sha256>` | Stores the body. Refuses bytes whose SHA-256 isn't the one named. |
 | `DELETE /files/<sha256>` | Deletes a file. |
 | `GET /files?cursor=` | What's stored, a page at a time: `{ "files": [{ "sha256", "size", "uploaded" }], "cursor" }`, with `cursor` null on the last page. |
 | `GET`, `HEAD`, `PUT` or `DELETE /pictures/<name>` | The same for a card's picture, named `<64 hex characters>-<version>.webp` or `.jpg`. A `PUT` replaces what's there. |
 | `GET /pictures?cursor=` | What's kept: `{ "pictures": [{ "name", "size", "uploaded" }], "cursor" }`. |
 
-The credential comes as `Authorization: Bearer <token>`: a GitHub token, or a GitHub Actions OIDC token whose audience is the gateway's address. Refuse anyone else with 401 or 403, and follow the rules in [Access](#access). [gateway/worker.js](gateway/worker.js) is a complete one in under 300 lines of standard web code; only its `env.MEDIA` calls belong to Cloudflare. Your agent can port it.
+The credential comes as `Authorization: Bearer <token>`: a GitHub token, or a GitHub Actions OIDC token whose audience is the gateway's address. Refuse anyone else with 401 or 403, and follow the rules in [Access](#access). [gateway/worker.js](gateway/worker.js) is a complete one in under 400 lines of standard web code; only its `env.MEDIA` calls belong to Cloudflare. Your agent can port it.
 
 Then:
 
@@ -142,10 +147,11 @@ Hosted files live only in the bucket, so with Media off a clone without them cou
 
 - `node/media.ts`: manifests, hashing, credentials, upload and download. Each change edits only its own entry in `media.json` as it stands on disk, under a short lock, so `pnpm media push` can run beside the dev server.
 - `node/kept.ts`: which versions this copy has already uploaded or downloaded, to tell new work from what a branch left behind.
+- `node/links.ts`: which files a published site plays from the gateway, and their addresses.
 - `node/pictures.ts`: fetches and keeps cards' pictures for the platform (`pictures` in `build.ts`).
 - `node/network.ts`: uses the proxy a cloud agent's network names.
 - `node/config.ts`: the settings. `node/setup.ts` and `node/cloudflare.ts`: setup, and what it asks of Cloudflare. `node/conformance.ts`: the gateway's test. `node/cleanup.ts`: `prune` and `purge`. `node/cli.ts`: `pnpm media`.
-- `build.ts` downloads before the manifest is built (`prepare`), and tells the platform which folders it keeps (`keeps`). `vite.ts` uploads on save and keeps the bookkeeping files out of `dist/`. `check.ts` and `uses.ts` are above.
+- `build.ts` downloads before the manifest is built (`prepare`), and tells the platform which folders it keeps (`keeps`). `vite.ts` uploads on save, gives a build the addresses of what the gateway plays, and keeps the bookkeeping files out of `dist/`. `check.ts` and `uses.ts` are above.
 - `workflows/media-cleanup.yml` is copied into the studio by setup and is the studio's from then on.
 
 After changing the gateway or its settings, run `node --test "src/platform/modules/media/**/*.test.*"`: setup's tests deploy the real gateway to a stand-in Cloudflare.
