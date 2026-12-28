@@ -55,6 +55,7 @@ Canvas declares `systemUsage: 'independent'`. Its scene remains readable locally
 - **Opening:** the route prepares the canvas code, text, and local contributor identity before mounting. Development pre-bundles Excalidraw and embedded UI primitives to avoid dependency-discovery reloads. One quiet surface hides scene initialization and staggered preview mounting. Its status appears after 200 ms as a subtle, theme-aware text shimmer. The animation uses CSS and becomes static text for reduced motion. Once the opening camera has painted, the initial visible live embeds can hold the reveal for at most 2 seconds from editor readiness. Committed previews and errors settle the wait. Offscreen embeds and overview cards do not hold it. The scene reveals once with a 160 ms fade, disabled for reduced motion. Later panning and updates keep the canvas visible. Preview admission and retention remain unchanged.
 - **Color mode:** the editor and canvas previews follow Studio's mode, including on refresh. The mode subscription rechecks after mounting to catch saved preferences applied by the shell. Excalidraw controls use Studio tokens in both modes; embedded views keep their assigned system's mode rules.
 - **Floating controls:** the menu, the tools, zoom, panels and the save status are drawn as Studio's floating chrome, the immersive bar's family: a surface with a hairline edge and a raised shadow, 12px from the edges. A row of controls is 44px high, a rounded rectangle at the chrome's radius with its buttons nested inside; a panel or menu keeps the app's radius. Immersive, the menu sits beside the bar and follows it (`--studio-bar-inset`).
+- **Zoom and minimap:** the zoom level opens Excalidraw's zoom menu. Beside it, a switch shows a minimap of the whole canvas to drag or scroll in. It starts off each time a canvas opens and is never saved in the file, like the grid.
 - **Moved embeds:** permanent artifact links survive source moves. The prototype file layer still repairs filesystem dependencies; copied canvases remap links to the copied artifacts. See [Links and renaming](../prototypes/README.md#links-and-renaming) for scope and limits.
 
 ### Where things are
@@ -67,7 +68,7 @@ Canvas declares `systemUsage: 'independent'`. Its scene remains readable locally
 | `CanvasEmbed.tsx` | Read-only, fitted document preview; no saving or editor tools |
 | `Canvas.tsx` | Wires the pieces into `<Excalidraw>` |
 | `theme.ts` | Shares Studio's current color mode between the editor and canvas previews |
-| `canvas.css` | The app's theme for Excalidraw's UI, from the app's tokens, and how its top row compacts when the canvas is narrow |
+| `canvas.css` | The app's theme for Excalidraw's UI, from the app's tokens, and which parts of it are hidden |
 | `format.ts` | The file format: slim and stable so canvases diff cleanly. No deleted elements, no image bytes, defaults dropped, numbers rounded, keys sorted, links stored as app paths |
 | `pictures.ts`, `usePictures.ts`, `vite.ts` | Pictures by path: which element shows which file, handing their addresses to Excalidraw, and publishing them |
 | `addPictures.ts` | Saves an image pasted, dropped or inserted as a file in the prototype, for Excalidraw to show by its path |
@@ -81,6 +82,7 @@ Canvas declares `systemUsage: 'independent'`. Its scene remains readable locally
 | `CanvasOpening.tsx` | The shared opening lifecycle and status surface for pages and document embeds |
 | `camera.ts` | Where a canvas opens: where you left it, or fitted to its content |
 | `tools.ts` | The agent tools, defined once: what each does and takes (`help`), and running them on a list of elements. Pure |
+| `route.ts` | The way a stepped arrow takes between two elements: its sides, its turns, and where its label goes. Pure, for the tools |
 | `elements.ts`, `slim.ts` | Building blocks for the tools (colors, text sizes, arrows), and the small stable stored form. Pure, shared with the command line |
 | `agent.ts` | The tools in the open canvas: `window.__studioCanvas`, dev only |
 | `cli.ts` | The same tools on the file, for agents with no browser: `pnpm canvas` |

@@ -149,12 +149,6 @@
   background: linear-gradient(var(--chrome-hover) 0 0), var(--chrome-surface);
 }
 
-/* The bottom row keeps the same 12px from the edges as the top (Excalidraw fixes it at 16px). */
-.canvas .excalidraw .App-menu_bottom {
-  bottom: var(--editor-container-padding);
-  padding: 0 var(--editor-container-padding);
-}
-
 /* Toolbar: 44px high at the chrome's radius, 32px tools in 6px of padding, as the bar's controls sit in it. */
 .canvas .excalidraw .App-toolbar {
   --default-button-size: 2rem;
@@ -221,10 +215,9 @@
 
 /* Hide UI (⌘. / Ctrl+. or main menu): everything except the main menu button. */
 .canvas[data-controls-hidden] .App-toolbar-container,
-.canvas[data-controls-hidden] .shapes-section,
 .canvas[data-controls-hidden] .selected-shape-actions,
-.canvas[data-controls-hidden] .layer-ui__wrapper__top-right,
-.canvas[data-controls-hidden] .layer-ui__wrapper__footer,
+.canvas[data-controls-hidden] .exc-region-top-right,
+.canvas[data-controls-hidden] .exc-region-bottom,
 .canvas[data-controls-hidden] .canvas-tooltip {
   display: none !important;
 }
@@ -262,6 +255,28 @@
 .canvas .excalidraw .zoom-actions .reset-zoom-button {
   padding: 0 0.5rem;
   font: 500 13px / 1 var(--font-sans);
+}
+
+/* The minimap's switch, beside the zoom level, and the minimap it opens: buttons and a panel like the rest. */
+.canvas .excalidraw .zoom-actions .zoom-menu-trigger {
+  height: 2rem;
+  padding: 0 0.5rem;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--foreground);
+  font: 500 13px / 1 var(--font-sans);
+}
+
+.canvas .excalidraw .zoom-actions .zoom-menu-trigger:hover,
+.canvas .excalidraw .zoom-actions .zoom-menu-trigger[data-state="open"] {
+  background: var(--chrome-hover);
+}
+
+.canvas .excalidraw .zoom-actions .minimap-toggle-button,
+.canvas .excalidraw .zoom-actions .minimap-toggle-button .ToolIcon__icon {
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-md);
 }
 
 /* Views need select, move, and Open only: hide Excalidraw's link popover
@@ -308,17 +323,17 @@
 
 /* No Library: sticky notes are a native tool, and nothing else lives there. Excalidraw has no option to
    turn it off, so its button, panel and "Add to library" (with the separator after it) are hidden. */
-.canvas .layer-ui__wrapper__top-right button:has(> .default-sidebar-trigger),
+.canvas .exc-region-item:has(.default-sidebar-trigger),
 .canvas .default-sidebar,
-.excalidraw .context-menu li[data-testid="addToLibrary"],
-.excalidraw .context-menu li[data-testid="addToLibrary"] + hr {
+.excalidraw .context-menu [data-testid="addToLibrary"],
+.excalidraw .context-menu [data-testid="addToLibrary"] + div:not([data-testid]) {
   display: none !important;
 }
 
 /* Immersive, the studio's bar floats at the window's top left (ImmersiveBar.tsx), so the canvas's menu sits 8px to its
    right (past the 12px inset it already has), following it as it opens and settles. --studio-bar-inset, the bar's
    right edge, is set only while the bar is there. */
-.canvas .App-menu_top__left {
+.canvas .exc-region-top-left {
   margin-left: max(0px, calc(var(--studio-bar-inset, 0px) - 4px));
 }
 
@@ -357,57 +372,66 @@
   text-decoration: revert-layer;
 }
 
-/*
- * Narrow canvases. The app often sits beside other panels (an agent's own sidebars), so a canvas can be
- * narrow on a desktop. Excalidraw always uses its desktop layout here (`getFormFactor` in menu.tsx); when
- * there isn't room for it, the top row stays one row: the menu and the tools (which scroll sideways when
- * they don't fit, and are a little smaller when it's tighter).
- */
-.canvas {
+/* Narrow canvases: the app often sits beside other panels. Excalidraw always uses its desktop layout here
+   (`getFormFactor` in menu.tsx), and moves the tools that don't fit into "More tools". The toolbar then reaches
+   from the menu to the far edge, with the same 12px around it as every floating control. */
+
+/* The space between the menu and the toolbar belongs to the menu's column: a gap would also be kept beside the
+   empty column on the right. */
+.canvas .excalidraw .exc-region-columns {
+  column-gap: 0;
+}
+
+.canvas .excalidraw .exc-region-column-left {
+  padding-inline-end: var(--editor-container-padding);
+}
+
+/* Tools fold one at a time, which leaves up to a tool's width over. The toolbar's surface covers it, and the lock and
+   "More tools" move to its ends. Excalidraw measures the toolbar's width to decide what fits, so that has to stay
+   the same: the surface is a layer behind it, and the ends move without taking space. */
+.canvas .excalidraw .exc-region-top-center {
   container-type: inline-size;
 }
 
-@container (max-width: 700px) {
-  .canvas .App-menu_top {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    column-gap: 8px;
-  }
-
-  .canvas .shapes-section {
-    min-width: 0;
-    justify-content: center;
-  }
-
-  /* The tools island keeps its size and scrolls when the row is narrower than it. Every box
-     between the row and the island has to allow it to be narrower. */
-  .canvas .shapes-section > div,
-  .canvas .shapes-section > div > .Stack,
-  .canvas .shapes-section .App-toolbar-container,
-  .canvas .shapes-section .App-toolbar {
-    min-width: 0;
-    max-width: 100%;
-  }
-
-  /* These boxes are grids sized by their content, which would never let the island be narrower. */
-  .canvas .shapes-section > div > .Stack,
-  .canvas .shapes-section .App-toolbar-container {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  /* Start-aligned: a centered row that overflows clips its first tools out of scroll reach. */
-  .canvas .shapes-section .App-toolbar {
-    overflow-x: auto;
-    scrollbar-width: none;
-    justify-content: flex-start;
-  }
+.canvas .excalidraw .App-toolbar {
+  position: relative;
+  isolation: isolate;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
 }
 
-@container (max-width: 560px) {
-  /* A little tighter, so more of the tools show. */
-  .canvas .App-toolbar {
-    --default-button-size: 1.75rem;
-    --lg-button-size: 1.75rem;
-  }
+.canvas .excalidraw .App-toolbar::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 min(0px, (100% - 100cqw) / 2);
+  border-radius: inherit;
+  background: var(--chrome-surface);
+  backdrop-filter: blur(var(--blur-xs));
+  box-shadow: var(--shadow-island);
+}
+
+/* A flex row, so the percentages below are of the row (in Excalidraw's grid they'd be of each tool's cell). */
+.canvas .excalidraw .App-toolbar > .Stack_horizontal {
+  display: flex;
+}
+
+.canvas .excalidraw .App-toolbar > .Stack_horizontal > * {
+  flex: none;
+}
+
+/* 12px: the toolbar's own padding, on both sides. */
+.canvas .excalidraw .App-toolbar .App-toolbar__divider:has(~ .App-toolbar__divider),
+.canvas .excalidraw .App-toolbar > .Stack_horizontal > :has(~ .App-toolbar__divider ~ .App-toolbar__divider) {
+  position: relative;
+  left: min(0px, (100% + 12px - 100cqw) / 2);
+}
+
+.canvas .excalidraw .App-toolbar .App-toolbar__divider ~ .App-toolbar__divider,
+.canvas .excalidraw .App-toolbar .App-toolbar__extra-tools-trigger {
+  position: relative;
+  left: max(0px, (100cqw - 100% - 12px) / 2);
 }
 
 /* Scene and previews keep laying out while the quiet opening surface is visible. */
