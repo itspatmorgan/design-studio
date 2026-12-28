@@ -13,6 +13,7 @@ import { persistStudioReferences } from '../../core/resourceReferences.ts';
 import { systemDirOf } from './system-folders.js';
 import { moduleConsumers } from './imports.js';
 import { offLibraryOf } from './module-folders.js';
+import { moduleUses } from './module-uses.js';
 
 export class SettingsError extends Error {
   constructor(message, status = 400) {
@@ -98,6 +99,9 @@ export function planSettings({
       problems.push(
         `${module.label} is still used by ${users.slice(0, 3).join(', ')}${users.length > 3 ? ` and ${users.length - 3} more` : ''}. Take it out of ${users.length === 1 ? 'that file' : 'those files'} before turning it off.`,
       );
+    // Anything else the module says still needs it (its uses.ts).
+    if (next.modules?.[module.id] === false && current.config.modules?.[module.id] === true)
+      problems.push(...moduleUses(root, module.id));
   }
   problems.push(
     ...contributorPreferenceProblems(

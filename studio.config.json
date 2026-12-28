@@ -19,7 +19,8 @@
     "view": true,
     "onboarding": true,
     "contributors": true,
-    "dialkit": true
+    "dialkit": true,
+    "media": false
   },
   "systems": [
     "product",

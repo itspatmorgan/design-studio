@@ -46,7 +46,7 @@ Canvas declares `systemUsage: 'independent'`. Its scene remains readable locally
 - **Adding an image is Excalidraw's own:** paste, drop, **Insert image** (9), and crop. Excalidraw would store the bytes in the
   canvas file, so `addPictures.ts` saves each image as a file first, through `generateIdForFile`, and that file's path
   is the `fileId`. An image is made WebP, at most 2400 px on its longest side and smaller if the studio's `assetLimitKB`
-  needs it; a GIF is kept as it is. It goes to the prototype's `images/` folder, and adding the same file twice keeps one.
+  needs it; a GIF is kept as it is. It goes to the prototype's `images/` folder, or to `hosted-media/` once [Media](../media/README.md) is set up, and adding the same file twice keeps one.
   Images pasted with shapes from another canvas are saved here too. Taking an image off a canvas leaves its file, so undo
   works and other artifacts can go on using it.
 - **Agents** use the tools in tools.ts, live in the open canvas or on the file (src/platform/modules/canvas/skills/use-canvas/SKILL.md). Tools select artifacts by source filename and store permanent links. CLI mutations require the owner or an Admin and an active prototype; read-only tools preserve the file.

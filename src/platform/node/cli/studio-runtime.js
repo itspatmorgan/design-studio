@@ -4,6 +4,7 @@ import { planSystemLifecycle, applySystemLifecycle } from '../lib/system-lifecyc
 import { prototypeContext } from '../lib/prototype-context.js';
 import { resourceId } from '../../core/resourceIdentity.ts';
 import { moduleConsumers } from '../lib/imports.js';
+import { moduleUses } from '../lib/module-uses.js';
 // The commands behind pnpm studio; their summary is the help text in studio.js.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -25,7 +26,7 @@ import { canPerform, studioRole } from '../../core/permissions.ts';
 import { CONFIG_FILE, configProblems } from '../../core/config.ts';
 import { parseConfigFile, serializeConfig, withModule, withSettings } from '../../core/config-file.ts';
 import { applySetupChanges, editDeclaration } from '../lib/studio-setup.js';
-import { planSettings } from '../lib/studio-settings.js';
+import { planSettings, SettingsError } from '../lib/studio-settings.js';
 import { renderAgents } from '../lib/agents-file.js';
 import { resolveContributor } from './resolve-contributor.js';
 import { downloadPrototype } from '../../modules/prototypes/node/download.js';
@@ -191,14 +192,21 @@ function setEnabled(id, on) {
   if (!on && !spec.optional) fail(`The ${id} module can't be turned off yet; other parts of the app still use it.`);
   if (on && !compatible(spec))
     fail(`The ${id} module needs platform ${spec.requires} or newer, and this is ${PLATFORM_VERSION}.`);
-  const plan = planSettings({
-    root: ROOT,
-    modules: Object.values(MODULES),
-    systems: SYSTEM_IDS,
-    platformId: PLATFORM_ID,
-    contributors: loadContributors(),
-    changes: { modules: { [id]: on } },
-  });
+  let plan;
+  try {
+    plan = planSettings({
+      root: ROOT,
+      modules: Object.values(MODULES),
+      systems: SYSTEM_IDS,
+      platformId: PLATFORM_ID,
+      contributors: loadContributors(),
+      changes: { modules: { [id]: on } },
+    });
+  } catch (error) {
+    // A refusal (SettingsError) says what to do; show it, not a stack trace.
+    if (error instanceof SettingsError) fail(error.message);
+    throw error;
+  }
   applySetupChanges(plan.edits);
   syncInFreshProcess();
   say(`${spec.label} is ${on ? 'on' : 'off'}.${on ? '' : ' Its files are still there; turn it on again any time.'}`);
@@ -318,6 +326,9 @@ async function remove() {
       else if (fs.existsSync(rel(spec.section.folder)))
         notes.push(`Its content in ${spec.section.folder} stays. Add --content to delete that too.`);
     }
+    // Anything the module says still needs it (its uses.ts) keeps it.
+    const held = moduleUses(ROOT, id);
+    if (held.length) fail(held.join('\n'));
     // Code that uses the module's library is rewritten into plain code by the module's detach.ts, all or nothing.
     const users = moduleConsumers(ROOT, id);
     const detachFile = users.length ? detachOf(ROOT, id) : null;

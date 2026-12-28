@@ -107,7 +107,7 @@ Imports, relative document links, and assets still depend on file locations. Stu
 
 View and diagram previews follow their source. A view shows its design system's main screen width, such as desktop; ask your agent to show it at another screen, like Phone, or the same view at several screens side by side. A view shows its whole page. Drag a corner to scale it, or its top or bottom edge to show less of it. Documents and other canvases appear as link cards. Open the original to interact or edit. Canvas annotations do not automatically change screens. On a phone, tap a view to run it.
 
-Paste or drop an image onto a canvas, or choose **Insert image** (**9**) under the toolbar's **⋮**. Double-click one to crop it. Studio makes the image smaller and saves it as a file in the prototype, in its `images` folder, so views and documents can use it too. Deleting an image from a canvas keeps that file.
+Paste or drop an image onto a canvas, or choose **Insert image** (**9**) under the toolbar's **⋮**. Double-click one to crop it. Studio makes the image smaller and saves it as a file in the prototype, in its `images` folder (`hosted-media` once Media is set up), so views and documents can use it too. Deleting an image from a canvas keeps that file.
 
 Canvases embed artifacts from their own prototype. Changes save automatically locally. Other contributors' and published canvases are read-only. Importing **Mermaid to Excalidraw** creates independent shapes, not a synchronized diagram.
 

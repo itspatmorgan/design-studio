@@ -50,10 +50,10 @@ The limit is `assetLimitKB` in `studio.config.json`, the largest file in KB a co
 
 ## Large files
 
-Git keeps every committed version of every file, so deleting a large file later does not remove it from history. Every clone downloads all of it, and media files barely compress against earlier versions, so each changed version adds close to a full copy. Whether to keep larger files is your team's decision. Design Studio has no built-in support for large media today; work through these options in order:
+Git keeps every committed version of every file, so deleting a large file later does not remove it from history. Every clone downloads all of it, and media files barely compress against earlier versions, so each changed version adds close to a full copy. Work through these options in order:
 
 1. **Keep the default.** A new studio blocks files over 750 KB. That fits images exported at the size they are shown, and keeps clones fast.
 2. **Raise the limit.** If your team's files are a little bigger, such as detailed images or short clips, raise `assetLimitKB` in Studio settings under General, or in `studio.config.json`. Every file under the new limit then goes into Git history as usual.
-3. **Use a tool built for large media.** For video, large raw images, or other heavy files, keep them out of Git history:
-   - [Git LFS](https://git-lfs.com/) stores a small pointer in Git and the file itself with your Git host. Track by pattern, such as `git lfs track "*.mp4"`, which writes the rule to `.gitattributes`; Asset Guard passes these files at any size. Everyone who clones, and every CI job and deployment that builds the studio, needs Git LFS installed and fetching files, or they get the pointer text instead of the media. Git hosts include a limited LFS quota for storage and downloads, and moving files back out of LFS later means rewriting history.
-   - External media hosting, such as a video platform, a CDN, or object storage, keeps the file out of the repository entirely. Prototypes reference it by URL.
+3. **Turn on Media.** For video, large raw images and other heavy files, [Media](../modules/media/README.md) keeps them in storage your team owns: put a file in a `hosted-media/` folder and use it as usual. Set it up once with `pnpm media setup`.
+
+A video already on a platform such as YouTube, Vimeo or a CDN needs none of this: a prototype refers to it by URL. A studio that already uses [Git LFS](https://git-lfs.com/) can keep it; Asset Guard passes the files it tracks at any size.

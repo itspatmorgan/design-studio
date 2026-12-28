@@ -1,0 +1,35 @@
+name: Clean up hosted media
+
+# Deletes from the media bucket what nothing reaches any more (`pnpm media prune --apply`,
+# src/platform/modules/media/README.md, Deleting): a stored file no branch, no commit from the last `keepDays` days
+# (media.config.json) and nothing younger than that uses. So a file deleted from the studio is gone from the bucket too, a few
+# weeks later. The gateway lets this workflow delete only when it runs from the default branch, so a branch can't change what
+# it deletes. `pnpm media setup` wrote this file, and the studio's own from then on.
+
+on:
+  schedule:
+    - cron: '17 4 * * 1' # Mondays, 04:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: media-cleanup
+
+jobs:
+  prune:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      # Shows the media gateway a token naming this repository and this workflow, the only credential besides an Admin's
+      # that may delete.
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Every branch and its whole history: what cleanup keeps is read from them.
+          fetch-depth: 0
+      - uses: jdx/mise-action@v5
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm media prune --apply

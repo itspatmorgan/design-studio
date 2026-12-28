@@ -83,6 +83,20 @@ export default function Settings() {
     load,
     discard,
   } = useStudioSettings(fields);
+  // Beside Save once there's something to save: that's where the person is looking when it's refused.
+  const problem = error && (
+    <Alert variant='destructive' className='space-y-3 p-4'>
+      <p className='whitespace-pre-line'>{error}</p>
+      <Button
+        variant='outline'
+        onClick={() => {
+          if (!dirty || window.confirm('Discard unsaved settings and reload?')) void load();
+        }}
+      >
+        Reload settings
+      </Button>
+    </Alert>
+  );
   return (
     <main className='mx-auto w-full max-w-3xl shrink-0 space-y-6 px-4 py-8 sm:px-8 sm:py-10'>
       <header className='space-y-2'>
@@ -96,19 +110,7 @@ export default function Settings() {
         </div>
         <p className='text-sm text-muted-foreground'>Configure your studio and choose its capabilities.</p>
       </header>
-      {error && (
-        <Alert variant='destructive' className='space-y-3 p-4'>
-          <p className='whitespace-pre-line'>{error}</p>
-          <Button
-            variant='outline'
-            onClick={() => {
-              if (!dirty || window.confirm('Discard unsaved settings and reload?')) void load();
-            }}
-          >
-            Reload settings
-          </Button>
-        </Alert>
-      )}
+      {!(snapshot && draft && editable) && problem}
       {!snapshot || !draft ? (
         !error && (
           <p role='status' className='text-sm text-muted-foreground'>
@@ -390,6 +392,7 @@ export default function Settings() {
 
             {editable && (
               <div className='space-y-3'>
+                {problem}
                 <p className='text-xs text-muted-foreground'>
                   Changes save locally.{draft.usage === 'team' && ' Share them with your team through Git.'}
                 </p>

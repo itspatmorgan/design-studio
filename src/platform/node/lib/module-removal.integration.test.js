@@ -8,6 +8,7 @@ import { MODULES, ENABLED_MODULES } from './modules.js';
 import { entryPaths } from '../build/vite-module-entries-plugin.js';
 import { moduleDirOf } from './module-folders.js';
 import { writeProfiles } from './fixtures/contributors.js';
+import { releaseKeptFiles } from './fixtures/kept-files.js';
 import { linkSystemDependencies } from './fixtures/workspace-dependencies.js';
 
 // The ordinary build covers enabled modules; these fixtures cover the two unavailable states.
@@ -96,7 +97,9 @@ for (const mode of ['disabled', 'removed'])
         fs.writeFileSync(configFile, original);
       }
     }
-    for (const module of optional)
+    for (const module of optional) {
+      releaseKeptFiles(dir, module.id);
       studio(mode === 'disabled' ? 'disable' : 'remove', module.id, ...(mode === 'removed' ? ['--yes'] : []));
+    }
     run('pnpm', ['build']);
   });

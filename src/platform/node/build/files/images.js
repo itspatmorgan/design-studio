@@ -4,9 +4,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { canonicalDirectory } from '../../lib/safe-paths.js';
 
-// The folder at a prototype's top that images go in.
-const FOLDER = 'images';
-// The most a request may carry. A studio's own limit on a file (`assetLimitKB`) is lower and applies to what's saved.
+/** The folder at a prototype's top that images go in when no module keeps files outside Git. */
+export const IMAGE_FOLDER = 'images';
+// The most a request may carry, wherever the image goes.
 export const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
 
 // What an image is, from its own first bytes, whatever its name says. Null for anything that isn't one of these.
@@ -32,28 +32,28 @@ const baseName = name =>
     .slice(0, 60)
     .replace(/^-+|-+$/g, '') || 'image';
 
-/** Writes `bytes` into `dir`'s images folder under a name made from `name`, and returns its path in `dir`. An image that's
+/** Writes `bytes` into `dir`'s own `folder` under a name made from `name`, and returns its path in `dir`. An image that's
  * already there is used again, and one is never replaced. Throws a message to show. */
-export function saveImage(dir, { name, bytes, limitKB }) {
+export function saveImage(dir, { folder, name, bytes, limitKB }) {
   const extension = imageExtension(bytes);
   if (!extension) throw new Error('This isn’t an image Studio can keep. Use a PNG, JPEG, WebP, GIF or AVIF.');
   if (bytes.length > limitKB * 1024)
     throw new Error(
       `This image is ${Math.ceil(bytes.length / 1024).toLocaleString('en-US')} KB, and this studio keeps files under ${limitKB.toLocaleString('en-US')} KB. Make it smaller and add it again.`,
     );
-  const target = path.join(dir, FOLDER);
+  const target = path.join(dir, folder);
   fs.mkdirSync(target, { recursive: true });
-  if (!canonicalDirectory(target, dir)) throw new Error(`${FOLDER} isn’t a folder in this prototype.`);
+  if (!canonicalDirectory(target, dir)) throw new Error(`${folder} isn’t a folder in this prototype.`);
   const base = baseName(name);
   for (let n = 1; ; n++) {
     const file = `${base}${n > 1 ? `-${n}` : ''}.${extension}`;
     const absolute = path.join(target, file);
     try {
       fs.writeFileSync(absolute, bytes, { flag: 'wx' });
-      return `${FOLDER}/${file}`;
+      return `${folder}/${file}`;
     } catch (error) {
       if (error.code !== 'EEXIST') throw error;
-      if (fs.lstatSync(absolute).isFile() && fs.readFileSync(absolute).equals(bytes)) return `${FOLDER}/${file}`;
+      if (fs.lstatSync(absolute).isFile() && fs.readFileSync(absolute).equals(bytes)) return `${folder}/${file}`;
     }
   }
 }
