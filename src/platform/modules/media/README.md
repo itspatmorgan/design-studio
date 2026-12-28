@@ -31,13 +31,13 @@ Switching branches, or pulling a teammate's change, leaves hosted files where th
 - A file your branch doesn't have is **left over**. It stays, and isn't added to the branch. `pnpm media push <file>` adds it.
 - Work that exists only here is never replaced: a file **changed here** stays, with a note, until you upload it or delete it.
 
-Files are stored by their SHA-256 hash, so the same file is stored once, and a move or rename changes only the manifest.
+Each file can be up to 100 MB, Cloudflare's limit for one request. Files are stored by their SHA-256 hash, so the same file is stored once, and a move or rename changes only the manifest.
 
 ## Setup
 
 One person does this once, with `pnpm media setup`; everyone else needs nothing. It goes as far as it can and stops at the first thing only a person can do, with the page to do it on. Run it again to carry on. What a person does:
 
-1. Sign in to Cloudflare. Setup shows a link and a code to approve in any browser, so it works from a cloud agent too. A free account is enough.
+1. Sign in to Cloudflare. Setup shows a link and a code to approve in any browser within 5 minutes, so it works from a cloud agent too. A free account is enough.
 2. Turn on R2, Cloudflare's storage. The first 10 GB are free, and Cloudflare asks for a payment method.
 3. On a new Cloudflare account, choose its workers.dev name.
 
@@ -47,9 +47,16 @@ The studio has to be on GitHub, and the person needs push access there. Setup us
 
 Run it again after taking a Design Studio release that changes the gateway, or after changing a setting: it deploys only when something it runs with changed. `pnpm media setup --check` says whether it needs to.
 
-### A cloud agent's network
+### A cloud agent
 
-Media reaches the gateway's own address (`*.workers.dev`), and setup also reaches `api.cloudflare.com`, `dash.cloudflare.com` and `api.github.com`. An agent whose network allows only some hosts needs these added to its environment.
+An agent on your own computer uses your GitHub sign-in and needs nothing more. One in the cloud usually needs two things added to its environment:
+
+- **Network.** Media reaches the gateway's own address (`gateway` in `media.config.json`, ending in `workers.dev`). Setup also reaches `api.cloudflare.com`, `dash.cloudflare.com` and `api.github.com`.
+- **A GitHub token for the gateway.** Many cloud agents, Claude Code among them, keep your real GitHub sign-in out of the environment and use it only for GitHub itself, so the gateway has nothing to check. [Make a token](https://github.com/settings/personal-access-tokens/new?name=Studio+media&description=Lets+a+cloud+agent+read+and+upload+the+studio%27s+media&contents=write) for the studio's repository only, with **Contents: Read and write**, and give it to the environment, never to the chat:
+  - Claude Code: in the environment's settings, under **Network secrets**, add a **Bearer** secret with the token as its value and the gateway's host as its website. This allows that host too.
+  - Others: save it as the secret `GITHUB_TOKEN`, if the agent lets you.
+
+`pnpm media setup --check` says whether the gateway accepts it. Setup itself makes the gateway first, so a cloud agent running it stops once for the token when the address is known.
 
 ## Settings
 
@@ -123,6 +130,7 @@ Hosted files live only in the bucket, so with Media off a clone without them cou
 
 - `node/media.ts`: manifests, hashing, credentials, upload and download. Each change edits only its own entry in `media.json` as it stands on disk, under a short lock, so `pnpm media push` can run beside the dev server.
 - `node/kept.ts`: which versions this copy has already uploaded or downloaded, to tell new work from what a branch left behind.
+- `node/network.ts`: uses the proxy a cloud agent's network names.
 - `node/config.ts`: the settings. `node/setup.ts` and `node/cloudflare.ts`: setup, and what it asks of Cloudflare. `node/conformance.ts`: the gateway's test. `node/cleanup.ts`: `prune` and `purge`. `node/cli.ts`: `pnpm media`.
 - `build.ts` downloads before the manifest is built (`prepare`), and tells the platform which folders it keeps (`keeps`). `vite.ts` uploads on save and keeps the bookkeeping files out of `dist/`. `check.ts` and `uses.ts` are above.
 - `workflows/media-cleanup.yml` is copied into the studio by setup and is the studio's from then on.

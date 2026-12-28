@@ -38,15 +38,14 @@ const commands: Record<string, () => Promise<void>> = {
   },
   async setup() {
     const { check, account, name, gateway } = values;
-    await setup(root, { check, account, name, gateway });
+    // First, since only an Admin may: better to hear that before anything is made on Cloudflare.
     if (!check && !on())
       try {
         execFileSync('pnpm', ['--silent', 'studio', 'enable', 'media'], { stdio: 'inherit' });
       } catch {
-        throw new Error(
-          'The storage is ready, but Media couldn’t be turned on (above). Fix that, then run `pnpm studio enable media`.',
-        );
+        throw new Error('Media couldn’t be turned on (above), so nothing was set up.');
       }
+    await setup(root, { check, account, name, gateway });
     console.log(
       check
         ? 'media: everything is set up.'
@@ -66,7 +65,8 @@ const commands: Record<string, () => Promise<void>> = {
       ? { gateway: values.gateway, visibility: 'private' as const }
       : readyConfig(root);
     const results = await testGateway(gateway.replace(/\/+$/, ''), visibility);
-    for (const { rule, problem } of results) console.log(problem ? `✗ ${rule}. ${problem}` : `✓ ${rule}`);
+    for (const { rule, problem, untried } of results)
+      console.log(problem ? `✗ ${rule}. ${problem}` : untried ? `? ${rule}. ${untried}` : `✓ ${rule}`);
     if (results.some(result => result.problem)) process.exitCode = 1;
   },
   async prune() {
@@ -113,7 +113,7 @@ try {
   target = positionals[1];
   const command = commands[positionals[0] ?? 'list'];
   if (!command) throw new Error(`There's no \`pnpm media ${positionals[0]}\`.\n${USAGE}`);
-  // Setup turns it on, once it works.
+  // Setup turns it on.
   if (!on() && command !== commands.setup)
     throw new Error('Media is off. Set it up, which turns it on: pnpm media setup');
   await command();

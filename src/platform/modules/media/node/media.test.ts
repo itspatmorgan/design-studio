@@ -97,6 +97,31 @@ test('pull refuses a file that comes back different from its manifest', async t 
   assert.equal(fs.existsSync(clip), false);
 });
 
+test('a file over Cloudflare’s limit is named, and the rest still upload', async t => {
+  const { root, folder, clip } = studio();
+  const big = path.join(folder, 'a-big-one.mov');
+  fs.writeFileSync(big, '');
+  fs.truncateSync(big, 101_000_000);
+  const gw = await gateway();
+  t.after(gw.close);
+  // Hangs up partway, as Cloudflare does.
+  const real = globalThis.fetch;
+  t.after(() => void (globalThis.fetch = real));
+  globalThis.fetch = (async (url: string, init: RequestInit) => {
+    const length = Number(new Headers(init?.headers).get('content-length'));
+    if (init?.method === 'PUT' && length > 100_000_000) throw new TypeError('fetch failed');
+    return real(url, init);
+  }) as typeof fetch;
+  await assert.rejects(push(root, { gateway: gw.url, log: quiet }), /Too big to upload: .*a-big-one\.mov.*100 MB/);
+  assert.deepEqual(Object.keys(readManifest(folder).files), [path.basename(clip)]);
+  await assert.rejects(
+    pull(root, { gateway: 'http://127.0.0.1:9', log: quiet }).then(() =>
+      push(root, { gateway: 'http://127.0.0.1:9', log: quiet, all: true }),
+    ),
+    /127\.0\.0\.1:9 doesn’t answer/,
+  );
+});
+
 test('switching branches leaves files behind: old versions are replaced, new work never is', async t => {
   const gw = await gateway();
   t.after(gw.close);

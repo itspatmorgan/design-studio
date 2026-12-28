@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import { authorization } from './media.ts';
 
 export type Access = { read: boolean; write: boolean; remove: boolean; public: boolean; version?: string };
-export type Result = { rule: string; problem?: string };
+export type Result = { rule: string; problem?: string /** Why this couldn't be tried from here. */; untried?: string };
 
 // Always the same bytes, so testing twice leaves at most one stored copy.
 const SAMPLE = Buffer.from('Design Studio tests its media gateway with this file.\n');
@@ -53,12 +53,25 @@ export async function testGateway(gateway: string, visibility: 'private' | 'publ
   });
   if (!mine?.write) return results;
 
-  await rule('Refuses an upload from someone unknown', async () => {
-    const theirs = await readAccess(gateway);
-    if (theirs.write || theirs.remove) return '/access lets anyone upload or delete.';
-    const { status } = await put(sample, SAMPLE, {});
-    if (!refused(status)) return `An upload with no credential got ${status}; it should get 401 or 403.`;
-  });
+  // Some cloud agents' networks add the person's credential to every request to the gateway, so a request without one can't
+  // be made there. A gateway that lets anyone in would look the same, so say it wasn't tried instead of guessing.
+  const proxied = Boolean(process.env.HTTPS_PROXY || process.env.https_proxy);
+  const known = proxied && (await readAccess(gateway).catch(() => undefined))?.write;
+  const untried = (rule: string) =>
+    void results.push({
+      rule,
+      untried:
+        'This network may add your credential to every request. Run `pnpm media test` on a computer to check it.',
+    });
+
+  if (known) untried('Refuses an upload from someone unknown');
+  else
+    await rule('Refuses an upload from someone unknown', async () => {
+      const theirs = await readAccess(gateway);
+      if (theirs.write || theirs.remove) return '/access lets anyone upload or delete.';
+      const { status } = await put(sample, SAMPLE, {});
+      if (!refused(status)) return `An upload with no credential got ${status}; it should get 401 or 403.`;
+    });
   await rule('Refuses bytes that aren’t the file named', async () => {
     const hash = hashOf(crypto.randomBytes(32));
     const { ok } = await put(hash, SAMPLE, me);
@@ -75,13 +88,16 @@ export async function testGateway(gateway: string, visibility: 'private' | 'publ
       return `The file came back different (${got.status}).`;
   });
   if (!kept) return results;
-  await rule(visibility === 'private' ? 'Refuses a reader who is unknown' : 'Lets anyone read', async () => {
-    const { status } = await fetch(at(sample));
-    if (visibility === 'private' && !refused(status))
-      return `Reading with no credential got ${status}; it should get 401 or 403.`;
-    if (visibility === 'public' && status !== 200)
-      return `Reading with no credential got ${status}; it should get 200.`;
-  });
+  const reader = visibility === 'private' ? 'Refuses a reader who is unknown' : 'Lets anyone read';
+  if (known) untried(reader);
+  else
+    await rule(reader, async () => {
+      const { status } = await fetch(at(sample));
+      if (visibility === 'private' && !refused(status))
+        return `Reading with no credential got ${status}; it should get 401 or 403.`;
+      if (visibility === 'public' && status !== 200)
+        return `Reading with no credential got ${status}; it should get 200.`;
+    });
   // Only an Admin may list and delete. For anyone else, cleanup takes the test file later.
   if (mine.remove)
     await rule('Lists what’s stored, and deletes', async () => {

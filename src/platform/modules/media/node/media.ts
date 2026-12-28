@@ -10,6 +10,7 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { execFileSync } from 'node:child_process';
 import { remember, wasKept } from './kept.ts';
+import './network.ts';
 
 export const FOLDER = 'hosted-media';
 export const MANIFEST = 'media.json';
@@ -164,6 +165,7 @@ type PushOptions = Options & {
  * `only` when given (absolute paths), whatever left it here. */
 export async function push(root: string, { gateway, log = console.log, all = false }: PushOptions, only?: string[]) {
   let sent = 0;
+  const tooBig: string[] = [];
   const kept = wasKept(root);
   for (const folder of hostedFolders(root)) {
     ensureIgnored(folder);
@@ -177,14 +179,20 @@ export async function push(root: string, { gateway, log = console.log, all = fal
       if (!listed && !only && kept(full, sha256)) continue;
       if (listed && !all) continue;
       const url = `${gateway}/files/${sha256}`;
-      const head = await fetch(url, { method: 'HEAD', headers: await authorization(gateway) });
+      const head = await send(url, { method: 'HEAD', headers: await authorization(gateway) });
       if (head.status === 404) {
-        const res = await fetch(url, {
+        const res = await send(url, {
           method: 'PUT',
           headers: { ...(await authorization(gateway)), 'content-length': String(size) },
           body: Readable.toWeb(fs.createReadStream(full)) as ReadableStream,
           duplex: 'half',
-        } as RequestInit);
+        } as RequestInit).catch((e: Error) => e);
+        // Cloudflare answers 413 for a file over its limit, or hangs up partway through one. The rest still go.
+        if (size > CLOUDFLARE_LIMIT && (res instanceof Error || res.status === 413)) {
+          tooBig.push(`${path.relative(root, full)} (${megabytes(size)})`);
+          continue;
+        }
+        if (res instanceof Error) throw res;
         if (!res.ok)
           throw new Error(`Uploading ${path.relative(root, full)} failed: ${res.status}. ${accessHint(res.status)}`);
         sent++;
@@ -206,7 +214,26 @@ export async function push(root: string, { gateway, log = console.log, all = fal
       else log(`media: ${path.relative(root, full)} changed while it was uploading, so it wasn't recorded`);
     }
   }
+  if (tooBig.length)
+    throw new Error(
+      `Too big to upload: ${tooBig.join(', ')}. Cloudflare takes up to 100 MB at once, so make it smaller.`,
+    );
   return sent;
+}
+
+// The most a request to Cloudflare may carry on its free and Pro plans.
+const CLOUDFLARE_LIMIT = 100 * 1000 * 1000;
+
+// fetch, with a sentence in place of its "fetch failed".
+async function send(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch (e) {
+    const { cause } = e as { cause?: { code?: string; message?: string } };
+    throw new Error(
+      `${new URL(url).host} doesn’t answer (${cause?.code ?? cause?.message ?? (e as Error).message}). Check this machine’s connection, or whether its network allows that address.`,
+    );
+  }
 }
 
 // How many files are fetched or sent at once.
@@ -248,7 +275,7 @@ export async function pull(root: string, { gateway, log = console.log }: Options
   if (!missing.length) return 0;
   await eachAtOnce(missing, async ({ folder, name, entry }) => {
     const full = path.join(folder, name);
-    const res = await fetch(`${gateway}/files/${entry.sha256}`, { headers: await authorization(gateway) });
+    const res = await send(`${gateway}/files/${entry.sha256}`, { headers: await authorization(gateway) });
     if (!res.ok || !res.body) {
       throw new Error(`Downloading ${path.relative(root, full)} failed: ${res.status}. ${accessHint(res.status)}`);
     }
@@ -348,8 +375,8 @@ export function githubToken(): string | undefined {
 
 function accessHint(status: number) {
   if (status === 401 || status === 403)
-    return 'This machine’s GitHub sign-in can’t do that here. Sign in with `gh auth login`, or run `pnpm media setup --check` to see what it may do.';
-  if (status === 413) return 'The file is over what the gateway takes at once: 100 MB on Cloudflare. Make it smaller.';
+    return 'The gateway doesn’t accept this machine’s GitHub sign-in. Run `pnpm media setup --check` to see why.';
+  if (status === 413) return 'The file is over what the gateway takes at once. Make it smaller.';
   return 'Run `pnpm media setup --check` to see what’s wrong.';
 }
 

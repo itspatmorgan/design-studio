@@ -17,6 +17,9 @@ import { setup } from './setup.ts';
 process.env.GITHUB_TOKEN = 'mine';
 delete process.env.ACTIONS_ID_TOKEN_REQUEST_URL;
 delete process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN;
+// As on a computer, whatever network these tests run on.
+delete process.env.HTTPS_PROXY;
+delete process.env.https_proxy;
 
 const REPO = 'someone/My.Studio';
 const ACCOUNT = 'a'.repeat(32);
@@ -265,6 +268,25 @@ test('the gateway test catches a careless gateway', async t => {
     await problems(request => (request.method === 'DELETE' ? new Response(null, { status: 204 }) : undefined)),
     ['Lists what’s stored, and deletes'],
   );
+});
+
+test('a network that adds the credential itself leaves the rules about strangers untried', async t => {
+  const { gateways } = world(t);
+  const env = { MEDIA: bucket(), REPO, VISIBILITY: 'private' };
+  gateways.set('https://media.example', request => {
+    const headers = new Headers(request.headers);
+    headers.set('authorization', 'Bearer mine');
+    return worker.fetch(new Request(request, { headers }), env);
+  });
+  const before = process.env.HTTPS_PROXY;
+  t.after(() => void (before === undefined ? delete process.env.HTTPS_PROXY : (process.env.HTTPS_PROXY = before)));
+  process.env.HTTPS_PROXY = 'http://127.0.0.1:9';
+  const results = await testGateway('https://media.example', 'private');
+  assert.deepEqual(
+    results.filter(result => result.problem),
+    [],
+  );
+  assert.equal(results.filter(result => result.untried).length, 2);
 });
 
 test('settings are checked, each problem as a sentence', () => {

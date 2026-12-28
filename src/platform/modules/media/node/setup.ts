@@ -220,18 +220,23 @@ async function tested(
   check: boolean,
   done: (message: string) => void,
 ) {
-  if (check) {
-    const { read, write } = await readAccess(gateway, await authorization(gateway));
-    if (!read || !write)
-      throw new Error('The gateway answers, and doesn’t let this machine’s GitHub sign-in read and upload.');
-    return done('Access: this machine can read and upload');
-  }
-  const failures = (await testGateway(gateway, visibility)).filter(result => result.problem);
+  // GitHub has just accepted this machine's sign-in (findRepository), so a gateway that doesn't was sent something else.
+  const { read, write } = await readAccess(gateway, await authorization(gateway));
+  if (!read || !write)
+    throw new Stop(
+      `GitHub accepts this machine’s sign-in, and the gateway doesn’t. That's how it goes in a cloud agent that keeps your real GitHub token out of its environment: give it one for ${new URL(gateway).host}. How: src/platform/modules/media/README.md, A cloud agent. Anywhere else, sign in again with gh auth login.`,
+    );
+  if (check) return done('Access: this machine can read and upload');
+  const results = await testGateway(gateway, visibility);
+  const failures = results.filter(result => result.problem);
   if (failures.length)
     throw new Error(
       `The gateway doesn’t do what Media needs:\n${failures.map(({ rule, problem }) => `  ✗ ${rule}. ${problem}`).join('\n')}`,
     );
-  done('Test file: uploaded, read back, and refused to anyone else');
+  const untried = results.some(result => result.untried);
+  done(
+    `Test file: uploaded and read back${untried ? '. This network can’t check that others are refused; `pnpm media test` on a computer can' : ', and refused to anyone else'}`,
+  );
 }
 
 // A bucket's name and a Worker's: lowercase letters, numbers and dashes.
