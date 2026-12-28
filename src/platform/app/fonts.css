@@ -1,0 +1,6 @@
+/* The fonts Studio and the design systems register, on their own. Replacing a stylesheet makes the browser load its
+   fonts again, so while the styles are regenerated as someone works, text would flash in a fallback font. This one
+   changes only when a theme does. src/platform/node/build/vite-css-plugin.js keeps the @font-face rules here and takes
+   them out of styles.css. */
+@import "../systems/studio/styles/theme.css";
+/* @studio:system-themes */
