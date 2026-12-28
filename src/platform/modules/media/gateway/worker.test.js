@@ -56,12 +56,13 @@ test('no credential: nothing in private mode, reading only in public mode', asyn
   assert.deepEqual(await (await call('/access')).json(), {
     read: false,
     write: false,
+    pictures: false,
     remove: false,
     public: false,
     version: 'v1',
   });
   const open = await (await call('/access', { env: { VISIBILITY: 'public' } })).json();
-  assert.deepEqual(open, { read: true, write: false, remove: false, public: true, version: 'v1' });
+  assert.deepEqual(open, { read: true, write: false, pictures: false, remove: false, public: true, version: 'v1' });
 });
 
 test('a public repository needs push access to read; a private one needs read access', async () => {
@@ -72,6 +73,7 @@ test('a public repository needs push access to read; a private one needs read ac
   assert.deepEqual(await (await call('/access', { token: 'owner' })).json(), {
     read: true,
     write: true,
+    pictures: true,
     remove: false,
     public: false,
     version: 'v1',
@@ -79,6 +81,7 @@ test('a public repository needs push access to read; a private one needs read ac
   assert.deepEqual(await (await call('/access', { token: 'stranger' })).json(), {
     read: false,
     write: false,
+    pictures: false,
     remove: false,
     public: false,
     version: 'v1',
@@ -89,6 +92,7 @@ test('a public repository needs push access to read; a private one needs read ac
   assert.deepEqual(await (await call('/access', { token: 'reader' })).json(), {
     read: true,
     write: false,
+    pictures: false,
     remove: false,
     public: false,
     version: 'v1',
@@ -97,6 +101,7 @@ test('a public repository needs push access to read; a private one needs read ac
   assert.deepEqual(await (await call('/access', { token: 'unknown' })).json(), {
     read: false,
     write: false,
+    pictures: false,
     remove: false,
     public: false,
     version: 'v1',
@@ -144,6 +149,7 @@ test('a GitHub Actions token reads only when signed, for this gateway, from this
   assert.deepEqual(await access(await actionsToken(claims)), {
     read: true,
     write: false,
+    pictures: false,
     remove: false,
     public: false,
     version: 'v1',
@@ -198,4 +204,67 @@ test('a GitHub Actions token deletes only as the cleanup workflow, run from the 
     await remove({ ref: 'refs/heads/main', workflow_ref: workflow('refs/heads/main') }, { BRANCH: 'trunk' }),
     false,
   );
+});
+
+test('a workflow run from the default branch keeps pictures, never files; one a stranger can start keeps nothing', async () => {
+  const run = async extra => (await call('/access', { token: await actionsToken({ ...claims, ...extra }) })).json();
+  const at = ref => ({ ref, workflow_ref: `${REPO}/.github/workflows/publish.yml@${ref}` });
+  const main = { ...at('refs/heads/main'), event_name: 'push' };
+  assert.deepEqual(await run(main), {
+    read: true,
+    write: false,
+    pictures: true,
+    remove: false,
+    public: false,
+    version: 'v1',
+  });
+  assert.equal((await run({ ...at('refs/heads/feature'), event_name: 'push' })).pictures, false);
+  assert.equal((await run({ ...at('refs/pull/1/merge'), event_name: 'pull_request' })).pictures, false);
+  // These run on the default branch, started by anyone.
+  assert.equal((await run({ ...main, event_name: 'pull_request_target' })).pictures, false);
+  assert.equal((await run({ ...main, event_name: 'issue_comment' })).pictures, false);
+  // Another repository's reusable workflow.
+  assert.equal(
+    (await run({ ...main, workflow_ref: 'someone/else/.github/workflows/publish.yml@refs/heads/main' })).pictures,
+    false,
+  );
+});
+
+test('a picture: writers keep and replace it, readers read it, and only an Admin lists and deletes', async () => {
+  github = {
+    admin: { private: true, permissions: { pull: true, push: true, admin: true } },
+    writer: { private: true, permissions: { pull: true, push: true } },
+    reader: { private: true, permissions: { pull: true, push: false } },
+  };
+  const MEDIA = bucket();
+  const NAME = `${HASH}-darksmall.webp`;
+  const as = (token, method, { path = `/pictures/${NAME}`, body } = {}) =>
+    worker.fetch(
+      new Request(`${ORIGIN}${path}`, {
+        method,
+        headers: { authorization: `Bearer ${token}`, ...(body && { 'content-length': String(body.length) }) },
+        body,
+      }),
+      { MEDIA, REPO, VISIBILITY: 'private' },
+    );
+  assert.equal((await as('reader', 'GET')).status, 404);
+  assert.equal((await as('reader', 'PUT', { body: 'abc' })).status, 403);
+  assert.equal((await as('unknown', 'GET')).status, 401);
+  assert.equal((await as('writer', 'PUT', { body: 'abc' })).status, 201);
+  assert.equal((await as('writer', 'PUT', { body: 'abcd' })).status, 201);
+  assert.equal(MEDIA.objects.get(`pictures/${NAME}`).length, 4);
+  assert.equal((await as('writer', 'PUT', { body: 'a'.repeat(4 * 1024 * 1024 + 1) })).status, 413);
+  const read = await as('reader', 'GET');
+  assert.equal(read.status, 200);
+  assert.equal(read.headers.get('content-type'), 'image/webp');
+  assert.equal((await as('writer', 'PUT', { path: '/pictures/anything.webp', body: 'abc' })).status, 404);
+  assert.equal((await as('writer', 'GET', { path: '/pictures' })).status, 403);
+  assert.equal((await as('writer', 'DELETE')).status, 403);
+  assert.deepEqual(await (await as('admin', 'GET', { path: '/pictures' })).json(), {
+    pictures: [{ name: NAME, size: 4, uploaded: new Date(0).toISOString() }],
+    cursor: null,
+  });
+  assert.deepEqual((await (await as('admin', 'GET', { path: '/files' })).json()).files, [], 'not a file');
+  assert.equal((await as('admin', 'DELETE')).status, 204);
+  assert.equal(MEDIA.objects.size, 0);
 });

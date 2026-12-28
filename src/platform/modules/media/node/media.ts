@@ -225,7 +225,7 @@ export async function push(root: string, { gateway, log = console.log, all = fal
 const CLOUDFLARE_LIMIT = 100 * 1000 * 1000;
 
 // fetch, with a sentence in place of its "fetch failed".
-async function send(url: string, init: RequestInit): Promise<Response> {
+export async function send(url: string, init: RequestInit): Promise<Response> {
   try {
     return await fetch(url, init);
   } catch (e) {
@@ -238,11 +238,19 @@ async function send(url: string, init: RequestInit): Promise<Response> {
 
 // How many files are fetched or sent at once.
 const AT_ONCE = 16;
-async function eachAtOnce<T>(items: T[], run: (item: T) => Promise<void>) {
+/** Runs `run` on every item, a few at once. The first to fail stops the rest from starting. */
+export async function eachAtOnce<T>(items: T[], run: (item: T) => Promise<void>) {
   const queue = [...items];
   await Promise.all(
     Array.from({ length: Math.min(AT_ONCE, queue.length) }, async () => {
-      while (queue.length) await run(queue.shift()!);
+      while (queue.length) {
+        try {
+          await run(queue.shift()!);
+        } catch (e) {
+          queue.length = 0;
+          throw e;
+        }
+      }
     }),
   );
 }

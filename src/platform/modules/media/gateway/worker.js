@@ -6,15 +6,21 @@
 //   PUT      /files/<sha256>   store a file; the bucket refuses bytes that don't match the hash
 //   DELETE   /files/<sha256>   delete a stored file (cleanup and purge)
 //   GET      /files?cursor=    what's stored, a page at a time: { files: [{ sha256, size, uploaded }], cursor }
-//   GET      /access           what the caller may do: { read, write, remove, public, version }
+//   GET|HEAD /pictures/<name>  a card's picture, which the studio can always take again (node/pictures.ts)
+//   PUT      /pictures/<name>  keep one, or replace it
+//   DELETE   /pictures/<name>  delete one (cleanup)
+//   GET      /pictures?cursor= what's kept, a page at a time: { pictures: [{ name, size, uploaded }], cursor }
+//   GET      /access           what the caller may do: { read, write, pictures, remove, public, version }
 //
-// Files are kept for as long as something in the repository names them (node/cleanup.ts).
+// Files are kept for as long as something in the repository names them, and pictures while a card wants them
+// (node/cleanup.ts).
 //
 // Access follows the repository (REPO, such as owner/name), so nobody holds bucket keys:
 // - A GitHub token (from gh, git's credential helper, or GITHUB_TOKEN) is asked of GitHub. Writing needs push access.
 //   Reading needs read access on a private repository, and push access on a public one, where everyone can read.
 // - A GitHub Actions OIDC token whose `repository` is REPO may read, so the studio's own CI can build with its media.
-//   A fork's pull request gets no such token.
+//   A fork's pull request gets no such token. One from a workflow run of the default branch (BRANCH) may also keep
+//   pictures, never files, so the ones a deploy takes reach everyone.
 // With VISIBILITY "public", anyone may read; writing still needs push access.
 // Deleting and listing are for keeping the bucket clean (`pnpm media prune` and `purge`), so they're narrower: an Admin
 // of the repository, or the studio's cleanup workflow (CLEANUP_WORKFLOW) running from its default branch (BRANCH).
@@ -24,6 +30,13 @@ const ACCESS_TTL = 300; // seconds an answer from GitHub is reused
 const OIDC_ISSUER = 'https://token.actions.githubusercontent.com';
 const CLEANUP_WORKFLOW = '.github/workflows/media-cleanup.yml';
 const PREFIX = 'sha256/';
+const PICTURES = 'pictures/';
+// A picture's name: the key of what it was drawn from, which of its versions it is, and an image type.
+const PICTURE = /^\/pictures\/([0-9a-f]{64}-[a-z0-9-]+\.(?:webp|png|jpg))$/;
+const PICTURE_LIMIT = 4 * 1024 * 1024;
+const TYPES = { webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg' };
+// What runs a workflow as merged, and nothing a stranger's pull request or comment can start.
+const TRUSTED_EVENTS = ['push', 'schedule', 'workflow_dispatch'];
 
 export default {
   async fetch(request, env) {
@@ -49,6 +62,26 @@ export default {
         cursor: page.truncated ? page.cursor : null,
       });
     }
+
+    if (url.pathname === '/pictures' && request.method === 'GET') {
+      if (!caller.remove) return denied(caller);
+      const page = await env.MEDIA.list({
+        prefix: PICTURES,
+        cursor: url.searchParams.get('cursor') || undefined,
+        limit: 1000,
+      });
+      return Response.json({
+        pictures: page.objects.map(o => ({
+          name: o.key.slice(PICTURES.length),
+          size: o.size,
+          uploaded: new Date(o.uploaded).toISOString(),
+        })),
+        cursor: page.truncated ? page.cursor : null,
+      });
+    }
+
+    const picture = url.pathname.match(PICTURE);
+    if (picture) return onePicture(request, env, caller, picture[1]);
 
     const match = url.pathname.match(HASH);
     if (!match) return text(404, 'Not found.');
@@ -91,9 +124,40 @@ export default {
   },
 };
 
+// A picture's name says what it was drawn from, not what its bytes are, so whoever may keep one may replace it (the same
+// page, taken again).
+async function onePicture(request, env, caller, name) {
+  const key = `${PICTURES}${name}`;
+  const contentType = TYPES[name.split('.').pop()];
+  if (request.method === 'GET' || request.method === 'HEAD') {
+    if (!caller.read) return denied(caller);
+    const object = request.method === 'HEAD' ? await env.MEDIA.head(key) : await env.MEDIA.get(key);
+    if (!object) return text(404, 'No such picture.');
+    const headers = new Headers({ 'content-type': contentType });
+    headers.set('etag', object.httpEtag);
+    headers.set('content-length', String(object.size));
+    headers.set('cache-control', caller.public ? 'public, max-age=86400' : 'private, max-age=86400');
+    return new Response(request.method === 'HEAD' ? null : object.body, { headers });
+  }
+  if (request.method === 'PUT') {
+    if (!caller.pictures) return denied(caller);
+    const size = Number(request.headers.get('content-length'));
+    if (!size) return text(411, 'Send a Content-Length.');
+    if (size > PICTURE_LIMIT) return text(413, 'A picture is at most 4 MB.');
+    await env.MEDIA.put(key, request.body, { httpMetadata: { contentType } });
+    return text(201, 'Kept.');
+  }
+  if (request.method === 'DELETE') {
+    if (!caller.remove) return denied(caller);
+    await env.MEDIA.delete(key);
+    return new Response(null, { status: 204 });
+  }
+  return text(405, 'Use GET, HEAD, PUT or DELETE.');
+}
+
 async function access(request, env, audience) {
   const isPublic = env.VISIBILITY === 'public';
-  const none = { read: isPublic, write: false, remove: false, public: isPublic };
+  const none = { read: isPublic, write: false, pictures: false, remove: false, public: isPublic };
   const token = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
   if (!token) return none;
   try {
@@ -104,13 +168,15 @@ async function access(request, env, audience) {
       return {
         ...none,
         read: true,
-        remove: defaultBranchRun(claims, env.REPO, branch, CLEANUP_WORKFLOW),
+        pictures: onDefaultBranch(claims, env.REPO, branch) && TRUSTED_EVENTS.includes(claims.event_name),
+        remove: onDefaultBranch(claims, env.REPO, branch, CLEANUP_WORKFLOW),
       };
     }
     const repo = await githubRepo(token, env.REPO);
     if (!repo) return none;
     const { pull, push, admin } = repo.permissions || {};
-    return { read: isPublic || (repo.private ? !!pull : !!push), write: !!push, remove: !!admin, public: isPublic };
+    const read = isPublic || (repo.private ? !!pull : !!push);
+    return { read, write: !!push, pictures: !!push, remove: !!admin, public: isPublic };
   } catch {
     return none;
   }
@@ -162,11 +228,12 @@ async function actionsToken(token, repo, audience) {
   return valid ? claims : null;
 }
 
-// Whether a token is a given workflow's, run from the default branch (BRANCH, `main` unless set): a branch can't rewrite
-// the workflow to do what it likes, since only what's merged runs as the default branch's.
-function defaultBranchRun(claims, repo, branch, workflow) {
+// Whether a token is a workflow's, or the given one's, run from the default branch (BRANCH, `main` unless set): a branch
+// can't rewrite the workflow to do what it likes, since only what's merged runs as the default branch's.
+function onDefaultBranch(claims, repo, branch, workflow) {
   const ref = `refs/heads/${branch}`;
-  return claims.ref === ref && claims.workflow_ref === `${repo}/${workflow}@${ref}`;
+  const [from, at] = String(claims.workflow_ref).split('@');
+  return claims.ref === ref && at === ref && (workflow ? from === `${repo}/${workflow}` : from.startsWith(`${repo}/`));
 }
 
 function decode(part, raw = false) {

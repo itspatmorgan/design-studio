@@ -7,6 +7,8 @@
 //   preview, still renders for that long after a file stopped being used);
 // - a media.json in this working copy, committed or not (a file uploaded on save but not committed yet).
 // And a stored file younger than `keepDays` is always kept, whatever lists it, so nothing uploaded mid-change goes.
+// Cards' pictures (pictures.ts) are in no manifest: one is kept while a card in this working copy wants it, or while it's
+// younger than `keepDays`. One that went is taken again when a card wants it.
 //
 // `prune` reports what it would delete and deletes only when asked; the weekly cleanup workflow
 // (.github/workflows/media-cleanup.yml) asks. `purge` deletes one file everywhere now, for something shared by mistake.
@@ -28,14 +30,16 @@ import {
 const DAY = 24 * 60 * 60 * 1000;
 
 export type Stored = { sha256: string; size: number; uploaded: string };
-export type PruneReport = {
-  stored: Stored[];
-  inUse: Stored[];
+export type Picture = { name: string; size: number; uploaded: string };
+export type Sorted<T> = {
+  stored: T[];
+  inUse: T[];
   /** Unused, but younger than keepDays: kept for now. */
-  recent: Stored[];
+  recent: T[];
   /** Unused and older than keepDays: what cleanup deletes. */
-  removable: Stored[];
+  removable: T[];
 };
+export type PruneReport = Sorted<Stored> & { pictures: Sorted<Picture> };
 
 const git = (root: string, args: string[]) =>
   execFileSync('git', args, {
@@ -86,27 +90,49 @@ async function caller(gateway: string, repo: string) {
     throw new Error(`Cleaning the bucket needs an Admin of ${repo}, or the cleanup workflow on the default branch.`);
 }
 
-/** What's in the bucket, every page of it. */
-export async function stored(gateway: string): Promise<Stored[]> {
-  const files: Stored[] = [];
+// The keys of the pictures this working copy's cards want, from the studio's own command.
+function wantedPictures(root: string): Set<string> {
+  const said = execFileSync('pnpm', ['--silent', 'studio', 'covers', '--keys'], {
+    cwd: root,
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  return new Set(said.split('\n').filter(line => /^[0-9a-f]{64}$/.test(line)));
+}
+
+// Everything the gateway lists, every page of it.
+async function listed<T>(gateway: string, what: 'files' | 'pictures'): Promise<T[]> {
+  const all: T[] = [];
   let cursor: string | null = '';
   while (cursor !== null) {
-    const res: Response = await fetch(`${gateway}/files${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`, {
+    const res: Response = await fetch(`${gateway}/${what}${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`, {
       headers: await authorization(gateway),
     });
     if (!res.ok) throw new Error(`Listing the bucket failed: ${res.status} ${await res.text()}`);
-    const page = (await res.json()) as { files: Stored[]; cursor: string | null };
-    files.push(...page.files);
+    const page = (await res.json()) as Record<typeof what, T[]> & { cursor: string | null };
+    all.push(...page[what]);
     cursor = page.cursor;
   }
-  return files;
+  return all;
 }
 
 /** Sorts what's stored into in use, recent and removable. Separate from the bucket and Git, so it can be tested alone. */
-export function sortStored(files: Stored[], used: Set<string>, keepDays: number, now = Date.now()): PruneReport {
-  const report: PruneReport = { stored: files, inUse: [], recent: [], removable: [] };
+export const sortStored = (files: Stored[], used: Set<string>, keepDays: number, now?: number) =>
+  sort(files, file => used.has(file.sha256), keepDays, now);
+
+/** The same for cards' pictures, by the keys cards want. A picture's name starts with its key. */
+export const sortPictures = (pictures: Picture[], wanted: Set<string>, keepDays: number, now?: number) =>
+  sort(pictures, picture => wanted.has(picture.name.slice(0, 64)), keepDays, now);
+
+function sort<T extends { uploaded: string }>(
+  files: T[],
+  used: (file: T) => boolean,
+  keepDays: number,
+  now = Date.now(),
+) {
+  const report: Sorted<T> = { stored: files, inUse: [], recent: [], removable: [] };
   for (const file of files) {
-    if (used.has(file.sha256)) report.inUse.push(file);
+    if (used(file)) report.inUse.push(file);
     else if (now - Date.parse(file.uploaded) < keepDays * DAY) report.recent.push(file);
     else report.removable.push(file);
   }
@@ -118,7 +144,10 @@ type Options = { gateway: string; repo: string; keepDays: number; log?: (message
 /** Works out what nothing reaches any more, and deletes it from the bucket when `apply`. */
 export async function prune(root: string, { gateway, repo, keepDays, log = console.log }: Options, apply = false) {
   await caller(gateway, repo);
-  const report = sortStored(await stored(gateway), reachable(root, keepDays), keepDays);
+  const report: PruneReport = {
+    ...sortStored(await listed<Stored>(gateway, 'files'), reachable(root, keepDays), keepDays),
+    pictures: sortPictures(await listed<Picture>(gateway, 'pictures'), wantedPictures(root), keepDays),
+  };
   if (apply) {
     const remove = async (path: string) => {
       const res = await fetch(`${gateway}/${path}`, { method: 'DELETE', headers: await authorization(gateway) });
@@ -126,6 +155,9 @@ export async function prune(root: string, { gateway, repo, keepDays, log = conso
     };
     for (const file of report.removable) await remove(`files/${file.sha256}`);
     if (report.removable.length) log(`media: deleted ${count(report.removable)} nothing uses any more.`);
+    const { removable } = report.pictures;
+    for (const picture of removable) await remove(`pictures/${picture.name}`);
+    if (removable.length) log(`media: deleted ${count(removable)} of pictures no card wants.`);
   }
   return report;
 }

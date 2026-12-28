@@ -187,6 +187,7 @@ Platform code reads what modules contribute one way, `extensions(point)` in `src
 | `sourceFiles` | node | experimental | Files of its data the Documentation surface may open for editing. |
 | `prepare` | node | experimental | Runs once before the manifest is built, for `pnpm dev` and `pnpm build`, such as downloading files kept outside Git. With `deploy` true, throwing stops the build. |
 | `keeps` | node | experimental | A folder name whose files it keeps outside Git, and the manifest in each that Git holds. An image given to the app goes there once `takesFiles()` says so, and a card's picture counts such a file by its manifest entry. |
+| `pictures` | node | experimental | Keeps cards' pictures for everyone, outside Git (`PictureStore`): `fetch` brings the named ones it has before anything is taken, and `save` keeps the ones taken here (`taken` ones replace what it has). Neither fails a build: what one can't do, it says. |
 | `assets` | node | experimental | Named JSON assets built apart from the manifest and loaded lazily in the app (`loadModuleAsset`). |
 
 ### Files the platform runs whole

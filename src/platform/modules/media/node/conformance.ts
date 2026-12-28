@@ -3,8 +3,17 @@
 import crypto from 'node:crypto';
 import { authorization } from './media.ts';
 
-export type Access = { read: boolean; write: boolean; remove: boolean; public: boolean; version?: string };
+export type Access = {
+  read: boolean;
+  write: boolean;
+  pictures: boolean;
+  remove: boolean;
+  public: boolean;
+  version?: string;
+};
 export type Result = { rule: string; problem?: string /** Why this couldn't be tried from here. */; untried?: string };
+
+type Listed = { sha256?: string; name?: string; size: number; uploaded: string };
 
 // Always the same bytes, so testing twice leaves at most one stored copy.
 const SAMPLE = Buffer.from('Design Studio tests its media gateway with this file.\n');
@@ -14,10 +23,10 @@ const hashOf = (bytes: Buffer) => crypto.createHash('sha256').update(bytes).dige
 export async function readAccess(gateway: string, headers: Record<string, string> = {}): Promise<Access> {
   const res = await fetch(`${gateway}/access`, { headers });
   const said = (await res.json().catch(() => undefined)) as Record<string, unknown> | undefined;
-  const whole = said && ['read', 'write', 'remove', 'public'].every(key => typeof said[key] === 'boolean');
+  const whole = said && ['read', 'write', 'pictures', 'remove', 'public'].every(key => typeof said[key] === 'boolean');
   if (!res.ok || !whole)
     throw new Error(
-      `GET /access should answer { read, write, remove, public }, each true or false, and answered ${res.status}.`,
+      `GET /access should answer { read, write, pictures, remove, public }, each true or false, and answered ${res.status}.`,
     );
   return said as Access;
 }
@@ -49,7 +58,8 @@ export async function testGateway(gateway: string, visibility: 'private' | 'publ
 
   await rule('Says what a caller may do', async () => {
     mine = await readAccess(gateway, me);
-    if (!mine.read || !mine.write) return 'Your GitHub access should allow reading and uploading, and doesn’t here.';
+    if (!mine.read || !mine.write || !mine.pictures)
+      return 'Your GitHub access should allow reading and uploading, and doesn’t here.';
   });
   if (!mine?.write) return results;
 
@@ -68,7 +78,7 @@ export async function testGateway(gateway: string, visibility: 'private' | 'publ
   else
     await rule('Refuses an upload from someone unknown', async () => {
       const theirs = await readAccess(gateway);
-      if (theirs.write || theirs.remove) return '/access lets anyone upload or delete.';
+      if (theirs.write || theirs.pictures || theirs.remove) return '/access lets anyone upload or delete.';
       const { status } = await put(sample, SAMPLE, {});
       if (!refused(status)) return `An upload with no credential got ${status}; it should get 401 or 403.`;
     });
@@ -98,31 +108,54 @@ export async function testGateway(gateway: string, visibility: 'private' | 'publ
       if (visibility === 'public' && status !== 200)
         return `Reading with no credential got ${status}; it should get 200.`;
     });
+  // A real picture's name, of nothing any card wants, so cleanup takes it if nothing below does.
+  const picture = `${gateway}/pictures/${sample}-light.webp`;
+  await rule('Keeps cards’ pictures, and replaces one', async () => {
+    for (const bytes of [SAMPLE, Buffer.from(SAMPLE).reverse()]) {
+      const sent = await fetch(picture, {
+        method: 'PUT',
+        headers: { ...me, 'content-length': String(bytes.length) },
+        body: new Uint8Array(bytes),
+      });
+      if (!sent.ok) return `Keeping a picture got ${sent.status}: ${(await sent.text()).slice(0, 200)}`;
+      const head = await fetch(picture, { method: 'HEAD', headers: me });
+      if (!head.ok) return `HEAD for a kept picture got ${head.status}.`;
+      const got = await fetch(picture, { headers: me, cache: 'no-store' });
+      if (!got.ok || !Buffer.from(await got.arrayBuffer()).equals(bytes))
+        return `The picture came back different (${got.status}).`;
+    }
+    const missing = await fetch(`${gateway}/pictures/${hashOf(crypto.randomBytes(32))}-light.webp`, { headers: me });
+    if (missing.status !== 404) return `A picture that isn’t kept got ${missing.status}; it should get 404.`;
+  });
   // Only an Admin may list and delete. For anyone else, cleanup takes the test file later.
   if (mine.remove)
     await rule('Lists what’s stored, and deletes', async () => {
-      let found = false;
-      let cursor: string | null = '';
-      while (cursor !== null && !found) {
-        const res: Response = await fetch(`${gateway}/files${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`, {
-          headers: me,
-        });
-        if (!res.ok) return `GET /files got ${res.status}.`;
-        const page = (await res.json()) as {
-          files: { sha256: string; size: number; uploaded: string }[];
-          cursor: string | null;
-        };
-        const listed = page.files.find(file => file.sha256 === sample);
-        if (listed && (listed.size !== SAMPLE.length || Number.isNaN(Date.parse(listed.uploaded))))
-          return 'GET /files should give each file’s size, and when it was uploaded as a date.';
-        found = Boolean(listed);
-        cursor = page.cursor;
+      const kinds = [
+        { list: 'files', url: at(sample), is: (each: Listed) => each.sha256 === sample },
+        { list: 'pictures', url: picture, is: (each: Listed) => each.name === `${sample}-light.webp` },
+      ];
+      for (const { list, url, is } of kinds) {
+        let found = false;
+        let cursor: string | null = '';
+        while (cursor !== null && !found) {
+          const res: Response = await fetch(
+            `${gateway}/${list}${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`,
+            { headers: me },
+          );
+          if (!res.ok) return `GET /${list} got ${res.status}.`;
+          const page = (await res.json()) as Record<string, Listed[]> & { cursor: string | null };
+          const listed = page[list]?.find(is);
+          if (listed && (listed.size !== SAMPLE.length || Number.isNaN(Date.parse(listed.uploaded))))
+            return `GET /${list} should give each one’s size, and when it was uploaded as a date.`;
+          found = Boolean(listed);
+          cursor = page.cursor;
+        }
+        if (!found) return `What was just stored isn’t in GET /${list}.`;
+        const { ok, status } = await fetch(url, { method: 'DELETE', headers: me });
+        if (!ok) return `DELETE got ${status}.`;
+        const gone = await fetch(url, { method: 'HEAD', headers: me });
+        if (gone.status !== 404) return `Something deleted still answers ${gone.status}.`;
       }
-      if (!found) return 'A stored file isn’t in GET /files.';
-      const { ok, status } = await fetch(at(sample), { method: 'DELETE', headers: me });
-      if (!ok) return `DELETE got ${status}.`;
-      const gone = await fetch(at(sample), { method: 'HEAD', headers: me });
-      if (gone.status !== 404) return `A deleted file still answers ${gone.status}.`;
     });
   return results;
 }

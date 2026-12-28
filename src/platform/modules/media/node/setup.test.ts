@@ -33,14 +33,17 @@ function bucket() {
     head: async (key: string) => (objects.has(key) ? { size: objects.get(key)!.length, httpEtag: '"e"' } : null),
     get: async (key: string) =>
       objects.has(key) ? { size: objects.get(key)!.length, httpEtag: '"e"', body: objects.get(key) } : null,
-    async put(key: string, body: ReadableStream, { sha256 }: { sha256: string }) {
+    async put(key: string, body: ReadableStream, { sha256 }: { sha256?: string }) {
       const bytes = Buffer.from(await new Response(body).arrayBuffer());
-      if (crypto.createHash('sha256').update(bytes).digest('hex') !== sha256) throw new Error('hash mismatch');
+      if (sha256 && crypto.createHash('sha256').update(bytes).digest('hex') !== sha256)
+        throw new Error('hash mismatch');
       objects.set(key, bytes);
     },
     delete: async (key: string) => objects.delete(key),
-    list: async () => ({
-      objects: [...objects].map(([key, body]) => ({ key, size: body.length, uploaded: new Date(0) })),
+    list: async ({ prefix }: { prefix: string }) => ({
+      objects: [...objects]
+        .filter(([key]) => key.startsWith(prefix))
+        .map(([key, body]) => ({ key, size: body.length, uploaded: new Date(0) })),
       truncated: false,
     }),
   };
@@ -257,12 +260,23 @@ test('the gateway test catches a careless gateway', async t => {
   // Anyone may upload, and whatever they like.
   assert.deepEqual(
     await problems(async (request, env) => {
-      if (request.method !== 'PUT') return undefined;
+      if (request.method !== 'PUT' || !request.url.includes('/files/')) return undefined;
       const hash = request.url.split('/').at(-1)!;
       (env.MEDIA as ReturnType<typeof bucket>).objects.set(`sha256/${hash}`, Buffer.from(await request.arrayBuffer()));
       return new Response('', { status: 201 });
     }),
     ['Refuses an upload from someone unknown', 'Refuses bytes that aren’t the file named'],
+  );
+  // The first picture of a page stays when it's taken again.
+  assert.deepEqual(
+    await problems(async (request, env) => {
+      const key = new URL(request.url).pathname.slice(1);
+      const kept = (env.MEDIA as ReturnType<typeof bucket>).objects.has(key);
+      return request.method === 'PUT' && kept && key.startsWith('pictures/')
+        ? new Response('', { status: 200 })
+        : undefined;
+    }),
+    ['Keeps cards’ pictures, and replaces one'],
   );
   assert.deepEqual(
     await problems(request => (request.method === 'DELETE' ? new Response(null, { status: 204 }) : undefined)),

@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { purge, reachable, sortStored } from './cleanup.ts';
+import { purge, reachable, sortPictures, sortStored } from './cleanup.ts';
 
 const DAY = 24 * 60 * 60 * 1000;
 const hash = (letter: string) => letter.repeat(64);
@@ -90,6 +90,22 @@ test('an unused file is deleted only once it is older than keepDays', () => {
     report.inUse.map(f => f.sha256),
     [hash('c')],
   );
+});
+
+test('a picture stays while a card wants its key, or until it is older than keepDays', () => {
+  const now = Date.parse('2026-12-07T00:00:00Z');
+  const picture = (letter: string, version: string, days: number) => ({
+    name: `${hash(letter)}-${version}.webp`,
+    size: 1,
+    uploaded: new Date(now - days * DAY).toISOString(),
+  });
+  const wanted = [picture('a', 'light', 90), picture('a', 'darksmall', 90)];
+  const recent = picture('b', 'light', 5);
+  const unwanted = picture('c', 'light', 90);
+  const report = sortPictures([...wanted, recent, unwanted], new Set([hash('a')]), 30, now);
+  assert.deepEqual(report.inUse, wanted);
+  assert.deepEqual(report.recent, [recent]);
+  assert.deepEqual(report.removable, [unwanted]);
 });
 
 test('purge asks first, and refuses while another hosted file is the same file', async () => {

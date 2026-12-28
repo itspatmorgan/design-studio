@@ -13,6 +13,7 @@ Read [src/platform/modules/media/README.md#setup](../../README.md#setup). Setup 
 4. Never ask for a Cloudflare password, API token or payment details in chat, and don't enter them for the person.
 5. When it finishes, commit `media.config.json`, `studio.config.json`, `AGENTS.md` and `.github/workflows/media-cleanup.yml`.
 6. If the studio publishes, check that its build can download hosted files ([src/platform/modules/media/README.md#publishing](../../README.md#publishing)).
+7. Run `pnpm studio covers` against the running studio once, so the pictures this computer already has are kept for everyone.
 
 In a cloud environment, setup needs some hosts allowed, and stops once for a GitHub token the person saves in the environment's own settings ([src/platform/modules/media/README.md#a-cloud-agent](../../README.md#a-cloud-agent)). Give them the README's link and the gateway's host. If a name is taken, use `--name` rather than reusing something the account already has.
 

@@ -119,6 +119,21 @@ export type ModuleBuild<Data = unknown> = {
    *  clone may not have them all. `takesFiles` says whether a file put in such a folder now would be kept, such as once
    *  its bucket is set up: the platform then saves an image given to the app there, and commits it otherwise. */
   keeps?: { folder: string; manifest: string; takesFiles(): boolean };
+  /** Keeps cards' pictures for everyone, somewhere besides Git (src/platform/node/lib/cover-pictures.ts), such as a bucket. */
+  pictures?: PictureStore;
+};
+
+type Pictures = {
+  names: string[];
+  dir: string;
+  out: { log(message: string): void; warn(message: string): void };
+};
+/** `fetch` writes the named pictures it has into `dir` and says how many. `save` keeps the named pictures from `dir` and
+ *  says whether it has them all now; `taken` ones are new, and replace any it has by the same name. Neither has to: what
+ *  one can't do, it says through `out`, and the studio takes the picture again. */
+export type PictureStore = {
+  fetch(wanted: Pictures): Promise<number>;
+  save(here: Pictures & { taken: boolean }): Promise<boolean>;
 };
 
 const ID = /^[a-z][a-z0-9-]*$/;
