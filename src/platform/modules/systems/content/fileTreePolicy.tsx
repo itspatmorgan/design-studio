@@ -1,4 +1,4 @@
-import type { FileTreePolicy } from '#studio/ui';
+import type { FileTreePolicy, NewFileOption } from '#studio/ui';
 import type { Prototype } from '@/platform/app/data/types';
 import { canChangePrototype } from '@/platform/app/data/files';
 import { artifactAvailability } from '@/platform/core/fileTypes';
@@ -8,7 +8,7 @@ import { creatableIn, isSkillFile, isSkillFolder, opProblem } from './rules';
 import { NEW_KINDS } from './pages/newKinds';
 import NewSkillDialog from './pages/NewSkillDialog';
 import { createSkill } from '../pages/systemSource';
-const CreationDialog: NonNullable<FileTreePolicy['CreationDialog']> = ({ proto, open, onOpenChange, onCreated }) => (
+const SkillDialog: NonNullable<NewFileOption['Dialog']> = ({ proto, open, onOpenChange, onCreated }) => (
   <NewSkillDialog
     open={open}
     onOpenChange={onOpenChange}
@@ -30,8 +30,6 @@ export function systemFileTreePolicy(proto: Prototype): FileTreePolicy {
     itemForNode: (node, items) => items.get(section === 'skills' && node.dir ? node.path + '/SKILL.md' : node.path),
     bundleItem: (node, items) =>
       isSkillFolder(section, node.path, node.dir) ? items.get(node.path + '/SKILL.md') : undefined,
-    creationTarget: 'skill',
-    CreationDialog,
     newOptions: (folder, { live, editable }) =>
       creatableIn(section, folder)
         .filter(
@@ -45,6 +43,10 @@ export function systemFileTreePolicy(proto: Prototype): FileTreePolicy {
               scope: 'systemContent',
             }).create.available,
         )
-        .map(kind => ({ target: kind === 'document' ? 'systems' : kind, ...NEW_KINDS[kind] })),
+        .map(kind => ({
+          target: kind === 'document' ? 'systems' : kind,
+          ...NEW_KINDS[kind],
+          ...(kind === 'skill' && { Dialog: SkillDialog }),
+        })),
   };
 }

@@ -1,4 +1,5 @@
 import type { FeaturedItem } from '../../modules/prototypes/featured/featured';
+import type { ArtifactDescription, PlacedFolderArtifact } from '@/platform/core/modules';
 import type { ReactNode } from 'react';
 import type { SystemContentMap } from '@/platform/modules/systems/content/map';
 import type { SystemComponentDoc } from '@/platform/modules/systems/docs';
@@ -44,6 +45,7 @@ export type PrototypeInfo = {
     sourcePath: string;
   }; // IDs persist; paths/selectors are generated
   status?: 'archived'; // meta.json "status", when archived; absent means active
+  folders?: PlacedFolderArtifact[]; // folders that are one artifact, from the modules that add them (ModuleSpec.folderArtifact)
   maintainers?: string[]; // meta.json "maintainers" (contributor keys), where a section's policy is maintainers; prototypes don't have them
 };
 
@@ -82,6 +84,9 @@ export type Manifest = {
   sections: Record<string, PrototypeRef[]>;
   // What each enabled module's build.ts adds, by module ID (src/platform/core/modules/index.ts, ModuleBuild). Read it with `contribution`.
   contributions: Record<string, unknown>;
+  // What modules say about their section items' files, by the file's permanent ID (ModuleBuild.manifest's `describes`):
+  // a name and fixed size for the places that show a file elsewhere. Read it with `describedArtifact`.
+  artifactDescriptions: Record<string, ArtifactDescription>;
   systemContent: Prototype[];
   systemContentMaps: Record<string, SystemContentMap>;
   platformReferences: PlatformReferenceGroup[];

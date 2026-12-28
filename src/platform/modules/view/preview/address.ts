@@ -1,5 +1,6 @@
 // A view's own page: the address the app embeds a view at (PreviewHost), and the configuration it carries. Plain values
-// with no browser types, so Node can build one too, to take a view's picture (cover-pictures.ts). protocol.ts validates what arrives and carries the messages after.
+// with no browser types, so Node can build one too (#studio/server previewUrl, for drawing a view outside the app, such
+// as a module's exports). protocol.ts validates what arrives and carries the messages after.
 export type Target = {
   contributor: string;
   prototype: string;
@@ -8,14 +9,16 @@ export type Target = {
   artifactId: string | null;
 };
 export type Surface = 'page' | 'embed';
-// `still`: an embed holds its motion once rendered (README.md#still-embeds). `reduced`: it's drawn at under half its size,
-// as on a card (README.md#reduced-embeds). A page is never either.
+// `still`: an embed holds its motion once rendered (README.md#still-embeds). A page is never still.
+// `inert`: an embed ignores the pointer and focus, unless its host asked for one that takes them. A page is never inert.
+// `reduced`: it's drawn at under half its size, as on a card (README.md#reduced-embeds). A page is never reduced.
 export type Config = {
   target: Target;
   href: string;
   dark: boolean;
   surface: Surface;
   still: boolean;
+  inert: boolean;
   reduced: boolean;
 };
 

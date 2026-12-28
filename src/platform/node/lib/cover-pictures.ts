@@ -471,6 +471,7 @@ async function openDrawn(page: Page, request: CoverRequest, theme: CoverTheme, r
       dark: theme === 'dark',
       surface: 'embed',
       still: false,
+      inert: true,
       reduced: false,
     };
     await page.goto(previewUrl(config, `cover-${request.key.slice(0, 12)}`, new URL('index.html', root).href));
@@ -483,7 +484,7 @@ async function openDrawn(page: Page, request: CoverRequest, theme: CoverTheme, r
   }
   await page.evaluate('document.fonts.ready');
   // One shown whole settles once it's as tall as its page.
-  await page.waitForTimeout(request.whole ? THEME_MS : SETTLE_MS);
+  await page.waitForTimeout(request.whole ? THEME_MS : Math.max(SETTLE_MS, (request.still ?? 0) * 1000));
   // The dev server lays an error in any file over every open page. A page that has one itself has said so by now.
   await page.addStyleTag({ content: 'vite-error-overlay { display: none !important; }' });
 }

@@ -268,8 +268,8 @@ function find(source: string, from: string): { file: string } | { line: string }
 }
 
 /** The contents of the files and folders something is drawn from, as lines that are the same on every machine. A code or
- * style file brings everything it imports. */
-export function drawnFrom(inputs: string[]): string[] {
+ * style file brings everything it imports. One in `importsOf` brings only that: its own contents count some other way. */
+export function drawnFrom(inputs: string[], importsOf: string[] = []): string[] {
   const kept = keptFolders();
   const lines = new Set<string>();
   const seen = new Set<string>();
@@ -323,5 +323,6 @@ export function drawnFrom(inputs: string[]): string[] {
     else if (statOf(input).isDirectory()) for (const line of folderLines(input, kept)) lines.add(line);
     else visit(input, [ALL]);
   }
+  for (const file of importsOf) if (exists(file)) bring(file, readCode(file));
   return [...lines].sort();
 }

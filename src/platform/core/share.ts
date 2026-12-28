@@ -29,8 +29,9 @@ const IMAGE = /^(?!\/)(?!.*(?:^|\/)\.\.?(?:\/|$))[\w ./-]+\.(?:png|jpe?g)$/i;
 
 type ShareSetting = 'auto' | string | null;
 /** What a link shows: a picture of a view, an image file in the item's folder (and its path in the studio, once the
- * build has found it), or the studio's card. */
-export type ShareSource = { view: string } | { image: string; file?: string } | null;
+ * build has found it), or the studio's card. `auto` marks a view nobody chose, so a module can show its own artifact at a
+ * better shape (ModuleBuild.manifest `shares`). */
+export type ShareSource = { view: string; auto?: true } | { image: string; file?: string } | null;
 
 export const isShareSetting = (value: unknown): value is ShareSetting =>
   value === null || (typeof value === 'string' && (value === 'auto' || isResourceId(value) || IMAGE.test(value)));
@@ -50,5 +51,5 @@ export function resolveShare(
   if (typeof setting === 'string' && IMAGE.test(setting)) return { image: setting };
   if (isResourceId(setting) && views.some(a => a.studioId === setting)) return { view: setting };
   const auto = views.find(a => a.studioId === cover) ?? views[0];
-  return auto?.studioId ? { view: auto.studioId } : null;
+  return auto?.studioId ? { view: auto.studioId, auto: true } : null;
 }

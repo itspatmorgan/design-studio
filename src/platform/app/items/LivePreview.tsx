@@ -1,5 +1,5 @@
 // A prototype's file drawn live in a box: over its picture until it has drawn, then in its place. For a page that plays the
-// work itself (the front page's board), where a card shows only the picture (ItemCover).
+// work itself (the front page's board, a folder artifact's page), where a card shows only the picture (ItemCover).
 import { useRef } from 'react';
 import { ArtifactHost } from '@/platform/app/artifacts/ArtifactHost';
 import type { ArtifactContext } from '@/platform/app/data/fileTypeModule';
@@ -12,6 +12,7 @@ export function LivePreview({
   origin,
   picture: pictured,
   viewport,
+  search,
   label,
   icon,
   width,
@@ -26,6 +27,8 @@ export function LivePreview({
   picture?: string;
   /** The width it's laid out at, scaled to the box. */
   viewport: number;
+  /** The query it opens with (EmbedProps.search). */
+  search?: string;
   label: string;
   /** What it is, shown in its place while there's neither a picture nor a drawing. */
   icon?: IconSvgElement;
@@ -69,6 +72,7 @@ export function LivePreview({
             width={width}
             height={height}
             viewport={viewport}
+            search={search}
             chrome='bare'
             interaction={interactive ? 'interactive' : 'inert'}
             still={still}

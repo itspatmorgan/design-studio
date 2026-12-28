@@ -31,5 +31,8 @@ export default {
 
   Page: Canvas,
   Embed: CanvasEmbed,
+  // Another artifact onto this canvas, to the right of the last one there, with the canvas's own tools (addToCanvas.ts).
+  place: ({ manifest, proto, item, artifact }) =>
+    import('./addToCanvas').then(({ addToCanvas }) => addToCanvas(manifest, proto, item, artifact)),
   EmbedPending: CanvasEmbedPending,
 } satisfies FileTypeModule<{ proto: Prototype; item: Artifact; text: string; version: string }>;

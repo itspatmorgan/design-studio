@@ -3,6 +3,8 @@ import { systemPath } from '#studio/systems';
 import { contentParts } from '@/platform/core/roots';
 import { linkOptions } from '@tanstack/react-router';
 import { artifactSlug } from '@/platform/core/fileTypes';
+import { leadOf } from '@/platform/core/modules';
+import { nameFrom } from '@/platform/core/names';
 import { resourceId } from '@/platform/core/resourceIdentity';
 import { SYSTEM_CONTENT_KEY, isSectionKey, contentSection, addressOf } from '@/platform/core/roots';
 import type { Artifact, Manifest, Prototype, PrototypeInfo, PrototypeRef } from '@/platform/app/data/types';
@@ -31,6 +33,11 @@ export function loadManifest(): Promise<Manifest> {
 // What a module's build.ts contributed to the manifest (manifest.contributions[<id>]), or undefined when the module is off
 // or adds nothing. The caller names the shape its own build.ts produces.
 export const contribution = <T>(m: Manifest, id: string): T | undefined => m.contributions?.[id] as T | undefined;
+
+// What a module's build says about one of its section items' files, for the places that show it elsewhere (its name, and
+// a fixed size for a file drawn at one), or nothing. The canvas command line reads the same entries from the manifest it builds.
+export const describedArtifact = (m: Manifest, item: { studioId?: string }) =>
+  item.studioId ? m.artifactDescriptions[item.studioId] : undefined;
 
 // Everything that opens like a prototype: prototypes, the artifacts of the modules' sections, the system content's sections.
 export const allPrototypes = (m: Manifest): PrototypeRef[] => [
@@ -89,9 +96,10 @@ export function findArtifactByIdentity(proto: Prototype, id: string): Artifact |
 
 export { artifactSlug };
 
-// What a module section's item opens on: its first available file in navigation order. A prototype opens on its Overview.
+// What a section's item opens on: its first available file in navigation order, or for a folder that is one artifact, its
+// lead. A prototype opens on its Overview.
 export function firstArtifact(p: Prototype): Artifact | undefined {
-  return p.artifacts[0];
+  return p.artifacts[0] && leadOf(p, p.artifacts[0]);
 }
 
 // The artifact at a URL path ("lofi/main"), or undefined.
@@ -111,10 +119,7 @@ export const artifactLabel = (
     contentSection(proto.id) === 'skills' &&
     /^([^/]+)\/SKILL\.md$/.exec(path);
   const name = skill ? skill[1] : artifactSlug(path).split('/').pop()!;
-  return name
-    .split(/[-_]/)
-    .map(w => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(' ')
+  return nameFrom(name)
     .replace(/\bLo ?fi\b/gi, 'Lo-fi')
     .replace(/\bHi ?fi\b/gi, 'Hi-fi');
 };

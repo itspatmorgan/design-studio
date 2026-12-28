@@ -1,7 +1,9 @@
 // The front page's board in the manifest (featured/featured.ts): each entry of src/prototypes/featured.json with what it
-// leaves out filled in from its prototype.
+// leaves out filled in from its prototype. Run by the manifest build once modules have placed their folder artifacts, so
+// an entry plays what stands for the artifact it names.
 import fs from 'node:fs';
 import path from 'node:path';
+import { leadOf, type ArtifactDescription, type PlacedFolderArtifact } from '../../../core/modules/index.ts';
 import { coverOf } from '../../../node/lib/file-types.js';
 import {
   FEATURED_FILE,
@@ -22,15 +24,19 @@ type PrototypeEntry = {
   cover?: string;
   screens: { width: number }[];
   artifacts: { path: string; studioId?: string; fileType: string }[];
+  folders?: readonly PlacedFolderArtifact[];
 };
 
 export function featuredItems({
   root,
   prototypes,
+  describes,
   out,
 }: {
   root: string;
   prototypes: readonly PrototypeEntry[];
+  /** The files drawn at one fixed size, by permanent ID (ModuleBuild.manifest `describes`). */
+  describes: Record<string, ArtifactDescription>;
   out: { warn(message: string): void; error(message: string): void };
 }): { featured: FeaturedItem[]; errors: number } {
   const where = `src/prototypes/${FEATURED_FILE}`;
@@ -68,7 +74,8 @@ export function featuredItems({
       leaveOut(`${prototype.title} is archived`);
       continue;
     }
-    const played = prototype.artifacts.find(a => a.studioId && a.studioId === (entry.artifact ?? prototype.cover));
+    const named = prototype.artifacts.find(a => a.studioId === (entry.artifact ?? prototype.cover));
+    const played = named && leadOf(prototype, named);
     if (!played?.studioId || !coverOf(played.fileType)) {
       leaveOut(
         entry.artifact
@@ -96,13 +103,14 @@ export function featuredItems({
       if (typeof link?.label !== 'string' || !link.label.trim()) fail(`${prototype.title} has a link without a label.`);
       else if (!isFeaturedLink(link.href))
         fail(`${prototype.title} links to "${link.href}": use a permanent Studio address or an https URL.`);
-    // Laid out at the prototype's first screen, in a card's shape.
+    // At the size it's drawn at, for a file with one, and otherwise at the prototype's first screen, in a card's shape.
     const width = prototype.screens[0]?.width ?? 1440;
+    const size = describes[played.studioId]?.size ?? { width, height: Math.round(width / 1.6) };
     featured.push({
       id: featuredId(entry),
       prototype: prototype.studioId!,
       artifact: played.studioId,
-      size: { width, height: Math.round(width / 1.6) },
+      size: { width: size.width, height: size.height },
       line: entry.line ?? defaults.line,
       title: entry.title ?? defaults.title,
       summary: entry.summary ?? defaults.summary,

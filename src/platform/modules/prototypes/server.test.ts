@@ -111,7 +111,13 @@ test('the manifest plays a prototype’s cover, or the artifact named, and leave
       artifacts: [view('home.tsx', 'o'.repeat(16))],
     },
   ];
-  const build = () => featuredItems({ root, prototypes, out });
+  const build = () =>
+    featuredItems({
+      root,
+      prototypes,
+      describes: { [HERO]: { size: { name: 'Card', width: 800, height: 450 } } },
+      out,
+    });
 
   write([{ prototype: LAUNCH }, { prototype: LAUNCH, artifact: HERO, title: 'The hero' }, { prototype: OLD }]);
   const { featured, errors } = build();
@@ -120,7 +126,7 @@ test('the manifest plays a prototype’s cover, or the artifact named, and leave
     featured.map(f => [f.id, f.artifact, f.size, f.title]),
     [
       [LAUNCH, HOME, { width: 1440, height: 900 }, 'Launch'],
-      [HERO, HERO, { width: 1440, height: 900 }, 'The hero'],
+      [HERO, HERO, { width: 800, height: 450 }, 'The hero'],
     ],
   );
   assert.match(warnings.join('\n'), /Old is archived/);
@@ -139,5 +145,5 @@ test('a board file that can’t be read stops the build and is never written ove
   assert.equal((await call(ADA, { op: 'add', prototype: LAUNCH })).status, 400);
   assert.equal(fs.readFileSync(file, 'utf8'), '{ "featured": ');
   const out = { warn: () => undefined, error: () => undefined };
-  assert.equal(featuredItems({ root, prototypes: [], out }).errors, 1);
+  assert.equal(featuredItems({ root, prototypes: [], describes: {}, out }).errors, 1);
 });

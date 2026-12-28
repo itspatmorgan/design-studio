@@ -13,16 +13,17 @@ export type RouteAsker = { key: string | null; id: string | null; role: 'admin' 
 
 /** Who may call a route. `anyone`: no one needs to be set up. `contributor`: a registered contributor.
  * `item-editor`: whoever may change the item the route names (its `item`), as it stood before the change: a section
- * item's maintainers (its meta.json). `admin`: one of the studio's Admins. */
+ * item's maintainers (its meta.json), or a prototype's owner and the Admins. `admin`: one of the studio's Admins. */
 export type RouteAllow = 'anyone' | 'contributor' | 'item-editor' | 'admin';
 
-/** The item a route is about, found by its permanent ID among the module's section items. */
+/** The item a route is about, found by its permanent ID: one of the module's section items or, for a module with a folder
+ * artifact (ModuleSpec.folderArtifact), a prototype. */
 export type RouteItem = {
   /** Its permanent ID (meta.json studioId). */
   id: string;
   /** Its folder's name. */
   folder: string;
-  /** Its folder's path in the repository, such as src/examples/sample. */
+  /** Its folder's path in the repository, such as src/prototypes/samples/onboarding. */
   path: string;
   /** Its own files, with paths relative to its folder. Reading is open; only whoever may change the item writes them. */
   files: RouteContent;
@@ -59,6 +60,10 @@ export type RouteContext<Input> = {
   content: RouteContent | null;
   /** The repository's root folder. */
   root: string;
+  /** Whether another module is on, for a route that does more with it, such as isEnabled('media'). Ask before doing
+   *  the work, so a route refuses at once rather than after it. The module declares each one it asks about in its
+   *  module.ts (`worksWith`), as for the app's isEnabled. */
+  isEnabled(id: string): boolean;
 };
 
 export type Route<Input = unknown> = {

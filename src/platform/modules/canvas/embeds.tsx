@@ -50,7 +50,8 @@ const embedOf = (manifest: Manifest, link: string | null, current: Prototype) =>
 };
 
 // A new embed: a view is its default screen, scaled, and records that screen's width (customData.viewport). It's shown
-// whole (customData.fit). Another preview is a desktop-sized box, and a card is a compact row.
+// whole (customData.fit), unless it's drawn at one fixed size; another
+// preview is a desktop-sized box, and a card is a compact row.
 function defaultPlacement(manifest: Manifest, link: string | null, current: Prototype) {
   const result = inspect(manifest, link, current);
   const preview = result.state === 'resolved' && result.preview.available;
@@ -59,7 +60,7 @@ function defaultPlacement(manifest: Manifest, link: string | null, current: Prot
     return {
       size: screenBox(screen),
       viewport: screen.width,
-      whole: true,
+      whole: !screen.height,
     };
   return {
     size: {
@@ -347,7 +348,9 @@ function CanvasItemInner({
         {!picture && (overview || (waiting && !mounted)) && !offscreen && (
           <div className='canvas-overview'>
             <span>
-              {resolution.state === 'resolved' ? artifactLabel(resolution.target.item.path) : 'File'}
+              {resolution.state === 'resolved'
+                ? (resolution.label ?? artifactLabel(resolution.target.item.path))
+                : 'File'}
               {waiting && !mounted && <small>Tap to load</small>}
             </span>
           </div>

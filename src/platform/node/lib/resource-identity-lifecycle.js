@@ -25,6 +25,7 @@ export function allocateResourceIdentity(used) {
 // Only used inside a newly created/copied destination, whose caller owns rollback.
 export function identifyPrototypeArtifacts(directory, types, used, prototypeId, previousPrototypeId) {
   const routes = new Map();
+  const ids = new Map();
   if (previousPrototypeId)
     routes.set(prototypeAddress(resourceId(previousPrototypeId)), prototypeAddress(resourceId(prototypeId)));
   const walk = folder => {
@@ -47,6 +48,7 @@ export function identifyPrototypeArtifacts(directory, types, used, prototypeId, 
       const previous = spec.identity.read(source);
       const id = allocateResourceIdentity(used);
       fs.writeFileSync(file, spec.identity.write(source, id));
+      if (previous) ids.set(previous, id);
       if (previous && previousPrototypeId)
         routes.set(
           artifactAddress(resourceId(previousPrototypeId), previous),
@@ -60,4 +62,5 @@ export function identifyPrototypeArtifacts(directory, types, used, prototypeId, 
     const next = rewriteResourceLinks(source, file, routes);
     if (next !== source) fs.writeFileSync(file, next);
   }
+  return ids;
 }

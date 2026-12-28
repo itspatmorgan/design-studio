@@ -13,6 +13,7 @@ import {
   identifyPrototypeArtifacts,
 } from '../../../node/lib/resource-identity-lifecycle.js';
 import { prototypeAssignment } from '../../../node/lib/prototype-assignment.js';
+import { MODULES } from '../../../node/lib/modules.js';
 import { loadContributors } from '../../../node/lib/contributors.js';
 import { resourceId } from '../../../core/fileTypes.ts';
 
@@ -28,6 +29,15 @@ function checkFiles(dir) {
     else if (!entry.isFile()) throw new Error('Only ordinary files and folders can be duplicated.');
   }
 }
+
+// What a record says of the original's artifacts, by permanent ID, said of the copy's.
+const withIds = (value, ids) => {
+  if (typeof value === 'string') return ids.get(value) ?? value;
+  if (Array.isArray(value)) return value.map(each => withIds(each, ids));
+  if (value && typeof value === 'object')
+    return Object.fromEntries(Object.entries(value).map(([key, each]) => [key, withIds(each, ids)]));
+  return value;
+};
 
 // A different target starts a rebuild request. Keep the actual assignment until the
 // copied implementation is migrated, so the original and copy remain runnable.
@@ -80,8 +90,21 @@ export function duplicatePrototype({ key, id, title, system }) {
         errorOnExist: true,
         filter: file => !excluded.has(path.basename(file)),
       });
-    identifyPrototypeArtifacts(to, INSTALLED_FILE_TYPES, used, meta.studioId, previousPrototypeId);
-    moveWithLinks(to, to, meta, personAddress(key, id), `/prototypes/${key}/${slug}`, `/prototypes/${key}/${id}`);
+    const ids = identifyPrototypeArtifacts(to, INSTALLED_FILE_TYPES, used, meta.studioId, previousPrototypeId);
+    // Its cover and share picture (meta.json), and the files its modules keep beside that (ModuleSpec.folderArtifact).
+    for (const name of new Set(Object.values(MODULES).flatMap(m => m?.folderArtifact?.data ?? []))) {
+      const file = path.join(to, name);
+      if (fs.existsSync(file))
+        fs.writeFileSync(file, `${JSON.stringify(withIds(JSON.parse(fs.readFileSync(file, 'utf8')), ids), null, 2)}\n`);
+    }
+    moveWithLinks(
+      to,
+      to,
+      withIds(meta, ids),
+      personAddress(key, id),
+      `/prototypes/${key}/${slug}`,
+      `/prototypes/${key}/${id}`,
+    );
     return { id: slug, manifest: buildManifest().manifest };
   } catch (error) {
     fs.rmSync(to, { recursive: true, force: true });

@@ -36,7 +36,7 @@ Canvas declares `systemUsage: 'independent'`. Its scene remains readable locally
   page doesn't scroll as a whole is one screen, 900 px tall. The canvas works heights out from the file and the pages each
   time, so opening one never writes it: a new height is saved with the next edit. Dragging the top or bottom edge alone
   makes a view a crop that keeps its height, and drops `fit`; undo, or the agent tools' `height: "page"`, makes it whole
-  again.
+  again. A view drawn at one fixed size keeps that shape.
 - **Pictures are files.** An Excalidraw `image` whose `fileId` is a picture's path from the canvas
   (`./images/wall.webp`) shows that file, so a canvas, a view and a document can share one, and a changed file
   changes everywhere it's shown. Its bytes are never in the canvas file. The file is in the canvas's own prototype, in any

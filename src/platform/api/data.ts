@@ -44,6 +44,9 @@ export { loadManifest } from '../app/data/manifest.ts';
 export { contribution } from '../app/data/manifest.ts';
 /** Every prototype in the manifest, across sections. */
 export { allPrototypes } from '../app/data/manifest.ts';
+
+/** @stable A prototype with its artifacts loaded, for code that has only its manifest entry. */
+export { withItems } from '../app/data/manifest.ts';
 /** A prototype's file by its slug. */
 export { findArtifact } from '../app/data/manifest.ts';
 /** A file's display label. */
@@ -117,3 +120,11 @@ export type { AvailabilityCode } from '../app/artifacts/resolveArtifact.ts';
 
 /** Loads an enabled module’s named serializable build asset, sharing cached work and surfacing failures. */
 export { loadModuleAsset, subscribeModuleAsset } from '../app/data/buildAssets.ts';
+/** Whether a module is on in this studio, so a module offers what depends on another only while that one is. */
+export { isEnabled } from '../app/data/config.ts';
+/** How files stand with the modules that keep them somewhere besides Git, by repository
+ * path (ModuleApp.useFileStatus). A hook. */
+export { useFileStatus } from '../app/extensions.ts';
+export type { FileStatus } from '../app/modules.ts';
+/** Puts an artifact into another file of the same prototype whose type can take it, such as a version onto a canvas. */
+export { placeArtifact } from '../app/data/placeArtifact.ts';

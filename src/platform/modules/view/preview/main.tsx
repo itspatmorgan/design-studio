@@ -194,11 +194,13 @@ async function targetFromHref(href: string): Promise<Config['target'] | null> {
   return null;
 }
 
-// What the document shows, for code running in it: its theme, and (as data-preview-surface and data-preview-target)
-// whether it is a page or an embed and which view, so a module library can tell where it is (dialkit/README.md).
+// What the document shows, for code running in it: its theme, and (as data-preview-surface, data-preview-inert and
+// data-preview-target) whether it is a page or an embed, whether that embed takes the pointer, and which view, so a module
+// library can tell where it is (dialkit/README.md) and a drawing can play where its host lets it be used.
 function describe(config: Config) {
   document.documentElement.classList.toggle('dark', config.dark);
   document.documentElement.dataset.previewSurface = config.surface;
+  document.documentElement.dataset.previewInert = String(config.inert);
   document.documentElement.dataset.previewTarget = JSON.stringify(config.target);
 }
 
@@ -493,7 +495,7 @@ function start() {
   describe(current);
   const mount = document.getElementById('root')!;
   mount.style.cssText = 'height:100vh;display:flex;flex-direction:column;overflow:hidden';
-  if (current.surface === 'embed') mount.inert = true;
+  if (current.inert) mount.inert = true;
   const root = createRoot(mount);
   root.render(<Runtime />);
   import.meta.hot?.dispose(() => {

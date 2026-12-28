@@ -15,7 +15,7 @@ A module can be added, turned off, and removed without breaking the studio. Each
 5. **A library can always be taken out.** `detach.ts` rewrites a file's use of the library into plain code; removal runs it on every file that uses the library, all or nothing. Without one, removal is refused while code imports it. *`pnpm studio remove`.*
 6. **Starter examples may use optional modules**, because rules 4 and 5 keep turning them off and removing them safe. *The release suite.*
 7. **Published sites get only what viewers need.** Editing tools stay local (`localOnly`, local-preview-only panels); libraries still return plain values. *Module contracts.*
-8. **Everything is declared.** Modules declare `optional`, `lib`, `requires`, and dependencies; a studio declares every installed module `true` or `false`. A missing declaration is an error. *Configuration and declaration validation.*
+8. **Everything is declared.** Modules declare `optional`, `lib`, `requires`, dependencies, and the other modules they offer more with (`worksWith`); a studio declares every installed module `true` or `false`. A missing declaration is an error. *Configuration and declaration validation.*
 
 Modules are found in two roots, listed once (supplied first) in `src/platform/core/roots.ts`: `src/platform/modules/<id>/` holds the modules the starter ships, and `<module folder>/` holds the team's own. A module's ID is its folder name in either root, so an ID can exist in only one: a team module must not reuse a supplied module's ID, and `pnpm check` and the build reject it. Creating a module (`pnpm studio create-module`) and adding one from a source write only to `src/modules/`. Enable, disable, removal, and the rules between modules work the same in either root. Supplied modules ship in the same release as the platform, so they may import platform internals; team modules use the [public API](#public-api).
 
@@ -30,6 +30,8 @@ Instruction-link validation uses the installed module directories. Links into a 
 Prototypes, Views, Text files, and Systems are required. Platform code and modules may depend on required modules.
 
 A module cannot import another optional module's implementation. Outside code can read an optional module's declaration or its enabled public library entry.
+
+A module can offer more while another module is on, such as saving its exports to the cloud while a module that hosts files is on. It asks the platform (`isEnabled('<id>')` from `#studio/data`, `moduleEnabled('<id>')` from `#studio/server`, or a route's own `isEnabled`, which a test can set with `enabled` on `callRoute`), refuses what needs the other module before doing any of the work, works without the other module, and declares the relationship in `module.ts`: `worksWith: { <id>: '<what it adds, one sentence>' }`. `pnpm check` holds the declaration and the code to each other (`src/platform/node/lib/module-works-with.js`): every module the code asks about, by a literal ID, is declared, and every declared module is asked about.
 
 Prototypes access public libraries through `@module/<id>`. They cannot import private platform paths. Runtime library code has its own dependency checks.
 
@@ -48,10 +50,10 @@ Team modules (`src/modules/<id>/`) and team systems (`src/systems/<id>/`) import
 | `#studio/system` | `SystemSpec`, `SystemLibrary`, `SystemIntro`, and the types inside them. | Types anywhere. |
 | `#studio/files` | File-type declarations, capabilities, generic identity, Markdown declarations, and permanent resource IDs and prototype/artifact/system addresses. | Application and Node. |
 | `#studio/data` | Reading content in the app: the manifest, `contribution<Data>`, the studio identity (`APP_NAME`, `TAGLINE`, read-only `CONFIG`), a prototype's files, the current contributor and edit permissions, `callModule`, structured `ClientError` failures, lazy build assets, and what a file type's `loader.ts` and `open.tsx` implement. | Application. |
-| `#studio/ui` | Browser app contributions, section navigation, home blocks, collections, documents, source editing, shared Mermaid rendering, artifact hosting, file navigation with owner policies, copyable file errors, and the authorized `useStudioSettings` client. | Application. |
+| `#studio/ui` | Browser app contributions, section navigation, home blocks, collections, any item's action menu (`ActionMenu`), pictures and live previews of a prototype's files, documents, source editing, shared Mermaid rendering, artifact hosting, file navigation with owner policies, copyable file errors, and the authorized `useStudioSettings` client. | Application. |
 | `#studio/components` | Studio's interface components, such as `Button`, `Dialog`, `Input`, `Tooltip`, menus, and `toast`. | Application. |
 | `#studio/preferences` | Authorized, versioned reads and writes of declared contributor module namespaces. | Node only. |
-| `#studio/server` | `callRoute`: runs a module's route with a made-up asker and repository folder, as the dev server does, for the module's tests. | Node only. |
+| `#studio/server` | `callRoute`, which runs a module's route with a made-up asker and repository folder, as the dev server does, for the module's tests; `previewUrl`, a view's own page, for drawing it outside the app; and `moduleEnabled`. | Node only. |
 | `#studio/references` | Node source adapters, resolution context types and shared code, Markdown and CSS source grammars. | Node only. |
 | `#studio/lifecycle` | Renderer-neutral source, preparation and displayed revision state, input digests and DOM evidence. | Application and Node. |
 | `#studio/runtime` | `cn`, `PortalContext`, `usePortalContainer`, and `useColorMode` for shared class names, themed overlays, and the current color mode. | Application and runtime. |
@@ -104,7 +106,7 @@ These source contracts are 0.x. Review release guidance when updating them.
 | `check.ts` | Module validation while enabled. |
 | `vite.ts` | Default export: a function returning Vite plugins, added to the dev server and build while the module is on and read once as Vite starts, such as DialKit's helper that saves tuned values into source. Experimental. |
 | `uses.ts` | What still needs the module, as sentences. While there are any, turning it off and removing it are refused. |
-| `build.ts` | Optional work in the build while enabled: `prepare` runs before anything reads the files; `manifest({ root, enabled, out })` returns `{ data, errors }`, stored as `manifest.contributions[<id>]` (its printed problems count as manifest errors); `watch` lists folders whose Markdown changes rebuild the manifest in development; `sourceFiles(data, { root })` lists repo-relative files the Documentation surface may edit. Experimental. |
+| `build.ts` | Optional work in the build while enabled: `prepare` runs before anything reads the files; `manifest({ root, enabled, includes, out })` returns `{ data, errors }` (and, for a module that adds artifacts, [more](#folder-artifacts)), with `data` stored as `manifest.contributions[<id>]` (its printed problems count as manifest errors); `watch` lists folders whose Markdown changes rebuild the manifest in development; `sourceFiles(data, { root })` lists repo-relative files the Documentation surface may edit. Experimental. |
 | `lib/index.ts(x)` | Public entry exposed when `lib: true`. |
 | `lib/off.ts(x)` | The public entry while the module is off: the same exports with no Studio behavior. |
 | `detach.ts` | Node: default export `(source: string) => string` that rewrites one file's use of the library into plain code, run by removal. |
@@ -125,14 +127,29 @@ Use the TypeScript declaration for exact fields. See the [file-type contract](fi
 
 Design systems are content in `src/systems/` (and Studio's own interface system in `src/platform/systems/`), not platform modules. Their [contract](../modules/systems/README.md) defines system structure.
 
+## Folder artifacts
+
+A module can add an artifact type to prototypes that is a folder of files rather than one file, such as an animation kept as its frames. For an artifact that is one file, add a [file type](file-types.md) instead. A folder artifact belongs to its prototype: it uses the prototype's system, and whoever may change the prototype may change it.
+
+- `folderArtifact` in `module.ts` declares its `data`, the files beside a prototype's `meta.json` that the build reads. An edit to one rebuilds the manifest in the dev server.
+- `folders`, returned by `ModuleBuild.manifest`, says which folders are one, by the prototype's permanent ID. Each names its `lead` (the file that stands for it), its `label`, a `description` and its `standing`. A folder holds its lead, and none is inside another; the manifest build refuses anything else.
+- `folderArtifact` in `app.tsx` is the browser half: its icon, the `Page` that opens one, and optionally how one is made and what its card shows and offers.
+- `covers` and `shares`, returned beside `folders`, ask for the pictures its cards and its prototypes' links show, at the size each file is drawn at. The studio takes them with the rest ([Covers](../modules/prototypes/README.md#covers)).
+
+The platform then treats the folder as one artifact: one row in the navigation, one card on the prototype's Overview, its lead where the prototype's cover is asked for, and the module's page at the address of any file in it. Nothing else can be dragged into it. The files stay ordinary artifacts with their own permanent IDs, so links, moves and copies work as they do for any file, and `?mode=viewer` opens one in the ordinary viewer. With the module off, the folder is an ordinary folder.
+
+A module's build can also say how a file reads where it's shown elsewhere, such as in a document or on a canvas: `describes`, by the file's permanent ID, gives its name and, for a file drawn at one fixed size, that size. The app and the canvas command line read the same entries, so a file is named and sized the same everywhere.
+
+The dev server reads declarations once, as it starts. After editing a `module.ts`, restart it.
+
 ## Module routes
 
 A module's `server.ts` exports `defineRoutes({ … })` from `#studio/module`. The dev server serves each route at `POST /__studio/<module>/<route>` while the app runs locally; the published site has no server, so anything a route changes reaches it only through the files it writes. Each route declares:
 
-- `allow`: who may call it. `anyone`, `contributor` (a registered contributor), `item-editor` (a maintainer of the item it names, as its `meta.json` says before the change), or `admin`.
+- `allow`: who may call it. `anyone`, `contributor` (a registered contributor), `item-editor` (someone who may change the item it names, as its `meta.json` says before the change: a section item's maintainers, or a prototype's owner and the Admins), or `admin`.
 - `input(body: unknown)`: a plain check that returns the request typed or throws a `RouteError`. Annotate the parameter so the input's type reaches `run`.
-- `item(input)`: optionally, the permanent ID of the section item it is about. The platform finds the item and hands it to `run`, with its `path` in the repository and `files`, which reads and writes inside its folder.
-- `run({ input, asker, item, content, root })`: its work. It returns the JSON to answer with, or throws `RouteError(sentence, status, fields)`.
+- `item(input)`: optionally, the permanent ID of the item it is about: one of its section's or, for a module with a [folder artifact](#folder-artifacts), a prototype. The platform finds the item and hands it to `run`, with its `path` in the repository and `files`, which reads and writes inside its folder.
+- `run({ input, asker, item, content, root, isEnabled })`: its work. It returns the JSON to answer with, or throws `RouteError(sentence, status, fields)`.
 
 `content` holds the module's section files. Reading is open. Writes are atomic, stay inside the section folder, and follow the section's authority, the same rules CI checks (`check-scope.js`):
 
@@ -162,10 +179,25 @@ Platform code reads what modules contribute one way, `extensions(point)` in `src
 | `routes` | app | 0.x | Routes it adds under the root, at addresses that start with its section key. |
 | `useActions` | app | 0.x | Entries it adds to an item's "…" menu, on its card and in its navigation. A hook, called for every item menu. |
 | `artifactActions` | app | 0.x | Entries it adds to a file's menu in the navigation, for file types it doesn't own, with IDs that start with its own. |
+| `useFileStatus` | app | experimental | How files it keeps somewhere besides Git stand (a label and a tone: `done`, `pending` or `problem`), by repository path, such as "In the cloud". A hook; pages read every module's answer with `useFileStatus` from `#studio/data`. |
 | `overview` | app | 0.x | A block of its own on the front page, below the search: a `HomeSection` (`#studio/ui`), usually a few of its items as cards. It shows whether or not the studio has a Featured board. |
 | `homeOrder` | app | 0.x | Where its front page block sits, locally and on the published site, when that differs from `order`. |
 | `palette` | app | 0.x | Groups of its own in the ⌘K palette and the front page's search, in `order`, each entry a `PaletteItem` (`#studio/ui`), found by its label and keywords. The shell draws the dividers, and lists every section the navigation goes to under Places. |
+| `folderArtifact` | app | experimental | The browser half of its [folder artifact](#folder-artifacts) (members below). |
+| `prototypePages` | app | experimental | Pages it adds to prototypes, listed under Overview in their navigation, at `/prototypes/<id>/<page>`, each with an ID no other module's page uses: something about the whole prototype that isn't one of its artifacts. |
 | `landing` | app | stable | Where the shared `/documentation` address opens, or undefined to leave the default. |
+
+### app.tsx (ModuleApp.folderArtifact)
+
+| Point | Runs in | Status | What it does |
+| --- | --- | --- | --- |
+| `icon` | app | experimental | Its icon in the navigation. |
+| `Page` | app | experimental | Opens one, in place of the viewer, at the address of any of its files. |
+| `create` | app | experimental | Its entry under a prototype's "+", and the dialog that makes one. |
+| `Cover` | app | experimental | Its picture on Overview. |
+| `Menu` | app | experimental | Its card's "…" menu. |
+| `Mark` | app | experimental | A small mark at the end of its card's last line. |
+| `Selection` | app | experimental | What can be done with several at once. With it, cards can be selected. |
 
 ### open.tsx (FileTypeModule)
 
@@ -177,12 +209,13 @@ Platform code reads what modules contribute one way, `extensions(point)` in `src
 | `Embed` | app | 0.x | The file shown inside another (a document, a canvas), as its capabilities declare. |
 | `EmbedPending` | app | 0.x | What an embed shows while its Embed loads. |
 | `actions` | app | 0.x | Entries its files' menus offer, each with its own availability. |
+| `place` | app | experimental | Puts another file of the same item into a file of this type (a canvas places it on itself). Called through `placeArtifact`. |
 
 ### build.ts (ModuleBuild)
 
 | Point | Runs in | Status | What it does |
 | --- | --- | --- | --- |
-| `manifest` | node | experimental | Returns the module's data for the manifest, read in the app with `contribution<Data>`. |
+| `manifest` | node | experimental | Returns the module's data for the manifest, read in the app with `contribution<Data>`, and what it says of prototypes' files: `folders`, `describes`, `covers` and `shares` ([Folder artifacts](#folder-artifacts)). |
 | `watch` | dev server | experimental | Folders whose Markdown changes rebuild the manifest. |
 | `sourceFiles` | node | experimental | Files of its data the Documentation surface may open for editing. |
 | `prepare` | node | experimental | Runs once before the manifest is built, for `pnpm dev` and `pnpm build`, such as downloading files kept outside Git. With `deploy` true, throwing stops the build. |

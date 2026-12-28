@@ -16,7 +16,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode,
 import { Link, useNavigate } from '@tanstack/react-router';
 import { dropTargetForElements, monitorForElements } from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
 import { extractInstruction } from '@atlaskit/pragmatic-drag-and-drop-hitbox/list-item';
-import { HugeiconsIcon } from '@hugeicons/react';
+import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
 import {
   Add01Icon,
   ArrowDown01Icon,
@@ -272,32 +272,37 @@ type TreeNavigation = {
   folderCommand: { version: number; expanded: boolean };
   onFoldersExpanded: (open: boolean) => void;
 };
-export type NewFileOption = {
-  target: string;
-  label: string;
-  icon: typeof File01Icon;
-};
+/** A dialog that makes something in a prototype and reports it, for a kind that needs more than a file's name. */
+export type CreationDialog = ComponentType<{
+  proto: Prototype;
+  open: boolean;
+  onOpenChange(open: boolean): void;
+  onCreated(receipt: { manifest: Manifest; path?: string }): void;
+}>;
+/** One thing the "+" makes: a file or folder named in place, or with `Dialog`, whatever its dialog asks for. */
+export type NewFileOption = { target: string; label: string; icon: typeof File01Icon; Dialog?: CreationDialog };
+// What a policy's render slots see: the open prototype and the manifest, which holds what modules contribute.
+export type FileTreeContext = { proto: Prototype; manifest: Manifest };
 export type FileTreePolicy = {
   scope: 'prototype' | 'systemContent';
   noun: 'artifacts' | 'files';
+  // The item's own pages, above the list and its heading: fixed rows that aren't its contents, so they're never renamed,
+  // moved or deleted, such as an overview. The list below holds what you make and change.
+  Above?: ComponentType<FileTreeContext>;
   reorder: boolean;
   canChange(proto: Prototype, actor: string | null): boolean;
   newOptions(folder: string, context: { live: boolean; editable: boolean }): NewFileOption[];
   fixed?(node: FileNode): boolean;
   movable?(node: FileNode): boolean;
-  canMoveTo?(source: { path: string; dir: boolean }, folder: string): boolean;
+  canMoveTo?(source: { path: string; dir: boolean }, folder: string, context: FileTreeContext): boolean;
   hideFolderControls?: boolean;
   itemForNode?(node: FileNode, items: Map<string, Artifact>): Artifact | undefined;
-  bundleItem?(node: FileNode, items: Map<string, Artifact>): Artifact | undefined;
-  creationTarget?: string;
+  bundleItem?(node: FileNode, items: Map<string, Artifact>, context: FileTreeContext): Artifact | undefined;
+  // How a bundled folder's row reads, when it's a thing of its own rather than the file it opens: a module's folder
+  // artifact shows its name and icon, not that file's. Either may be left out.
+  bundleRow?(node: FileNode, context: FileTreeContext): { label?: string; icon?: IconSvgElement } | undefined;
   // Actions other modules add to an item's menu; the prototype navigation passes ModuleApp.artifactActions.
   artifactActions?(context: ArtifactActionContext, manifest: Manifest): readonly ArtifactAction[];
-  CreationDialog?: ComponentType<{
-    proto: Prototype;
-    open: boolean;
-    onOpenChange(open: boolean): void;
-    onCreated(receipt: { manifest: Manifest; path?: string }): void;
-  }>;
 };
 export type FileTreeProps = {
   policy: FileTreePolicy;
@@ -352,9 +357,11 @@ export default function FileTree({
   const navigate = useNavigate();
   const live = import.meta.env.DEV && files !== null;
   const editable = live && policy.canChange(proto, me);
-  const [creationOpen, setCreationOpen] = useState(false);
+  // The option whose dialog is open.
+  const [creating, setCreating] = useState<string | null>(null);
   const fixed = (node: FileNode) => policy.fixed?.(node) ?? false;
   const newOptions = (folder: string) => policy.newOptions(folder, { live, editable });
+  const creations = newOptions('').flatMap(({ target, Dialog }) => (Dialog ? [{ target, Creation: Dialog }] : []));
   const items = new Map(proto.artifacts.map(i => [i.path, i]));
   const manifest = useManifest();
   const actionTarget = useRef<(path: string) => ArtifactActionTarget | undefined>(() => undefined);
@@ -451,7 +458,10 @@ export default function FileTree({
   // row that's no longer shown drops out of it.
   const [selected, setSelected] = useState<string[]>([]);
   const anchor = useRef<string | null>(null);
-  const order = shownOrder(shown, row => isOpen(row.path) && !policy.bundleItem?.(row as FileNode, items));
+  const order = shownOrder(
+    shown,
+    row => isOpen(row.path) && !policy.bundleItem?.(row as FileNode, items, { proto, manifest }),
+  );
   const selection = selected.filter(p => order.includes(p));
   const inSelection = (path: string) => selection.length > 1 && selection.includes(path);
   // Called first on a row's click. Shift+click selects in a tree you can change, instead of the browser opening a
@@ -542,8 +552,8 @@ export default function FileTree({
 
   const startCreate = (parent: string, target: NewTarget) => {
     setExpanded(true);
-    if (target === policy.creationTarget) {
-      setCreationOpen(true);
+    if (creations.some(option => option.target === target)) {
+      setCreating(target);
       return;
     }
     if (parent) setOpen(parent, true);
@@ -551,7 +561,7 @@ export default function FileTree({
   };
   function created(receipt: { manifest: Manifest; path?: string }) {
     reload();
-    setCreationOpen(false);
+    setCreating(null);
     const item = receipt.path && itemsOf(receipt.manifest, proto).find(item => item.path === receipt.path);
     if (item) navigate(artifactLink(proto, item));
   }
@@ -561,7 +571,7 @@ export default function FileTree({
   const movable = (node: FileNode) =>
     editable && node.path !== 'meta.json' && !fixed(node) && (policy.movable?.(node) ?? true);
   const canMoveTo = (source: { path: string; dir: boolean }, folder: string) =>
-    policy.canMoveTo?.(source, folder) ?? true;
+    policy.canMoveTo?.(source, folder, { proto, manifest }) ?? true;
   // What dropping the dragged rows on a row may do. A folder that's open has its contents below it, so "after" it is
   // inside it.
   const operationsFor =
@@ -698,6 +708,10 @@ export default function FileTree({
     const local = import.meta.env.DEV && live;
     const changeable = local && editable && node.path !== 'meta.json' && !fixed(node);
     const menuItem = policy.itemForNode ? policy.itemForNode(node, items) : items.get(node.path);
+    // A bundled folder shows as one item, so nothing is made inside it: it would be hidden under that one row. Its link
+    // is the item its row opens.
+    const bundled = node.dir ? policy.bundleItem?.(node, items, { proto, manifest }) : undefined;
+    const pictured = menuItem ?? bundled;
     const environment = {
       local,
       editable,
@@ -727,7 +741,7 @@ export default function FileTree({
               PrototypeHeader.tsx): make something here; reach it (open it elsewhere, then copy where it is);
               change it; delete it, last and alone. A group with nothing in it leaves no line. */}
           {menuGroups<ReactNode>([
-            node.dir && editable
+            node.dir && editable && !bundled
               ? newOptions(node.path).map(o => (
                   <ContextMenuItem key={o.target} onClick={() => setTimeout(() => startCreate(node.path, o.target))}>
                     <HugeiconsIcon icon={o.icon} /> {o.label}
@@ -738,7 +752,7 @@ export default function FileTree({
               <FileActionItems
                 key='file-actions'
                 path={repoPath(proto, node.path)}
-                href={menuItem ? artifactUrl(proto, menuItem) : undefined}
+                href={menuItem ? artifactUrl(proto, menuItem) : bundled ? artifactUrl(proto, bundled) : undefined}
                 edit={
                   menuItem && available.source.available
                     ? () => {
@@ -794,21 +808,28 @@ export default function FileTree({
                   {action.icon && <HugeiconsIcon icon={action.icon} />} {action.label}
                 </ContextMenuItem>
               )),
-              // A prototype's cover, the file its card shows on the gallery (src/platform/core/cover.ts).
-              changeable && menuItem?.studioId && spec?.cover && !isSectionKey(proto.contributorKey) && (
-                <ContextMenuItem
-                  key='cover'
-                  onClick={() =>
-                    setTimeout(
-                      () =>
-                        void run({ op: 'meta', cover: proto.cover === menuItem.studioId ? null : menuItem.studioId! }),
-                    )
-                  }
-                >
-                  <HugeiconsIcon icon={proto.cover === menuItem.studioId ? ImageRemove01Icon : Image01Icon} />{' '}
-                  {proto.cover === menuItem.studioId ? 'Remove cover' : 'Use as cover'}
-                </ContextMenuItem>
-              ),
+              // A prototype's cover, the file its card shows on the gallery (src/platform/core/cover.ts). A folder that is
+              // one artifact shows the file its row opens.
+              changeable &&
+                pictured?.studioId &&
+                FILE_TYPES[pictured.fileType]?.cover &&
+                !isSectionKey(proto.contributorKey) && (
+                  <ContextMenuItem
+                    key='cover'
+                    onClick={() =>
+                      setTimeout(
+                        () =>
+                          void run({
+                            op: 'meta',
+                            cover: proto.cover === pictured.studioId ? null : pictured.studioId!,
+                          }),
+                      )
+                    }
+                  >
+                    <HugeiconsIcon icon={proto.cover === pictured.studioId ? ImageRemove01Icon : Image01Icon} />{' '}
+                    {proto.cover === pictured.studioId ? 'Remove cover' : 'Use as cover'}
+                  </ContextMenuItem>
+                ),
               changeable && (
                 <ContextMenuItem
                   key='rename'
@@ -883,8 +904,9 @@ export default function FileTree({
         );
       }
       if (node.dir) {
-        const bundled = policy.bundleItem?.(node, items);
+        const bundled = policy.bundleItem?.(node, items, { proto, manifest });
         if (bundled) {
+          const shows = policy.bundleRow?.(node, { proto, manifest });
           return (
             <Fragment key={node.path}>
               {rowMenu(
@@ -904,13 +926,13 @@ export default function FileTree({
                 >
                   {contentIcon ?? (
                     <HugeiconsIcon
-                      icon={fileTypeModules[bundled.fileType]?.icon ?? CodeIcon}
+                      icon={shows?.icon ?? fileTypeModules[bundled.fileType]?.icon ?? CodeIcon}
                       size={14}
                       className='shrink-0 text-muted-foreground'
                     />
                   )}
                   <span className='min-w-0 flex-1 truncate' title={repoPath(proto, bundled.path)}>
-                    {artifactLabel(bundled.path, proto)}
+                    {shows?.label ?? artifactLabel(bundled.path, proto)}
                   </span>
                 </Link>,
               )}
@@ -1073,6 +1095,11 @@ export default function FileTree({
         !embedded && 'flex-1 overflow-y-auto',
       )}
     >
+      {!branch && policy.Above && (
+        <div className='flex shrink-0 flex-col gap-0.5 pb-2'>
+          <policy.Above proto={proto} manifest={manifest} />
+        </div>
+      )}
       <div
         className={cn(
           'flex h-7 shrink-0 items-center justify-between gap-1 pr-0.5',
@@ -1209,9 +1236,15 @@ export default function FileTree({
           {rows(shown, 0)}
         </div>
       </div>
-      {policy.CreationDialog && (
-        <policy.CreationDialog proto={proto} open={creationOpen} onOpenChange={setCreationOpen} onCreated={created} />
-      )}
+      {creations.map(({ target, Creation }) => (
+        <Creation
+          key={target}
+          proto={proto}
+          open={creating === target}
+          onOpenChange={open => setCreating(open ? target : null)}
+          onCreated={created}
+        />
+      ))}
 
       <Dialog
         open={confirmDelete !== null}

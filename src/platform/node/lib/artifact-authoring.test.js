@@ -56,7 +56,9 @@ test('artifact authoring preserves identities, remaps references, rejects collis
         assert.throws(()=>duplicatePrototype({key:'artifact-fixture',id:'mixed',title:'Racing copy'}),error=>error.code==='EEXIST');
         assert.equal(fs.readFileSync(racing+'/retained.txt','utf8'),'existing');
       } finally {fs.mkdirSync=originalMkdir;fs.rmSync(racing,{recursive:true,force:true});}
+      fs.writeFileSync(dir+'/meta.json',JSON.stringify({...meta,cover:data.studioId,share:data.studioId}));
       const copy=duplicatePrototype({key:'artifact-fixture',id:'mixed',title:'Mixed copy'});
+      fs.writeFileSync(dir+'/meta.json',JSON.stringify(meta));
       const copied=path.resolve('src/prototypes/artifact-fixture/'+copy.id);
       const copiedMeta=JSON.parse(fs.readFileSync(copied+'/meta.json'));
       const copiedData=JSON.parse(fs.readFileSync(copied+'/model.fixture'));
@@ -65,6 +67,7 @@ test('artifact authoring preserves identities, remaps references, rejects collis
       assert.notEqual(copiedMeta.studioId,meta.studioId);
       assert.equal(copiedMeta.systemId,null); assert.equal(copiedMeta.rebuild,undefined);
       assert.notEqual(copiedData.studioId,data.studioId);
+      assert.equal(copiedMeta.cover,copiedData.studioId); assert.equal(copiedMeta.share,copiedData.studioId);
       assert.equal(copiedData.links[1],'/prototypes/'+copiedMeta.studioId+'/artifacts/'+copiedData.studioId);
       assert.equal(JSON.parse(fs.readFileSync(source)).links[1],self);
       const renamed=renamePrototype({key:'artifact-fixture',id:copy.id,title:'Renamed copy'});
