@@ -65,7 +65,7 @@ Bring your React components, theme, assets and product knowledge, and your agent
 
 You need a coding agent that can read files and run commands on your computer, such as Claude Code, Codex, Grok Build (formerly Cursor) or Google Antigravity. You don’t need a GitHub account. Give your agent this prompt:
 
-> Install Design Studio from release v0.9.0 using https://github.com/itspatmorgan/design-studio/blob/v0.9.0/src/platform/context/installing.md. Use the repository installation guide without a plugin installer. Help me choose a folder, preserve existing files, and verify the running preview. Then help me open the Design Studio folder in my agent harness.
+> Install Design Studio from release v0.10.0 using https://github.com/itspatmorgan/design-studio/blob/v0.10.0/src/platform/context/installing.md. Use the repository installation guide without a plugin installer. Help me choose a folder, preserve existing files, and verify the running preview. Then help me open the Design Studio folder in my agent harness.
 
 Then open the new folder in your agent and ask:
 
