@@ -121,6 +121,11 @@ test('arrows stay attached: bound on both ends, and they follow a move', () => {
   const arrow = s.live().find(e => e.type === 'arrow')!;
   assert.equal(arrow.startBinding.elementId, refs.a);
   assert.equal(arrow.endBinding.elementId, refs.b);
+  assert.deepEqual(
+    [arrow.startBinding.mode, arrow.endBinding.mode],
+    ['orbit', 'orbit'],
+    'each end stays on the edge when the shape is dragged in the app',
+  );
   assert.ok(
     s
       .live()

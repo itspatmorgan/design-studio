@@ -1,14 +1,15 @@
 import { FitToScreenIcon, MinusSignIcon, PlusSignIcon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '@/platform/systems/studio/components/button';
 import {
   FITTED,
   MAX_SCALE,
-  MIN_SCALE,
   type Point,
   type View,
   clampView,
+  minScale,
+  openingView,
   panView,
   pinchView,
   transformOf,
@@ -19,6 +20,7 @@ import {
 const BUTTON_STEP = 1.25;
 const PAN_STEP = 48;
 const HINT_MS = 1500;
+const PADDING = 24; // the stage's p-6
 // Continuous gestures paint directly; React state (percent, disabled buttons) catches up once they pause.
 const SETTLE_MS = 80;
 const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
@@ -27,22 +29,37 @@ const ZOOM_HINT = `Pinch or hold ${MAC ? '⌘' : 'Ctrl'} and scroll to zoom`;
 // Safari reports trackpad pinch as non-standard gesture events instead of Ctrl + wheel.
 type GestureEventLike = Event & { scale: number; clientX: number; clientY: number };
 
+// How much the stage enlarges what Mermaid drew, whose own size is its viewBox.
+function fitOf(svg: SVGSVGElement | null, width: number, height: number) {
+  const drawn = svg?.viewBox.baseVal;
+  if (!drawn?.width || !drawn.height) return 1;
+  const fit = Math.min((width - PADDING * 2) / drawn.width, (height - PADDING * 2) / drawn.height);
+  return fit > 0 ? fit : 1;
+}
+
+// 100% is the size the diagram was drawn at, as on a canvas.
+const percentOf = (view: View, fit: number) => Math.round(view.scale * fit * 100);
+
 export function DiagramViewport({ svg, resetKey }: { svg: string; resetKey: string }) {
   const viewport = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const percentNode = useRef<HTMLSpanElement>(null);
   const camera = useRef(FITTED);
+  // How the diagram opened, until someone moves it: a page that changes size then opens it again.
+  const opened = useRef<View | null>(null);
   // Active pointers by id, in client coordinates: one pans, two pinch.
   const pointers = useRef(new Map<number, Point>());
   const settleTimer = useRef(0);
   const [view, setView] = useState<View>(FITTED);
+  const [fit, setFit] = useState(1);
+  const measured = useRef(1); // `fit` as last measured, for painting between renders
   const [panning, setPanning] = useState(false);
   const [hint, setHint] = useState(false);
 
   const paint = (next: View) => {
     camera.current = next;
     if (stage.current) stage.current.style.transform = transformOf(next);
-    if (percentNode.current) percentNode.current.textContent = `${Math.round(next.scale * 100)}%`;
+    if (percentNode.current) percentNode.current.textContent = `${percentOf(next, measured.current)}%`;
   };
 
   const commit = (next: View) => {
@@ -58,14 +75,24 @@ export function DiagramViewport({ svg, resetKey }: { svg: string; resetKey: stri
   const measure = () => {
     const element = viewport.current!;
     const rect = element.getBoundingClientRect();
-    const size = { width: element.clientWidth, height: element.clientHeight };
+    const size = {
+      width: element.clientWidth,
+      height: element.clientHeight,
+      fit: fitOf(stage.current?.querySelector('svg') ?? null, element.clientWidth, element.clientHeight),
+    };
+    measured.current = size.fit;
     const local = (clientX: number, clientY: number): Point => ({ x: clientX - rect.left, y: clientY - rect.top });
     return { size, local };
   };
 
-  useEffect(() => {
-    commit(FITTED);
-  }, [resetKey]);
+  const open = () => {
+    const { size } = measure();
+    setFit(size.fit);
+    commit(openingView(size));
+    opened.current = camera.current;
+  };
+
+  useLayoutEffect(open, [resetKey]);
 
   useEffect(() => {
     const element = viewport.current;
@@ -75,7 +102,12 @@ export function DiagramViewport({ svg, resetKey }: { svg: string; resetKey: stri
     let gestureScale = 1;
     let gesturing = false;
 
-    const observer = new ResizeObserver(() => commit(clampView(camera.current, measure().size)));
+    const observer = new ResizeObserver(() => {
+      if (camera.current === opened.current) return open();
+      const { size } = measure();
+      setFit(size.fit);
+      commit(clampView(camera.current, size));
+    });
     observer.observe(element);
 
     const onWheel = (event: WheelEvent) => {
@@ -87,8 +119,8 @@ export function DiagramViewport({ svg, resetKey }: { svg: string; resetKey: stri
         if (gesturing) return;
         paint(zoomView(camera.current, local(event.clientX, event.clientY), intent.factor, size));
       } else {
-        // A plain scroll on the fitted diagram has nothing to pan; once per visit, say how to zoom.
-        if (camera.current.scale <= MIN_SCALE && !hinted) {
+        // A plain scroll on a diagram that shows whole has nothing to pan; once per visit, say how to zoom.
+        if (camera.current.scale <= 1 && !hinted) {
           hinted = true;
           setHint(true);
           hintTimer = window.setTimeout(() => setHint(false), HINT_MS);
@@ -157,7 +189,7 @@ export function DiagramViewport({ svg, resetKey }: { svg: string; resetKey: stri
     setView(camera.current);
   };
 
-  const percent = Math.round(view.scale * 100);
+  const percent = percentOf(view, fit);
 
   return (
     // -m-6 reaches past the figure's p-6, which stays so the renderer measures the fitted width.
@@ -167,7 +199,7 @@ export function DiagramViewport({ svg, resetKey }: { svg: string; resetKey: stri
         tabIndex={0}
         role='group'
         aria-label={`Diagram, ${percent} percent. Pinch to zoom, scroll or drag to pan, or use the arrow keys.`}
-        className={`absolute inset-0 touch-none select-none outline-none focus-visible:[&_.diagram-focus]:ring-ring/50 ${view.scale <= MIN_SCALE ? '' : panning ? 'cursor-grabbing' : 'cursor-grab'}`}
+        className={`absolute inset-0 touch-none select-none outline-none focus-visible:[&_.diagram-focus]:ring-ring/50 ${view.scale <= 1 ? '' : panning ? 'cursor-grabbing' : 'cursor-grab'}`}
         onPointerDown={event => {
           if (event.pointerType === 'mouse' && event.button !== 0) return;
           event.currentTarget.setPointerCapture(event.pointerId);
@@ -247,7 +279,7 @@ export function DiagramViewport({ svg, resetKey }: { svg: string; resetKey: stri
           className='w-10 rounded-r-none'
           aria-label='Zoom out'
           title='Zoom out (−)'
-          disabled={view.scale <= MIN_SCALE}
+          disabled={view.scale <= minScale(fit)}
           onClick={() => zoomToward(1 / BUTTON_STEP)}
         >
           <HugeiconsIcon icon={MinusSignIcon} className='size-[15px]' strokeWidth={2} />
@@ -272,7 +304,7 @@ export function DiagramViewport({ svg, resetKey }: { svg: string; resetKey: stri
           className='w-10 rounded-l-none'
           aria-label='Fit diagram'
           title='Fit diagram (0)'
-          disabled={view.scale <= MIN_SCALE}
+          disabled={view.scale === 1}
           onClick={() => commit(FITTED)}
         >
           <HugeiconsIcon icon={FitToScreenIcon} size={16} strokeWidth={1.875} />

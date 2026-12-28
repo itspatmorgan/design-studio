@@ -1,36 +1,48 @@
 // Camera math for the zoomable diagram page, kept free of the DOM so gestures share one model.
-// Scale 1 is the diagram fitted to the viewport; larger scales enlarge that same SVG.
-export const MIN_SCALE = 1;
+// Scale 1 is the diagram fitted to the viewport; other scales draw that same SVG larger or smaller.
 export const MAX_SCALE = 8;
+// A diagram opens whole. A small one isn't enlarged past this many times the size it was drawn at.
+const OPEN_AT_MOST = 1.5;
+// It zooms out to a quarter of the size it was drawn at, or to half of fitted when that's smaller still.
+const SMALLEST = 0.25;
+const SMALLEST_OF_FITTED = 0.5;
 
 export type View = { scale: number; x: number; y: number };
 export type Point = { x: number; y: number };
-export type Size = { width: number; height: number };
+/** The viewport, and how much fitting the diagram to it enlarges what was drawn. */
+export type Size = { width: number; height: number; fit: number };
 
-export const FITTED: View = { scale: MIN_SCALE, x: 0, y: 0 };
+export const FITTED: View = { scale: 1, x: 0, y: 0 };
 
 // One wheel event zooms at most this much, so a fast mouse wheel steps instead of jumping.
 const WHEEL_STEP_LIMIT = 1.4;
 const WHEEL_ZOOM_RATE = 0.01;
 const LINE_HEIGHT = 16;
 
-export function clampScale(scale: number) {
-  return Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale));
+export const minScale = (fit: number) => Math.min(SMALLEST / fit, SMALLEST_OF_FITTED);
+
+export function clampScale(scale: number, fit: number) {
+  return Math.min(MAX_SCALE, Math.max(minScale(fit), scale));
 }
 
-// Keeps the scaled diagram covering the viewport, so panning never reveals empty space.
+// Keeps the scaled diagram covering the viewport, so panning never reveals empty space. Smaller than fitted, it has
+// nothing to pan to and stays in the middle.
 export function clampView(view: View, size: Size): View {
-  const scale = clampScale(view.scale);
-  return {
-    scale,
-    x: Math.min(0, Math.max(size.width * (1 - scale), view.x)),
-    y: Math.min(0, Math.max(size.height * (1 - scale), view.y)),
+  const scale = clampScale(view.scale, size.fit);
+  const along = (at: number, length: number) => {
+    const room = length * (1 - scale);
+    return scale < 1 ? room / 2 : Math.min(0, Math.max(room, at));
   };
+  return { scale, x: along(view.x, size.width), y: along(view.y, size.height) };
 }
+
+/** How a diagram opens: whole, and no larger than reads well. */
+export const openingView = (size: Size): View =>
+  clampView({ ...FITTED, scale: Math.min(1, OPEN_AT_MOST / size.fit) }, size);
 
 // Zooms by `factor` while keeping the diagram point under `origin` in place.
 export function zoomView(view: View, origin: Point, factor: number, size: Size): View {
-  const scale = clampScale(view.scale * factor);
+  const scale = clampScale(view.scale * factor, size.fit);
   if (scale === view.scale) return view;
   const ratio = scale / view.scale;
   return clampView(

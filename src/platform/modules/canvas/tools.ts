@@ -18,6 +18,7 @@ import {
   bump,
   centerLabel,
   color,
+  joinTo,
   labelFor,
   make,
   measureText,
@@ -768,8 +769,8 @@ function create(input: El[], args: any, ctx: Ctx, laidOut = false): Run {
             ...styleOf(spec, 'line'),
             ...(isArrow
               ? {
-                  startBinding: from ? { elementId: from.id, focus: 0, gap: 8 } : null,
-                  endBinding: to ? { elementId: to.id, focus: 0, gap: 8 } : null,
+                  startBinding: from ? joinTo(from) : null,
+                  endBinding: to ? joinTo(to) : null,
                   startArrowhead: head(spec.startHead, null, 'startHead'),
                   endArrowhead: head(spec.head, 'arrow', 'head'),
                   elbowed: false,
@@ -1176,8 +1177,8 @@ function update(input: El[], args: any, ctx: Ctx): Run {
     }
     if ((args.from !== undefined || args.to !== undefined) && el.type !== 'arrow')
       throw new ToolError(`${id}: from and to apply to arrows`);
-    if (args.from !== undefined) patch.startBinding = { elementId: find(args.from, 'from').id, focus: 0, gap: 8 };
-    if (args.to !== undefined) patch.endBinding = { elementId: find(args.to, 'to').id, focus: 0, gap: 8 };
+    if (args.from !== undefined) patch.startBinding = joinTo(find(args.from, 'from'));
+    if (args.to !== undefined) patch.endBinding = joinTo(find(args.to, 'to'));
     if (args.fontSize !== undefined && el.type === 'text') {
       patch.fontSize = num(args.fontSize, 'fontSize');
       Object.assign(patch, measureText(el.text, patch.fontSize));

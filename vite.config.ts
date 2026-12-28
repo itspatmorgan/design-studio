@@ -30,7 +30,7 @@ import settings from './src/platform/node/build/vite-settings-plugin.js';
 import markdownRefresh from './src/platform/node/build/vite-markdown-refresh-plugin.js';
 import buildAssets from './src/platform/node/build/vite-build-assets-plugin.js';
 import globs from './src/platform/node/build/vite-globs-plugin.js';
-import css, { scopedUtilities } from './src/platform/node/build/vite-css-plugin.js';
+import css, { fontsApart, scopedUtilities } from './src/platform/node/build/vite-css-plugin.js';
 import { optimizedDependencies } from './src/platform/core/modules/index.ts';
 import { SYSTEM_GLOB_ROOTS } from './src/platform/core/roots.ts';
 import { ENABLED_MODULES, LIBRARY_MODULES, MODULE_DIRS } from './src/platform/node/lib/modules.js';
@@ -165,6 +165,7 @@ export default defineConfig({
     },
     css(),
     tailwindcss(),
+    fontsApart(),
     globs(),
     moduleEntries(),
     resourceDirectoryPlugin(),
