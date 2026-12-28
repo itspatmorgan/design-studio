@@ -42,10 +42,12 @@ export type ArtifactInfo = {
   type: string;
   typeLabel: string;
   preview: boolean;
-  // The screens a view can be shown at (its system's; the first is the default). Absent for other artifacts.
+  // The screens a view can be shown at (its system's, or the one fixed size its section declares; the first is the
+  // default). Absent for other artifacts.
   screens?: readonly Screen[];
 };
-export type Screen = { name: string; width: number };
+// A screen with a height is a fixed size (a banner, a share card): it's shown whole, not cropped to a window.
+export type Screen = { name: string; width: number; height?: number };
 export type Ctx = {
   // The canvas’s own permanent prototype address.
   base: string;
@@ -59,14 +61,18 @@ export type Ctx = {
 
 // How big things start out. A view is its screen width and 900 px of its height at a third of the size (1440 is
 // 480 x 300, under its title bar), so views at different screen widths compare at one scale; a card is one row.
-// Its height is only how much shows: set it to frame a device.
+// Its height is only how much shows: set it to frame a device. A fixed size (a screen with a height) is shown whole, at the
+// default width.
 const ARTIFACT_WIDTH = 480;
 const PREVIEW_HEIGHT = 338;
 const PREVIEW_CHROME = 38; // the title bar and border
-export const screenBox = (screen: Screen) => ({
-  width: Math.round(screen.width / 3),
-  height: PREVIEW_CHROME + 300,
-});
+export const screenBox = (screen: Screen) =>
+  screen.height
+    ? {
+        width: ARTIFACT_WIDTH,
+        height: PREVIEW_CHROME + Math.round(((ARTIFACT_WIDTH - 2) * screen.height) / screen.width),
+      }
+    : { width: Math.round(screen.width / 3), height: PREVIEW_CHROME + 300 };
 const CARD_HEIGHT = 88;
 const GAP = 80;
 const NOTE_GAP = 24;
@@ -804,7 +810,7 @@ function create(input: El[], args: any, ctx: Ctx, laidOut = false): Run {
           const box = screen ? screenBox(screen) : null;
           const w = num(spec.width, 'width') ?? box?.width ?? ARTIFACT_WIDTH;
           // As tall as its page (pageFit.ts), once the studio knows how tall that is; one screen until then.
-          const whole = screen && (spec.height === undefined || spec.height === 'page');
+          const whole = screen && !screen.height && (spec.height === undefined || spec.height === 'page');
           const h =
             (whole ? undefined : num(spec.height, 'height')) ??
             box?.height ??

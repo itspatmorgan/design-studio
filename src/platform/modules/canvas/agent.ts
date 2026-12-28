@@ -63,7 +63,7 @@ export function createCanvasAgent({ api, proto, item, manifest, editable, persis
       return {
         path,
         sourcePath: found.item.path,
-        title: artifactLabel(found.item.path),
+        title: resolution.label ?? artifactLabel(found.item.path),
         type,
         typeLabel: resolution.typeLabel,
         preview: resolution.preview.available,

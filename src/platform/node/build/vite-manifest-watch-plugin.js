@@ -31,6 +31,11 @@ const OWNED = new Set(
     m.section?.folder ? (m.section.owns ?? []).map(name => path.join(ROOT, m.section.folder, name)) : [],
   ),
 );
+// The files beside a prototype's meta.json that a module's build reads (ModuleSpec.folderArtifact): an edit to one
+// rebuilds the manifest, as an edit to meta.json does.
+const PROTOTYPE_DATA = new Set(ENABLED_MODULES.flatMap(m => m.folderArtifact?.data ?? []));
+const isPrototypeData = file =>
+  PROTOTYPE_DATA.has(path.basename(file)) && path.dirname(path.dirname(path.dirname(file))) === PROTOS;
 // Where systems live: the supplied root (inside src/platform) and the team's.
 const SYSTEMS = SYSTEM_ROOTS.map(systemsRoot => path.join(ROOT, systemsRoot));
 // Where modules live: the supplied root (inside src/platform) and the team's.
@@ -50,7 +55,7 @@ export function publishManifest(server, manifest, origin) {
 const inside = (dir, file) => file === dir || file.startsWith(dir + path.sep);
 
 // Adding or removing anything can change the list of views; editing a file only matters
-// for meta.json, a file a module owns (section.owns), Manual frontmatter, contributor names, and a file that can be lofi (a view says so
+// for meta.json, a file a module reads (section.owns, folderArtifact.data), Manual frontmatter, contributor names, and a file that can be lofi (a view says so
 // in its own text). Other edits to a view's code are left to Vite's hot reload.
 function relevant(file, kind) {
   if (inside(CONTRIBUTORS_DIR, file) || file === AGENTS) return true;
@@ -71,6 +76,7 @@ function relevant(file, kind) {
     kind !== 'change' ||
     path.basename(file) === 'meta.json' ||
     OWNED.has(file) ||
+    isPrototypeData(file) ||
     hasFidelity(file) ||
     lacksIdentity(file)
   );

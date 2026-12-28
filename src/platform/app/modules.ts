@@ -5,9 +5,10 @@
 import type { ComponentType } from 'react';
 import type { IconSvgElement } from '@hugeicons/react';
 import type { AnyRoute, NavigateOptions } from '@tanstack/react-router';
-import { compatible, type ModuleSpec } from '@/platform/core/modules';
+import { compatible, type ModuleSpec, type PlacedFolderArtifact } from '@/platform/core/modules';
 import type { Artifact, Manifest, Prototype, PrototypeInfo } from '@/platform/app/data/types';
 import type { ArtifactAction, ArtifactActionContext } from '@/platform/app/data/fileTypeModule';
+import type { CreationDialog } from '@/platform/app/files/FileTree';
 import { MODULES } from '@/platform/app/data/modules';
 import { installModuleApps } from '@/platform/app/extensions';
 import { isEnabled } from '@/platform/app/data/config';
@@ -34,6 +35,26 @@ export type PrototypeAction = {
   shortcut?: string;
 };
 
+// How one file stands with the module that keeps it: a few words for it ("In the cloud") and its tone, which the places
+// that show it turn into a mark: `done` (nothing to do), `pending` (on its way: an upload) or `problem` (needs a step).
+export type FileStatus = { label: string; tone: 'done' | 'pending' | 'problem' };
+
+// One of a module's folder artifacts as its components get it: the prototype it's in, and what its build said about it.
+export type FolderArtifactProps = { proto: Prototype; folder: PlacedFolderArtifact };
+
+// A page a module adds to prototypes, beside Overview and above the artifacts in their navigation: something about the
+// whole prototype that isn't one of its artifacts, such as the files exported from it. It opens at /prototypes/<id>/<page>.
+export type PrototypePage = {
+  // Its place in the address, unlike any other module's page: "exports".
+  id: string;
+  label: string;
+  icon: IconSvgElement;
+  // Whether this prototype has it.
+  shown: (context: { proto: Prototype; manifest: Manifest }) => boolean;
+  Page: ComponentType<{ proto: Prototype }>;
+};
+
+// What a module's app.tsx declares: how it shows in the rail, on the front page, in search, and in its items' pages.
 export type ModuleApp = {
   // Local creation workflows do not appear on published viewing sites.
   localOnly?: boolean;
@@ -65,6 +86,26 @@ export type ModuleApp = {
   // Groups of its own in the palette, in the modules' `order`, each entry a PaletteItem. The shell lists every place on the
   // rail itself.
   palette?: ComponentType<PaletteContext>;
+  // The browser half of its folder artifact (ModuleSpec.folderArtifact). `Page` opens one, in place of the viewer, at the
+  // address of any of its files (`item`), beside the prototype's navigation. `create` makes one, from the "+" over a
+  // prototype's artifacts. The rest draws one on its prototype's Overview, where the platform draws the card: `Cover`, its
+  // picture; `Menu`, its "…" menu (an ActionMenu); `Mark`, a small mark at the end of the card's last line; and
+  // `Selection`, what can be done with several at once: with it, cards can be selected, and it draws the bar's actions.
+  folderArtifact?: {
+    icon: IconSvgElement;
+    Page: ComponentType<FolderArtifactProps & { item: Artifact }>;
+    create?: { label: string; Dialog: CreationDialog };
+    Cover: ComponentType<FolderArtifactProps>;
+    Menu?: ComponentType<FolderArtifactProps>;
+    Mark?: ComponentType<FolderArtifactProps>;
+    Selection?: ComponentType<{ proto: Prototype; folders: readonly PlacedFolderArtifact[] }>;
+  };
+  prototypePages?: readonly PrototypePage[];
+  // How files stand with a module that keeps them somewhere besides Git, for the places that list
+  // files (a module's own pages). Given repository paths, it returns a status for the ones it
+  // keeps and leaves the rest out. It's a hook: called in the same order every render, as useActions is. Read it with
+  // useFileStatus (extensions.ts).
+  useFileStatus?: (paths: readonly string[]) => Readonly<Record<string, FileStatus>>;
   /** @stable Where the shared Documentation address (/documentation) opens, instead of the Context & Skills browser. Receives the manifest; return undefined to leave the default. */
   landing?: (manifest: Manifest) => string | undefined;
 };

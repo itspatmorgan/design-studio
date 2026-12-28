@@ -2,7 +2,7 @@ import type { ComponentType } from 'react';
 import type { CodeIcon } from '@hugeicons/core-free-icons';
 import { capabilityAvailability, type ArtifactAvailabilityContext, type FileTypeSpec } from '../../core/fileTypes.ts';
 export type { EmbedSurface } from '../../core/fileTypes.ts';
-import type { Artifact, Prototype } from '@/platform/app/data/types';
+import type { Artifact, Manifest, Prototype } from '@/platform/app/data/types';
 
 // How the app opens a file type (<module folder>/open.tsx). What the build needs to know
 // about the type is in its type.ts.
@@ -20,6 +20,12 @@ export type EmbedProps = {
   // the prototype's default screen, the first of its system's (Prototype.screens).
   viewport?: number;
   still: boolean;
+  // The host's interaction mode. An embed is inert unless its host asks for it to take the pointer, so that its
+  // parts can be hovered and selected.
+  interactive?: boolean;
+  // The query an embedded view opens with, such as "?format=story", as a shared link to it can carry (the view reads it
+  // with useSearchParams). A view with settings in its address shows them embedded too.
+  search?: string;
   loadingStartedAt?: number;
 };
 
@@ -35,6 +41,9 @@ export type FileTypeModule<Props extends object = any> = {
   // Lightweight, module-owned document loading surface, available before a lazy Embed.
   EmbedPending?: ComponentType<{ loadingStartedAt: number }>;
   actions?: readonly ArtifactAction[];
+  // Puts another artifact of the same prototype into a file of this type, from outside it (a canvas places it on
+  // itself). Writes the file; an open one takes the change in. A type without it can't take other files this way.
+  place?(context: ArtifactContext & { manifest: Manifest; artifact: Artifact }): Promise<void>;
 };
 
 export type ArtifactActionContext = ArtifactContext & { environment: ArtifactAvailabilityContext };

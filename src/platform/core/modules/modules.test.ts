@@ -241,3 +241,12 @@ test('module dependency optimization uses enabled compatible declarations and va
   for (const include of [['cn', 'cn'], ['undeclared'], ['cn/unsafe'], ['../escape']])
     assert.match(moduleProblems({ ...spec, optimizeDependencies: include }, 'probe').join(' '), /unique package roots/);
 });
+
+test('worksWith names other modules, each with what it adds', () => {
+  assert.deepEqual(moduleProblems({ ...examples, worksWith: { media: 'Save to cloud.' } }, 'examples'), []);
+  for (const worksWith of [{}, { media: ' ' }, { Media: 'Save.' }, { examples: 'Itself.' }, ['media']])
+    assert.match(
+      moduleProblems({ ...examples, worksWith } as unknown as ModuleSpec, 'examples')[0],
+      /worksWith names other modules by ID/,
+    );
+});

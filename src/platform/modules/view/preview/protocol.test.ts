@@ -31,6 +31,7 @@ const config: Config = {
   dark: false,
   surface: 'page',
   still: false,
+  inert: false,
   reduced: false,
 };
 const envelope = {
@@ -107,6 +108,8 @@ test('configuration identity and surface are explicit and validated', () => {
     { surface: 'invented' },
     { still: undefined },
     { still: true }, // a page is never still
+    { inert: undefined },
+    { inert: true }, // a page is never inert
     { reduced: undefined },
     { reduced: true }, // or drawn small
     { href: '//evil.example' },

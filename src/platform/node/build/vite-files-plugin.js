@@ -158,6 +158,8 @@ export default function filesPlugin() {
           { folder: m.section.folder, owns: m.section.owns ?? [] },
         ]),
       );
+      // The modules whose routes may be about a prototype: the ones with a folder artifact in it.
+      const routesOnPrototypes = new Set(ENABLED_MODULES.filter(m => m.folderArtifact).map(m => m.id));
       const moduleRoutes = async id => (await server.ssrLoadModule(serverFiles[id])).default;
       // Who you are, worked out once (it can call the GitHub CLI), and again if a contributor profile changes.
       let key;
@@ -379,6 +381,7 @@ export default function filesPlugin() {
                 asker,
                 body,
                 section: routeSections[added[1]] ?? null,
+                prototypes: routesOnPrototypes.has(added[1]),
               });
               return send(res, answer.status, answer.body);
             } catch (e) {

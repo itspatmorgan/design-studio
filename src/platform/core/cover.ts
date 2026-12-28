@@ -91,6 +91,8 @@ export type CoverRequest = {
   /** The page's size in CSS pixels; the picture is this shape, scaled to the recipe's width. */
   width: number;
   height: number;
+  /** Seconds to let it move before it's taken, past the recipe's settle: a view's declared still moment. */
+  still?: number;
   /** What it's for, when not a card. `share`: a shared link (src/platform/core/share.ts): one, in light mode, at
    *  1200 × 630. `embed`: a view another file shows (FileTypeSpec.shows), kept at the page's own size, with a small copy. */
   kind?: 'share' | 'embed';
@@ -101,4 +103,25 @@ export type CoverRequest = {
   /** Taken on its own page in the studio, without the studio around it, rather than on the preview page a view has: a
    *  document, a diagram or a canvas. */
   page?: true;
+};
+
+/** A picture a module's build asks for, of a file in a prototype it adds artifacts to (ModuleBuild.manifest `covers`). The
+ * platform finishes it: its page's address, and a key that also follows the prototype's system and the app's styles. */
+export type ModuleCoverRequest = {
+  /** The permanent ID of the prototype the file is in. */
+  prototype: string;
+  artifact: { path: string; studioId: string };
+  width: number;
+  height: number;
+  /** Seconds to let it move before it's taken, for a drawing whose best moment isn't its first. */
+  still?: number;
+  /** What else the picture depends on that isn't a file, such as a fingerprint of the drawing alone. */
+  parts?: unknown[];
+  /** The files and folders it's drawn from, beside its system's theme and the app's styles. A code or style file brings
+   * everything it imports. */
+  inputs: string[];
+  /** Files it's drawn from whose own contents `parts` already stands for: only what they import counts. */
+  importsOf?: string[];
+  /** Settings for its page's address, as a shared link opens it with, such as "format=share-card". */
+  search?: string;
 };

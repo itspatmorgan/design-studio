@@ -76,6 +76,12 @@ test('a file brings what it imports, and only what changes the picture changes t
     changes('dot.png', 'three', true, 'a picture its styles name');
     changes('main.tsx', "import { more } from './parts';\nexport default () => <i>{more}</i>;", true, 'its own source');
     changes('more.ts', 'export const more = 33;', true, 'a part that comes through export *');
+    // One whose own contents are counted another way brings only its imports.
+    const imports = coverKey([], [], [view]);
+    write('main.tsx', "import { more } from './parts';\nexport default () => <b>{more}</b>;");
+    assert.equal(coverKey([], [], [view]), imports);
+    write('more.ts', 'export const more = 4444;');
+    assert.notEqual(coverKey([], [], [view]), imports);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -165,6 +171,23 @@ test('each view a canvas shows wants one picture for each page size it is shown 
       pictureNames(requests[0]!),
       ['light', 'lightsmall', 'dark', 'darksmall'].map(end => `${key}-${end}.webp`),
     );
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the files of a folder that is one artifact are pictured by its module, besides the cover', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-covers-'));
+  const file = (name: string, studioId: string) => ({ path: `hero/${name}.tsx`, studioId, fileType: 'view' });
+  const artifacts = [file('v01', 'bbbbbbbbbbbbbbbb'), file('v02', 'cccccccccccccccc')];
+  const folder = { path: 'hero', lead: 'cccccccccccccccc', label: 'Hero', description: '', standing: '', module: 'm' };
+  try {
+    fs.mkdirSync(path.join(dir, 'hero'));
+    for (const a of artifacts) fs.writeFileSync(path.join(dir, a.path), 'export default () => null;');
+    const prototype = { ...entry(), artifacts, folders: [folder] };
+    const ids = (cover?: string) => pictureRequests({ ...prototype, cover }, dir).map(r => r.target.artifactId);
+    assert.deepEqual(ids(), []);
+    assert.deepEqual(ids('cccccccccccccccc'), ['cccccccccccccccc']);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

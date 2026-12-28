@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { writeProfiles } from './fixtures/contributors.js';
-import { canWriteSource, prototypeOwnershipMatches } from '../build/files/policy.js';
+import { canWriteSource } from '../build/files/policy.js';
+import { prototypeOwnershipMatches } from './prototype-ownership.js';
 import { documentationSources, sourceFile } from '../build/files/source.js';
 import { writeFixtureConfig } from './fixtures/identities.js';
 
@@ -113,6 +114,7 @@ test('source catalogs preserve repair access and refuse stale, oversized, linked
   fs.writeFileSync(file, '---\ntitle: broken');
   const manifest = {
     contributions: {},
+    artifactDescriptions: {},
     platformReferences: [{ references: [{ source: '/platform/README.md' }, { source: '/platform/README.md' }] }],
   };
   const allowed = documentationSources(root, manifest);

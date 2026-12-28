@@ -17,6 +17,8 @@ const { config: CONFIG } = readPersistedStudioConfig(ROOT);
 
 // The modules studio.config.json explicitly enables and that work with this platform (`requires`). A module that is off keeps its files but is skipped everywhere.
 export const ENABLED_MODULES = Object.values(MODULES).filter(m => m && isEnabled(CONFIG, m.id) && compatible(m));
+/** Whether the module with this ID is installed, compatible and on. */
+export const moduleEnabled = id => ENABLED_MODULES.some(m => m.id === id);
 export { CONFIG, isEnabled };
 
 // Modules whose public library @module/<id> resolves: enabled ones to lib/index, and ones that are off to their

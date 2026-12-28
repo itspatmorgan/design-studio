@@ -14,6 +14,7 @@ import { artifactSlug, type FileTypeSpec } from '../../core/fileTypes.ts';
 import { prototypeAddress, artifactAddress, parsePrototypeAddress, resourceId } from '#studio/files';
 import { addressOf, canonicalPath, parseAddress } from '../../core/roots.ts';
 import { embedPictureId } from '../../core/cover.ts';
+import type { ArtifactDescription } from '../../core/modules/index.ts';
 import { fitPages } from './pageFit.ts';
 import { FORMAT_VERSION, stringifyScene } from './slim.ts';
 import { help, run, ToolError, type Ctx, type El, type ArtifactInfo } from './tools.ts';
@@ -106,6 +107,7 @@ const [{ identifyAuthored }, { INSTALLED_FILE_TYPES }, { resolveContributor }, {
         prototypes: PrototypeRef[];
         sections?: Record<string, PrototypeRef[]>;
         pages: Record<string, number>;
+        artifactDescriptions: Record<string, ArtifactDescription>;
       };
     };
   },
@@ -169,15 +171,19 @@ const ctx: Ctx = {
     if (!artifact) return null;
     const type = FILE_TYPES[artifact.fileType];
     const preview = Boolean(type?.capabilities.embeds.includes('canvas'));
+    // The same rules as the app's resolveArtifact.ts: what a module says about the file names it and, for one drawn at a
+    // fixed size, gives that as its one screen; otherwise a live preview of a type that uses a system shows its screens.
+    const described = artifact.studioId ? manifest.artifactDescriptions[artifact.studioId] : undefined;
     return {
       path: appPath,
       sourcePath: artifact.path,
-      title: title(artifact.path),
+      title: described?.label ?? title(artifact.path),
       type: artifact.fileType,
       typeLabel: type?.label ?? 'File',
       preview,
-      // The same rule as the app's resolveArtifact.ts: a live preview of a type that uses a system shows its screens.
-      ...(preview && type?.systemUsage === 'assigned' && { screens: proto.screens }),
+      ...(preview && described?.size
+        ? { screens: [described.size] }
+        : preview && type?.systemUsage === 'assigned' && { screens: proto.screens }),
     };
   },
   artifacts: () =>

@@ -1,6 +1,6 @@
 # Document contract
 
-Prototype documents are `.md` files rendered as plain Markdown, with optional frontmatter for title, description, and contents navigation. They do not execute JSX; raw HTML is displayed as text. The shared reader supplies GitHub-style Markdown, code highlighting, Mermaid fences, and same-prototype artifact embeds.
+Prototype documents are `.md` files rendered as plain Markdown, with optional frontmatter for title, description, and contents navigation. They do not execute JSX; raw HTML is displayed as text. The shared reader supplies GitHub-style Markdown, code highlighting, Mermaid fences, and same-prototype artifact embeds. An embed fills the column: a file drawn at one fixed size is laid out at that size and shown whole, in a frame of its exact shape; anything else is a box 0.6 of the column's width tall, 220 to 440px (`src/platform/app/artifacts/ArtifactEmbed.tsx`).
 
 This module owns prototype Markdown. System knowledge and the Manual retain independent Markdown support when it is disabled or removed. Source access follows prototype ownership and the [shared editor contract](../../context/maintainers/source.md).
 

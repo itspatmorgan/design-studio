@@ -9,9 +9,16 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { COVER_RECIPE, EMBED_PICTURE_MOST, embedPictureId, type CoverRequest } from '../../core/cover.ts';
+import {
+  COVER_RECIPE,
+  EMBED_PICTURE_MOST,
+  embedPictureId,
+  type CoverRequest,
+  type ModuleCoverRequest,
+} from '../../core/cover.ts';
 import { artifactAddress, resourceId } from '../../core/resourceIdentity.ts';
 import type { FileTypeSpec } from '../../core/fileTypes.ts';
+import { folderArtifactOf, type PlacedFolderArtifact } from '../../core/modules/index.ts';
 import { SHARE_HEIGHT, SHARE_RECIPE, SHARE_WIDTH, type ShareSource } from '../../core/share.ts';
 import { PLATFORM_ID, SYSTEM_SPECS } from '../../modules/systems/node/systems.js';
 import { FILE_TYPES, coverOf } from './file-types.js';
@@ -21,11 +28,11 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../.
 const STYLES = path.join(ROOT, 'src', 'platform', 'app', 'styles.css');
 /** A cover's key: the recipe, what it draws (`parts`), and what it's drawn from (drawn-from.ts). Paths are taken relative to
  * the studio, so the same files give the same key on every machine. */
-export const coverKey = (parts: unknown[], inputs: string[]): string =>
+export const coverKey = (parts: unknown[], inputs: string[], importsOf: string[] = []): string =>
   crypto
     .createHash('sha256')
     .update(JSON.stringify([COVER_RECIPE, ...parts]))
-    .update(drawnFrom(inputs).join('\n'))
+    .update(drawnFrom(inputs, importsOf).join('\n'))
     .digest('hex');
 
 type PrototypeEntry = {
@@ -37,6 +44,7 @@ type PrototypeEntry = {
   system: string;
   screens: { width: number }[];
   artifacts: { path: string; studioId?: string; fileType: string }[];
+  folders?: readonly PlacedFolderArtifact[];
   systemMissing?: unknown;
 };
 
@@ -55,12 +63,13 @@ const imagesIn = (text: string, source: string, dir: string) =>
  * among them (ItemCover), each at its first screen's width, cropped to the card's shape.
  * - A view is drawn as the app embeds it. A file that is a page of its own (a document, a canvas) is pictured as that page,
  *   alone, and follows the file and the artifacts and images it names.
- * - A plain file has only its type's icon, and a view whose design system is gone can't be drawn until it's rebuilt. */
+ * - A plain file has only its type's icon, and a view whose design system is gone can't be drawn until it's rebuilt.
+ * - The files of a folder that is one artifact (ModuleSpec.folderArtifact) are pictured by its module, besides a cover. */
 export function pictureRequests(entry: PrototypeEntry, dir: string, aspect = 16 / 10): CoverRequest[] {
   const sized = (width: number) => ({ width, height: Math.round(width / aspect) });
   const size = sized(entry.screens[0]?.width ?? 1440);
   return entry.artifacts.flatMap(({ path: file, studioId, fileType }) => {
-    if (!studioId) return [];
+    if (!studioId || (folderArtifactOf(entry.folders, file) && studioId !== entry.cover)) return [];
     const source = path.join(dir, file);
     if (coverOf(fileType))
       return (
@@ -117,26 +126,31 @@ export function shareRequest(entry: PrototypeEntry, dir: string): CoverRequest |
   const file = picked && !entry.systemMissing ? entry.artifacts.find(a => a.studioId === picked) : undefined;
   if (!file?.studioId) return undefined;
   const width = entry.screens[0]?.width ?? 1440;
-  const request = itemCoverRequest(
-    entry,
-    { path: file.path, studioId: file.studioId },
-    {
-      width,
-      height: Math.round((width * SHARE_HEIGHT) / SHARE_WIDTH),
-      parts: [SHARE_RECIPE],
-      inputs: [path.join(dir, file.path)],
-    },
-  );
+  const height = Math.round((width * SHARE_HEIGHT) / SHARE_WIDTH);
+  const artifact = { path: file.path, studioId: file.studioId };
+  return asShare(entry, artifact, { width, height, inputs: [path.join(dir, file.path)] });
+}
+
+/** Finishes a module's request for a picture of a file in a prototype (ModuleBuild.manifest `covers`). */
+export const moduleCoverRequest = (entry: PrototypeEntry, request: ModuleCoverRequest) =>
+  itemCoverRequest(entry, request.artifact, request);
+
+/** Finishes a module's request for the picture a link to a prototype shows (ModuleBuild.manifest `shares`). */
+export const moduleShareRequest = (entry: PrototypeEntry, request: ModuleCoverRequest) =>
+  asShare(entry, request.artifact, request);
+
+function asShare(entry: PrototypeEntry, file: PicturedFile, drawing: Drawing): CoverRequest | undefined {
+  const request = itemCoverRequest(entry, file, { ...drawing, parts: [SHARE_RECIPE, ...(drawing.parts ?? [])] });
   return request && { ...request, label: `${request.label} (share)`, kind: 'share' };
 }
 
 type PicturedFile = { path: string; studioId: string };
-type Drawing = { width: number; height: number; parts?: unknown[]; inputs: string[] };
+type Drawing = Pick<ModuleCoverRequest, 'width' | 'height' | 'still' | 'parts' | 'inputs' | 'importsOf' | 'search'>;
 
 function itemCoverRequest(
   entry: PrototypeEntry,
   file: PicturedFile,
-  { width, height, parts = [], inputs }: Drawing,
+  { width, height, still, parts = [], inputs, importsOf, search }: Drawing,
 ): CoverRequest | undefined {
   if (!entry.studioId) return undefined;
   const target = {
@@ -146,12 +160,17 @@ function itemCoverRequest(
     artifact: file.path,
     artifactId: file.studioId,
   };
-  const href = artifactAddress(resourceId(entry.studioId), resourceId(file.studioId));
+  const address = artifactAddress(resourceId(entry.studioId), resourceId(file.studioId));
+  const href = search ? `${address}?${search}` : address;
   const specs = SYSTEM_SPECS as Record<string, { dir: string; themeClass?: string }>;
   const system = specs[entry.system] ?? specs[PLATFORM_ID as string]!;
   // Of its system, only the theme is on every page: the parts a page uses come with its imports.
   const theme = path.join(ROOT, system.dir, 'styles', 'theme.css');
-  const key = coverKey([target, href, width, height, system.themeClass, ...parts], [...inputs, theme, STYLES]);
+  const key = coverKey(
+    [target, href, width, height, system.themeClass, ...parts],
+    [...inputs, theme, STYLES],
+    importsOf,
+  );
   return {
     key,
     label: `${entry.contributorKey}/${entry.id}/${file.path}`,
@@ -159,5 +178,6 @@ function itemCoverRequest(
     href,
     width,
     height,
+    ...(still && { still }),
   };
 }

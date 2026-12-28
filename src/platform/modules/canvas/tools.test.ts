@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { stringifyScene } from './slim.ts';
 import { resourceId } from '../../core/fileTypes.ts';
 import { lineWidth, wrapText } from './elements.ts';
-import { run, ToolError, type Ctx, type El } from './tools.ts';
+import { run, screenBox, ToolError, type Ctx, type El } from './tools.ts';
 
 const artifacts: Record<
   string,
@@ -539,4 +539,9 @@ test('the canvas check asks every view to say which screen it is shown at', asyn
     /1 view doesn't say/,
   );
   assert.deepEqual(canvasType.check!({ source: source(390), frontmatter: null, prototype }), []);
+});
+
+test('a fixed size (a screen with a height) is shown whole at the default width; a system screen keeps its window', () => {
+  assert.deepEqual(screenBox({ name: 'Card tile', width: 800, height: 450 }), { width: 480, height: 38 + 269 });
+  assert.deepEqual(screenBox({ name: 'Desktop', width: 1440 }), { width: 480, height: 338 });
 });

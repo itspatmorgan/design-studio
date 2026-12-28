@@ -63,7 +63,7 @@ test('fresh-process Manual discovery filters capabilities and keeps invalid chap
       .map(name => `${folder}/${name}.md`)
       .sort(),
   );
-  const disabled = build.manifest({ root, enabled: [], out: { ...console, error() {} } });
+  const disabled = build.manifest({ root, enabled: [], includes: () => true, out: { ...console, error() {} } });
   assert.deepEqual(
     disabled.data.manual.map(page => page.slug),
     ['index'],

@@ -52,6 +52,7 @@ import {
   systemDeclarationProblems,
 } from '../../modules/systems/node/systems.js';
 import { readContributors } from '../lib/contributors.js';
+import { worksWithProblems } from '../lib/module-works-with.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 const problems = declarationProblems();
@@ -68,6 +69,7 @@ try {
 const specs = Object.values(MODULES).filter(m => m && typeof m === 'object');
 problems.push(
   ...listProblems(specs),
+  ...specs.flatMap(spec => worksWithProblems({ id: spec.id, dir: MODULE_DIRS[spec.id], spec, root: ROOT })),
   ...configProblems(CONFIG, specs, SYSTEM_IDS, PLATFORM_ID),
   ...systemDeclarationProblems(),
 );
@@ -131,6 +133,10 @@ problems.push(...themeUsageResult.problems);
 for (const warning of themeUsageResult.warnings) console.warn(`[modules] Warning: ${warning}`);
 
 for (const m of specs) {
+  // A folder artifact is said by the module's build and shown by its app: with one missing, it would never appear.
+  for (const file of m.folderArtifact ? ['build.ts', 'app.tsx'] : [])
+    if (!fs.existsSync(path.join(ROOT, MODULE_DIRS[m.id], file)))
+      problems.push(`${MODULE_DIRS[m.id]}module.ts declares a folderArtifact, which needs ${file}.`);
   if (m.section?.folder && !fs.existsSync(path.join(ROOT, m.section.folder))) {
     problems.push(
       `The ${m.id} module keeps its files in ${m.section.folder}, which doesn't exist. Create the folder, or remove the module.`,

@@ -12,7 +12,7 @@ import { readDeclaration } from '../../../core/declarations.ts';
 import { systemRegistered } from '../../../core/config.ts';
 import { MODULES } from '../../lib/modules.js';
 import { jsonIdentity, resourceId } from '../../../core/resourceIdentity.ts';
-import { canonicalDirectory } from '../../lib/safe-paths.js';
+import { prototypeOwnershipMatches } from '../../lib/prototype-ownership.js';
 import { SYSTEM_CONTENT_KEY, systemIdOfPath } from '../../../core/roots.ts';
 import { systemDirOf } from '../../lib/system-folders.js';
 
@@ -31,35 +31,14 @@ export const subjectOf = (contributor, me, dir) => ({
   key: contributor,
   maintainers: policyOf(contributor) === 'maintainers' ? maintainersOf(dir) : undefined,
 });
-export function prototypeOwnershipMatches(contributor, dir, root = ROOT) {
-  const relative = path.relative(root, dir).split(path.sep).join('/');
-  const prototype = /^src\/prototypes\/([^/]+)\/[^/]+$/.exec(relative);
-  if (!prototype) return true; // Shared resources use their independent grant policy.
-  if (prototype[1] !== contributor) return false;
-  if (!fs.existsSync(dir)) return true; // Creation is authorized before the folder exists.
-  if (!canonicalDirectory(dir, root)) return false;
-  try {
-    const file = path.join(dir, 'meta.json');
-    if (!fs.lstatSync(file).isFile() || fs.lstatSync(file).isSymbolicLink()) return false;
-    const text = fs.readFileSync(file, 'utf8'),
-      id = jsonIdentity(text),
-      meta = JSON.parse(text);
-    if (id && meta.ownerContributorId === undefined) return false;
-    if (meta.ownerContributorId === undefined) return true; // Transitional unidentified source.
-    const { contributors, problems } = readContributors(root);
-    return !problems.length && resourceId(meta.ownerContributorId) === resourceId(contributors[contributor]?.studioId);
-  } catch {
-    return false;
-  }
-}
 export const owns = (contributor, me, dir) =>
   Boolean(safeScope(dir)) &&
-  prototypeOwnershipMatches(contributor, dir) &&
+  prototypeOwnershipMatches(contributor, dir, ROOT) &&
   policyOf(contributor) !== 'open' &&
   (canOwn(policyOf(contributor), subjectOf(contributor, me, dir)) || canWriteSource(me, path.relative(ROOT, dir)));
 export const canChange = (contributor, me, dir) =>
   Boolean(safeScope(dir)) &&
-  prototypeOwnershipMatches(contributor, dir) &&
+  prototypeOwnershipMatches(contributor, dir, ROOT) &&
   (canOwn(policyOf(contributor), subjectOf(contributor, me, dir)) || canWriteSource(me, path.relative(ROOT, dir)));
 
 // Why you can't change a prototype: it's someone else's, you aren't a maintainer, or you aren't set up yet.

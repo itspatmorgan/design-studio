@@ -11,7 +11,8 @@
 export type FeaturedEntry = {
   /** The prototype, by its permanent ID. */
   prototype: string;
-  /** What its tile plays, in place of its cover: one of its files a card can show, by permanent ID. */
+  /** What its tile plays, in place of its cover: one of its files a card can show, by permanent ID. For a folder that is one
+   *  artifact, any file in it: the tile plays the one that stands for it. */
   artifact?: string;
   /** A few words above the title in the peek. */
   line?: string;

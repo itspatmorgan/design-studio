@@ -20,7 +20,9 @@ export type { ModuleCheck } from '../core/modules/index.ts';
 /** The default export of a module's uses.ts: what still needs the module, which keeps it from being turned off or removed. */
 export type { ModuleUses } from '../core/modules/index.ts';
 /** The default export of a module's build.ts: the data it adds to the manifest, folders the dev server watches, and the source files it exposes. */
-export type { ModuleBuild } from '../core/modules/index.ts';
+export type { ArtifactDescription, FolderArtifact, ModuleBuild, PlacedFolderArtifact } from '../core/modules/index.ts';
+/** A picture a module's build asks for, of a file in a prototype it adds artifacts to. */
+export type { ModuleCoverRequest } from '../core/cover.ts';
 /** A module's build.ts `pictures`: cards' pictures kept for everyone, somewhere besides Git. */
 export type { PictureStore } from '../core/modules/index.ts';
 /** The platform contract version this copy offers; a module's `requires` names the oldest it works with. */

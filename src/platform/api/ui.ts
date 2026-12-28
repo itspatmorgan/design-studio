@@ -2,6 +2,8 @@
 // and source editing. Studio's interface components are #studio/components. Browser code only.
 /** What a module's app.tsx adds to the app: rail button, routes, home block, palette and menu entries. */
 export type { ModuleApp } from '../app/modules.ts';
+/** What a folder artifact's components get, and a page a module adds to prototypes. */
+export type { FolderArtifactProps, PrototypePage } from '../app/modules.ts';
 /** What palette entries receive: the manifest, the open prototype and navigation. */
 export type { PaletteContext } from '../app/modules.ts';
 /** One entry in a module's palette group, found by its label and keywords. */
@@ -34,8 +36,23 @@ export { HomeHint } from '../app/items/HomeSection.tsx';
 export { Collection, ViewToggle, ArchivedHeading } from '../app/items/Collection.tsx';
 /** One item in a Collection's card view. */
 export { CollectionCard } from '../app/items/CollectionCard.tsx';
+/** A captured cover's picture (src/platform/node/lib/covers.ts), and the key of the one taken of a file as it is now, by its
+ * permanent ID, if there is one: a card shows the picture, and draws the file live only without one. */
+export { CoverPicture, useCoverPicture } from '../app/items/ItemCover.tsx';
+/** A prototype's file drawn live in a box, over its picture until it has drawn, for a page that plays the work itself; and
+ * the hooks such a page needs: its box's size, whether it's near the screen, and whether there's a pointer. */
+export { LivePreview } from '../app/items/LivePreview.tsx';
+export { useHover, useNear, useSize } from '../app/items/onScreen.ts';
+/** The grid of cards a collection's index draws, for a page that shows only cards. Its children are <li>s, one card each. */
+export { ItemGrid } from '../app/items/ItemGrid.tsx';
 /** One item in a Collection's list view, or in a home block. */
 export { ItemRow } from '../app/items/ItemRow.tsx';
+/** The "…" menu on any item's card, row or page header, given its actions in groups (only those that apply). */
+export { ActionMenu } from '../app/items/ActionMenu.tsx';
+/** The menu entry that features a prototype or one of its artifacts on the front page, or takes it off, for an Admin. A hook. */
+export { useFeatureAction } from '../modules/prototypes/featured/feature.ts';
+/** One entry in an ActionMenu. */
+export type { MenuAction } from '../app/items/ActionMenu.tsx';
 /** A compiled Markdown page with its title, description and table of contents. */
 export { DocLayout } from '../app/docs/DocLayout.tsx';
 /** The app path relative links in a shown document resolve from. */
@@ -65,6 +82,12 @@ export type { ArtifactHostProps } from '../app/artifacts/ArtifactHost.tsx';
 /** Shared file navigation with explicit owner creation, bundle and permission policies. */
 export { default as FileTree } from '../app/files/FileTree.tsx';
 /** Owner policies and props for shared file navigation. */
-export type { FileTreePolicy, FileTreeProps, NewFileOption } from '../app/files/FileTree.tsx';
+export type {
+  CreationDialog,
+  FileTreeContext,
+  FileTreePolicy,
+  FileTreeProps,
+  NewFileOption,
+} from '../app/files/FileTree.tsx';
 /** Copyable error presentation for file-backed surfaces. */
 export { default as FileError } from '../app/files/FileError.tsx';

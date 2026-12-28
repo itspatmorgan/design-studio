@@ -17,6 +17,8 @@ A file type is the module capability declared by `type.ts` that recognizes and r
 | Canvases | Optional prototype `.excalidraw` scenes. |
 | Text files | Required fallback for other system context text files. |
 
+An artifact that is a folder of files rather than one file is a module's [folder artifact](modules.md#folder-artifacts), not a file type.
+
 Extension ownership is unique within each scope. Documents and system context can both claim `.md` because their scopes differ.
 
 Other prototype files remain plain files. Underscore helpers are excluded from normal artifact discovery.

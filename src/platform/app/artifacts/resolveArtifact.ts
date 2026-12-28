@@ -6,7 +6,7 @@ import { FILE_TYPES } from '../data/fileTypeSpecs';
 import { artifactAvailability, type EmbedSurface, type HostSurfaceSpec } from '../../core/fileTypes';
 import { parsePrototypeAddress } from '../../core/resourceIdentity';
 import { isSectionKey } from '../../core/roots';
-import { allPrototypes, loadManifest, withItems } from '../data/manifest';
+import { allPrototypes, describedArtifact, loadManifest, withItems } from '../data/manifest';
 import type { ArtifactContext } from '../data/fileTypeModule';
 import type { Manifest, Prototype, PrototypeRef } from '../data/types';
 import { artifactReference } from './artifactReference';
@@ -31,9 +31,14 @@ export type ArtifactResolution =
       typeLabel: string;
       presentation: 'preview' | 'card';
       preview: { available: boolean; code?: AvailabilityCode; message?: string };
-      // The screens a live preview of it can be laid out at: its system's, for a type that uses one. The first is the default.
-      screens?: Readonly<Prototype['screens']>;
+      // The screens a live preview of it can be laid out at: its system's, for a type that uses one, or the one fixed size
+      // its section declares for it (with its height). The first is the default.
+      screens?: Readonly<{ name: string; width: number; height?: number }[]>;
+      // Its name where it's shown on its own, when its section gives one (extensions.ts).
+      label?: string;
     };
+// A card, or the front page's board, which shows every file a card can (FileTypeSpec.cover), whatever a type embeds in.
+const CARD: EmbedSurface = 'prototypes/card';
 const hosts: HostSurfaceSpec[] = [
   { id: 'document', scopes: ['prototype'], references: 'same-prototype' },
   // A card on the gallery or a prototype's Overview (ItemCover).
@@ -89,7 +94,12 @@ export function inspectArtifact(request: ArtifactRequest, manifest: Manifest): A
       MODULES.some(m => m.id === target.item.fileType) ? 'inactive_format' : 'unavailable',
       'This artifact format is unavailable.',
     );
-  const state = artifactAvailability(spec, {
+  const { capabilities } = spec;
+  const hosted =
+    request.surface === CARD && spec.cover
+      ? { ...spec, capabilities: { ...capabilities, embeds: [...capabilities.embeds, request.surface] } }
+      : spec;
+  const state = artifactAvailability(hosted, {
     local: false,
     editable: false,
     present: true,
@@ -98,6 +108,7 @@ export function inspectArtifact(request: ArtifactRequest, manifest: Manifest): A
     ...target.proto,
   }).embeds[request.surface];
   const available = state?.available === true;
+  const described = describedArtifact(manifest, target.item);
   const code: AvailabilityCode =
     target.proto.systemMissing && spec.systemUsage === 'assigned' ? 'missing_system' : 'unsupported_preview';
   return {
@@ -105,7 +116,10 @@ export function inspectArtifact(request: ArtifactRequest, manifest: Manifest): A
     target,
     href: artifactPath(target.proto, target.item),
     typeLabel: spec.label,
-    ...(available && spec.systemUsage === 'assigned' && { screens: target.proto.screens }),
+    ...(available && described?.size
+      ? { screens: [described.size] }
+      : available && spec.systemUsage === 'assigned' && { screens: target.proto.screens }),
+    ...(described?.label && { label: described.label }),
     presentation: available ? 'preview' : 'card',
     preview: available
       ? { available: true }

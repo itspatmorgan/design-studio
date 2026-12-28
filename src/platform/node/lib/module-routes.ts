@@ -5,12 +5,15 @@
 //
 // The authority is the one CI checks (check-scope.js): a file at the top of a section that the module owns
 // (section.owns) is the Admins'; a file inside an item is its maintainers', as its meta.json says before the change;
-// and a contributor may start a new item by writing its meta.json with themself as a maintainer.
+// and a contributor may start a new item by writing its meta.json with themself as a maintainer. A prototype, which a
+// module with a folder artifact (ModuleSpec.folderArtifact) may be asked about, is its owner's and the Admins'.
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { canonicalDirectory } from './safe-paths.js';
-import { canMaintain, parseMaintainers } from '../../core/permissions.ts';
+import { moduleEnabled } from './modules.js';
+import { prototypeOwnershipMatches } from './prototype-ownership.js';
+import { canMaintain, parseMaintainers, whyNot } from '../../core/permissions.ts';
 import {
   RouteError,
   type ModuleRoutes,
@@ -29,10 +32,16 @@ export type RouteCall = {
   body: unknown;
   /** The module's section, for a module with a section folder. */
   section?: RouteSection | null;
+  /** Whether the module's routes may be about prototypes: it has a folder artifact (ModuleSpec.folderArtifact). */
+  prototypes?: boolean;
+  /** The modules that are on, by ID. The studio's settings by default; a test names them to run a route with another
+   *  module on or off. */
+  enabled?: readonly string[];
 };
 
 export type RouteAnswer = { status: number; body: object };
 
+const PROTOTYPES = 'src/prototypes';
 const ITEM_FOLDER = /^[a-z0-9][a-z0-9-]*$/;
 const STUDIO_ID = /^[a-z0-9]{16}$/;
 
@@ -45,27 +54,62 @@ const readJson = (file: string): Record<string, unknown> | null => {
   }
 };
 
+// The items in a folder: each folder in it with its meta.json.
+function itemsIn(dir: string): { folder: string; meta: Record<string, unknown> }[] {
+  return foldersIn(dir).flatMap(folder => {
+    const meta = readJson(path.join(dir, folder, 'meta.json'));
+    return meta ? [{ folder, meta }] : [];
+  });
+}
+
+function foldersIn(dir: string): string[] {
+  try {
+    return fs
+      .readdirSync(dir, { withFileTypes: true })
+      .filter(entry => entry.isDirectory() && ITEM_FOLDER.test(entry.name))
+      .map(entry => entry.name);
+  } catch {
+    return [];
+  }
+}
+
 /** An item a route names: what the route sees, and why this asker may not change it, or null when they may. */
 type Found = { item: RouteItem; refusal: string | null };
 
-// One of the section's items by its permanent ID, changed by its maintainers.
-function findItem({ root, section, asker }: RouteCall, id: string): Found | null {
-  if (!section || !STUDIO_ID.test(id)) return null;
-  const dir = path.join(root, section.folder);
-  for (const entry of fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }) : []) {
-    const folder = entry.name;
-    if (!entry.isDirectory() || !ITEM_FOLDER.test(folder)) continue;
-    const meta = readJson(path.join(dir, folder, 'meta.json'));
-    if (meta?.studioId !== id) continue;
-    const refusal = canMaintain(maintainersOf(meta), asker.key) ? null : 'Only this item’s maintainers can change it.';
+// An item by its permanent ID: one of the section's, changed by its maintainers, or a prototype, changed by the person
+// whose folder it's in and the Admins (core/permissions.ts canPerform).
+function findItem({ root, section, prototypes, asker }: RouteCall, id: string): Found | null {
+  if (!STUDIO_ID.test(id)) return null;
+  const named = (folder: string) => itemsIn(path.join(root, folder)).find(item => item.meta.studioId === id);
+  const found = (
+    place: string,
+    { folder, meta }: { folder: string; meta: Record<string, unknown> },
+    refusal: Found['refusal'],
+  ) => {
+    const at = `${place}/${folder}`;
     // Its meta.json (who it is, whose it is) is changed only by the platform's own operations.
-    const files = contentOf(path.join(dir, folder), parts => {
+    const files = contentOf(path.join(root, at), parts => {
       if (refusal) throw new RouteError(refusal, 403);
       // In any case, since a Mac's disk doesn't tell them apart.
       if (parts.length === 1 && parts[0]!.toLowerCase() === 'meta.json')
         throw new RouteError('A route can’t change an item’s meta.json.', 403);
     });
-    return { item: { id, folder, path: `${section.folder}/${folder}`, meta, files }, refusal };
+    return { item: { id, folder, path: at, meta, files }, refusal };
+  };
+  const inSection = section && named(section.folder);
+  if (inSection) {
+    const mine = canMaintain(maintainersOf(inSection.meta), asker.key);
+    return found(section.folder, inSection, mine ? null : 'Only this item’s maintainers can change it.');
+  }
+  if (!prototypes) return null;
+  for (const person of foldersIn(path.join(root, PROTOTYPES))) {
+    const place = `${PROTOTYPES}/${person}`;
+    const prototype = named(place);
+    if (!prototype) continue;
+    if (!prototypeOwnershipMatches(person, path.join(root, place, prototype.folder), root))
+      return found(place, prototype, 'This prototype’s owner isn’t the person whose folder it’s in.');
+    const mine = asker.role === 'admin' || (asker.role !== null && asker.key === person);
+    return found(place, prototype, mine ? null : whyNot('owner', asker.key));
   }
   return null;
 }
@@ -210,13 +254,14 @@ export async function callRoute(routes: ModuleRoutes, name: string, call: RouteC
     const content = call.section ? sectionContent(call.root, call.section, call.asker) : null;
     let item: RouteItem | null = null;
     if (route.item) {
-      if (!content) throw new RouteError('This module has no items.', 500);
+      if (!content && !call.prototypes) throw new RouteError('This module has no items.', 500);
       const found = findItem(call, route.item(input));
       if (!found) throw new RouteError('This item no longer exists.', 404);
       item = found.item;
       if (route.allow === 'item-editor' && found.refusal) throw new RouteError(found.refusal, 403);
     } else if (route.allow === 'item-editor') throw new RouteError('An item-editor route names its item.', 500);
-    const body = await route.run({ input, asker: call.asker, item, content, root: call.root });
+    const isEnabled = (id: string) => (call.enabled ? call.enabled.includes(id) : moduleEnabled(id));
+    const body = await route.run({ input, asker: call.asker, item, content, root: call.root, isEnabled });
     return { status: 200, body };
   } catch (error) {
     // Read by shape, not class: a route loaded through Vite has its own copy of RouteError.

@@ -10,7 +10,7 @@ export default function PrototypeLayout({ proto }: { proto: Prototype }) {
   const openPath = useRouterState({
     select: state => (state.matches.at(-1)?.loaderData as { artifactPath?: string } | undefined)?.artifactPath,
   });
-  // None on Overview. A section's item, opened by its own address, says which file its route loaded.
+  // None on Overview or a module's page. A section's item, opened by its own address, says which file its route loaded.
   const current = params.artifact
     ? proto.artifacts.find(item => item.studioId === params.artifact)
     : params._splat

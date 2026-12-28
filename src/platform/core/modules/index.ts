@@ -5,6 +5,7 @@
 // Declarations depend only on Node-neutral roots, identities, and host policy types.
 import { validHostSurface, type HostSurfaceSpec } from '../fileTypes.ts';
 import { MODULE_ROOTS, TEAM_MODULES_ROOT } from '../roots.ts';
+import type { ModuleCoverRequest } from '../cover.ts';
 
 // This copy's API version. A module's `requires` declares the oldest platform it works with.
 // Current declarations and #studio/* entries are authoritative; see context/modules.md.
@@ -64,6 +65,14 @@ export type ModuleSpec = {
     byPerson?: boolean;
     owns?: readonly string[];
   };
+  // An artifact type the module adds to prototypes that is a folder of files rather than one file, such as an animation
+  // kept as its frames: its module's build says which folders are one (ModuleBuild.manifest `folders`), and each is then
+  // one artifact wherever a prototype's artifacts show: one row in its navigation, one card on its Overview, opened in the
+  // module's own page (ModuleApp.folderArtifact). It belongs to its prototype, so whoever may change the prototype may
+  // change it. A file type (type.ts) is the simpler choice for an artifact that is one file.
+  // `data` names the files beside a prototype's meta.json that the build reads, so an edit to one rebuilds the manifest as
+  // an edit to meta.json does. Each is JSON, and a duplicate's names its own artifacts where the original's named them by ID.
+  folderArtifact?: { data: readonly string[] };
   // Prototypes may import the module's lib/index.ts as `@module/<id>`, the one way a prototype can reach into a
   // module when lib is true (the import guard allows exactly that). Removing an imported module is refused.
   lib: boolean;
@@ -72,6 +81,10 @@ export type ModuleSpec = {
   instructions?: { path: string; when?: string }[];
   // npm packages owned by the module, as name → version. Integrate dependencies through the root manifest.
   dependencies?: Record<string, string>;
+  // Other modules this one offers more with while they're on, as module ID → what it adds, one sentence. It never
+  // imports them and works without them. Asking whether a module is on (isEnabled, moduleEnabled) names it here, and
+  // `pnpm check` holds the two to each other (worksWithProblems).
+  worksWith?: Readonly<Record<string, string>>;
 };
 
 // A module's dev-server routes (<module folder>/server.ts) follow the route contract in routes.ts.
@@ -97,6 +110,67 @@ export type BuildAsset = {
   watch: readonly string[];
   load(context: { root: string; enabled: string[] }): unknown | Promise<unknown>;
 };
+/** What one of a section item's files is where it's shown elsewhere (an embed, a canvas): its name, and for a file
+ *  drawn at one fixed size, that size. A module's build gives them by the file's permanent ID (ModuleBuild.manifest). */
+export type ArtifactDescription = {
+  /** The file's name where it's shown on its own, such as "Hero · Frame 02". */
+  label?: string;
+  /** The fixed canvas it's drawn on, in CSS pixels, for a file that is drawn at one size. */
+  size?: { name: string; width: number; height: number };
+};
+
+/** A folder of a prototype that is one artifact (ModuleSpec.folderArtifact), as its module's build reports it. The files in
+ *  it stay ordinary artifacts with permanent IDs and addresses; this says they show as one. */
+export type FolderArtifact = {
+  /** The folder's path in the prototype, such as "launch/hero". It holds the artifact's files and nothing else, since any
+   *  other file in it shows nowhere: the module's build says so as an error, and the navigation moves nothing into it. */
+  path: string;
+  /** The permanent ID of the file that stands for it (leadOf): the one its row and card open, that its picture is of, and
+   *  that its prototype's cover shows and address opens when this artifact comes first. */
+  lead: string;
+  /** Its name in the navigation, where a word for its kind may come first: "Animation · Hero". */
+  label: string;
+  /** What it is, in a few words, under its name on a card: "Animation · 1120×720". */
+  description: string;
+  /** Where it stands, in a few words, at a card's foot: "Picked v03, live · 8 versions". */
+  standing: string;
+};
+/** A folder artifact in the manifest (PrototypeInfo.folders): what its module reported, and which module that is. */
+export type PlacedFolderArtifact = FolderArtifact & { module: string };
+
+/** Which folder artifact a prototype's file is in, or undefined. */
+export const folderArtifactOf = (
+  folders: readonly PlacedFolderArtifact[] | undefined,
+  file: string,
+): PlacedFolderArtifact | undefined => folders?.find(folder => file.startsWith(`${folder.path}/`));
+
+/** The file that stands for this one wherever its prototype's artifacts show one by one: a folder artifact's lead for any
+ *  file in it, and otherwise the file itself. */
+export function leadOf<A extends { path: string; studioId?: string }>(
+  { folders, artifacts }: { folders?: readonly PlacedFolderArtifact[]; artifacts: readonly A[] },
+  file: A,
+): A {
+  const lead = folderArtifactOf(folders, file.path)?.lead;
+  return (lead && artifacts.find(a => a.studioId === lead)) || file;
+}
+
+/** What is wrong with the folder artifacts a module reports for one prototype, each as a sentence: every one is a folder
+ *  with its lead file directly or deeper inside, and none is inside another, since each shows as one row. */
+export function folderArtifactProblems(
+  folders: readonly FolderArtifact[],
+  artifacts: readonly { path: string; studioId?: string }[],
+): string[] {
+  return folders.flatMap(({ path, lead, label }, at) => {
+    const problems: string[] = [];
+    if (!label.trim()) problems.push(`${path} needs a name.`);
+    if (!artifacts.some(a => a.studioId === lead && a.path.startsWith(`${path}/`)))
+      problems.push(`${path} opens "${lead}", which isn't the permanent ID of a file in it.`);
+    const other = folders.find((f, i) => i !== at && (path === f.path || path.startsWith(`${f.path}/`)));
+    if (other) problems.push(`${path} is already part of ${other.path}, which shows as one artifact.`);
+    return problems;
+  });
+}
+
 export type ModuleBuild<Data = unknown> = {
   /** Runs once before the manifest is built for the dev server or the production build, before anything reads the
    *  working tree, such as downloading files kept outside Git that other modules' builds check for. */
@@ -110,8 +184,26 @@ export type ModuleBuild<Data = unknown> = {
   manifest?(context: {
     root: string;
     enabled: string[];
+    /** Whether what's being built has a prototype or section item, by its permanent ID: the published site leaves archived
+     *  ones out, and a download has one prototype. What a module adds about one goes out with it. */
+    includes(studioId: string): boolean;
     out: { log(...args: unknown[]): void; warn(...args: unknown[]): void; error(...args: unknown[]): void };
-  }): { data: Data; errors: number };
+  }): {
+    data: Data;
+    errors: number;
+    /** The folders of prototypes that are one of the module's artifacts (ModuleSpec.folderArtifact), by the prototype's
+     *  permanent ID. */
+    folders?: Record<string, FolderArtifact[]>;
+    /** What the places that show one of these files elsewhere say of it, by the file's permanent ID. */
+    describes?: Record<string, ArtifactDescription>;
+    /** The pictures its folder artifacts' cards show (src/platform/node/lib/covers.ts), which the manifest lists in
+     *  `covers` by the file's permanent ID. */
+    covers?: ModuleCoverRequest[];
+    /** The picture a link to a prototype shows when it's shared (src/platform/core/share.ts), where its meta.json leaves
+     *  "share" as "auto" and that would show one of the module's folder artifacts. One per prototype, at its own size,
+     *  fitted to the card's. */
+    shares?: ModuleCoverRequest[];
+  };
   watch?: string[];
   sourceFiles?(data: Data | undefined, context: { root: string }): string[];
   /** A folder name whose files it keeps somewhere besides Git, and the file in such a folder that says what they are,
@@ -220,6 +312,28 @@ export function moduleProblems(spec: unknown, folder: string, dir = `${TEAM_MODU
           problems.push(`${where}: instructions "when" for ${path} should be text.`);
       }
   }
+  if (m.worksWith !== undefined) {
+    const w = m.worksWith;
+    if (
+      !w ||
+      typeof w !== 'object' ||
+      Array.isArray(w) ||
+      !Object.keys(w).length ||
+      Object.entries(w).some(
+        ([id, adds]) => !ID.test(id) || id === folder || typeof adds !== 'string' || !adds.trim() || adds.length > 200,
+      )
+    )
+      problems.push(
+        `${where}: worksWith names other modules by ID, each with one sentence on what it adds while that module is on, like { media: 'Save to cloud.' }.`,
+      );
+  }
+  if (m.folderArtifact !== undefined) {
+    const f = m.folderArtifact as { data?: unknown } | null;
+    if (!f || typeof f !== 'object' || !fileNames(f.data))
+      problems.push(
+        `${where}: folderArtifact names the files beside a prototype's meta.json that its build reads, like { data: ['frames.json'] }, or { data: [] }.`,
+      );
+  }
   if (m.dependencies !== undefined) {
     const d = m.dependencies;
     if (!d || typeof d !== 'object' || Array.isArray(d))
@@ -284,6 +398,12 @@ export function moduleProblems(spec: unknown, folder: string, dir = `${TEAM_MODU
   }
   return problems;
 }
+
+// Names of files kept beside a meta.json, once each, and never meta.json itself.
+const fileNames = (value: unknown) =>
+  Array.isArray(value) &&
+  value.every(x => typeof x === 'string' && /^[a-z0-9][a-z0-9.-]*\.[a-z]+$/.test(x) && x !== 'meta.json') &&
+  new Set(value).size === value.length;
 
 // Where a module may live. A module's id is its folder name in whichever root holds it, so an id found in both roots
 // is ambiguous: a team module must not reuse the id of a supplied one. `found` lists every folder with a module.ts,
