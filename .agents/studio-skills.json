@@ -41,6 +41,14 @@
       "kind": "link",
       "hash": "d1aad30fcc84db9e1643700949a680c823a5b137045961db241dabdc43426e24"
     },
+    ".agents/skills/studio-module-canvas-organize-flow/SKILL.md": {
+      "kind": "file",
+      "hash": "11700ad1d498cd2014be2ff1ab068d84dfe9d64a750cb567d3aa75f1a705ce18"
+    },
+    ".claude/skills/studio-module-canvas-organize-flow": {
+      "kind": "link",
+      "hash": "a1da8c3ba4e6abe9a6cc7b519cc7358c356f0bc3a9947d3088ef39516d1b9b76"
+    },
     ".agents/skills/studio-module-canvas-use-canvas/SKILL.md": {
       "kind": "file",
       "hash": "33c4ab05d86e3fd1d6ba041f65cea0b8d9cfec4fc01a07a93dbbb707e8092079"

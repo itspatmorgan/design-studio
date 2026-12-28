@@ -103,7 +103,7 @@ Imports, relative document links, and assets still depend on file locations. Stu
 
 **Diagrams** open whole, and a small one opens near the size it was drawn at. Pinch to zoom in or out, scroll or drag to pan, or use the zoom controls in the lower left, as on a canvas. **Fit diagram** fills the page with it. A canvas preview of that diagram stays fitted, because the canvas has its own zoom.
 
-**Canvases** use Excalidraw. Use the native toolbar tools to draw, connect, and annotate; press **T** for text and **N** for a sticky note. Drag an artifact from navigation onto the canvas, or copy its link and paste over the canvas. Your agent can draw on it too: ask for stepped arrows, which turn corners, to keep a flow with branches easy to follow.
+**Canvases** use Excalidraw. Use the native toolbar tools to draw, connect, and annotate; press **T** for text and **N** for a sticky note. Drag an artifact from navigation onto the canvas, or copy its link and paste over the canvas. Your agent can draw on it too: ask for stepped arrows, which turn corners, to keep a flow with branches easy to follow. Ask for a user flow of a prototype, and it clicks through the prototype first, then lays out its steps, choices, and failures on a canvas.
 
 View and diagram previews follow their source. A view shows its design system's main screen width, such as desktop; ask your agent to show it at another screen, like Phone, or the same view at several screens side by side. A view shows its whole page. Drag a corner to scale it, or its top or bottom edge to show less of it. Documents and other canvases appear as link cards. Open the original to interact or edit. Canvas annotations do not automatically change screens. On a phone, tap a view to run it.
 
