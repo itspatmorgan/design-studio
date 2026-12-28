@@ -32,6 +32,7 @@ import {
   type El,
 } from './elements.ts';
 import { isPicturePath, pictureOf } from './pictures.ts';
+import { SIDES, holdAt, labelShare, pointAlong, sideHeld, sidesBetween, steppedRoute, type Side } from './route.ts';
 
 export { ToolError, type El };
 
@@ -94,6 +95,14 @@ const STYLE_ARGS = {
   strokeStyle: '"solid", "dashed", or "dotted"',
   opacity: '0 to 100',
   rounded: 'true for rounded corners (rectangles and diamonds)',
+};
+
+const ROUTE_ARGS = {
+  route:
+    '"straight" (default), or "stepped" for an arrow of level and upright stretches that turns corners, which reads better in a flow with branches. Stepped needs `from` and `to`',
+  fromSide:
+    'for a stepped arrow, the side it leaves: "top", "right", "bottom", or "left". Chosen from where the two are if you leave it out; name both sides to send a way back around the others, such as "bottom" to "bottom"',
+  toSide: 'the same, for the side it arrives at',
 };
 
 export const TOOLS: ToolDef[] = [
@@ -160,6 +169,7 @@ export const TOOLS: ToolDef[] = [
         'the screen a view is laid out at: a name from its system ("Phone") or a width. Its width follows; a height of its own stays',
       from: "an arrow's start (an id)",
       to: "an arrow's end (an id)",
+      ...ROUTE_ARGS,
       locked: 'true to lock it in place',
       ...STYLE_ARGS,
     },
@@ -270,6 +280,7 @@ const ELEMENT_TYPES: Record<string, { summary: string; args: Record<string, stri
       dx: 'number',
       dy: 'number',
       points: 'a list of [x, y] steps from the start',
+      ...ROUTE_ARGS,
       text: 'a label on the arrow',
       head: '"arrow" (default for arrows), "triangle", "dot", "bar", or "none"',
       startHead: 'the same, for the start',
@@ -513,10 +524,55 @@ function pointsBox(points: number[][]) {
   return { width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) };
 }
 
-// An arrow's label sits at the middle of the arrow.
+// An arrow's label sits at the middle of the arrow, or of a stepped one's longest stretch.
 function placeArrowLabel(arrow: El, label: El): El {
+  if (arrow.elbowed) {
+    const labelPosition = labelShare(arrow.points);
+    const [x, y] = pointAlong(arrow.points, labelPosition);
+    return { ...label, labelPosition, x: arrow.x + x - label.width / 2, y: arrow.y + y - label.height / 2 };
+  }
   const b = boundsOf(arrow);
-  return { ...label, x: b.x + b.width / 2 - label.width / 2, y: b.y + b.height / 2 - label.height / 2 };
+  return {
+    ...label,
+    ...(label.labelPosition != null && { labelPosition: null }),
+    x: b.x + b.width / 2 - label.width / 2,
+    y: b.y + b.height / 2 - label.height / 2,
+  };
+}
+
+function routeOf(spec: El): 'straight' | 'stepped' | undefined {
+  if (spec.route !== undefined && spec.route !== 'straight' && spec.route !== 'stepped')
+    throw new ToolError('route must be "straight" or "stepped"');
+  return spec.route;
+}
+
+function sideOf(spec: El, field: 'fromSide' | 'toSide'): Side | undefined {
+  if (spec[field] !== undefined && !SIDES.includes(spec[field]))
+    throw new ToolError(`${field} must be one of ${SIDES.map(side => `"${side}"`).join(', ')}`);
+  return spec[field];
+}
+
+// A stepped arrow between two elements: its place, its points, and where each end is held.
+function stepped(from: El, to: El, fromSide?: Side, toSide?: Side): El {
+  const [leave, arrive] = sidesBetween(from, to);
+  return steppedAlong(from, to, steppedRoute(from, to, [fromSide ?? leave, toSide ?? arrive]));
+}
+
+// The same, along a way already worked out.
+function steppedAlong(from: El, to: El, way: number[][]): El {
+  const [[x, y]] = way;
+  const points = way.map(([px, py]) => [px - x, py - y]);
+  return {
+    x,
+    y,
+    ...pointsBox(points),
+    points,
+    elbowed: true,
+    roundness: null,
+    fixedSegments: null,
+    startBinding: { ...joinTo(from), fixedPoint: holdAt(from, way[0]) },
+    endBinding: { ...joinTo(to), fixedPoint: holdAt(to, way.at(-1)!) },
+  };
 }
 
 // An artifact's app path as `artifact` takes it inside this prototype: "lofi/main".
@@ -727,6 +783,12 @@ function create(input: El[], args: any, ctx: Ctx, laidOut = false): Run {
           let to: El | undefined;
           let at: { x: number; y: number };
           let points: number[][];
+          const route = routeOf(spec);
+          const [fromSide, toSide] = [sideOf(spec, 'fromSide'), sideOf(spec, 'toSide')];
+          if (route === 'stepped' && (!isArrow || spec.from === undefined || spec.to === undefined))
+            throw new ToolError('a stepped route is for an arrow between two elements: give it `from` and `to`');
+          if (route !== 'stepped' && (fromSide || toSide))
+            throw new ToolError('fromSide and toSide are for a stepped arrow: add route: "stepped"');
           if (spec.from !== undefined || spec.to !== undefined) {
             if (!isArrow)
               throw new ToolError('only arrows can join elements (from, to). A line takes x, y and dx, dy or points');
@@ -762,6 +824,16 @@ function create(input: El[], args: any, ctx: Ctx, laidOut = false): Run {
                   [num(spec.dx, 'dx') ?? 200, num(spec.dy, 'dy') ?? 0],
                 ];
           }
+          let steps: El = {};
+          if (from && to && route === 'stepped')
+            steps =
+              laidOut && Array.isArray(spec.points)
+                ? steppedAlong(
+                    from,
+                    to,
+                    points.map(([x, y]) => [at.x + x, at.y + y]),
+                  )
+                : stepped(from, to, fromSide, toSide);
           const arrow = make(spec.type, {
             ...at,
             ...pointsBox(points),
@@ -774,6 +846,7 @@ function create(input: El[], args: any, ctx: Ctx, laidOut = false): Run {
                   startArrowhead: head(spec.startHead, null, 'startHead'),
                   endArrowhead: head(spec.head, 'arrow', 'head'),
                   elbowed: false,
+                  ...steps,
                 }
               : { polygon: false }),
           });
@@ -1003,6 +1076,7 @@ function mermaid(input: El[], args: any, ctx: Ctx): Run {
         y: e.y + y0 + dy,
         points: points.slice(1).map(([x, y]) => [x - x0, y - y0]),
         text,
+        ...('from' in joins && e.elbowed ? { route: 'stepped' } : {}),
         ...style(e, false),
         ...common(e),
       };
@@ -1047,6 +1121,7 @@ function mermaid(input: El[], args: any, ctx: Ctx): Run {
     if (e.type === 'arrow') {
       if ('startArrowhead' in e) change.startArrowhead = e.startArrowhead ?? null;
       if ('endArrowhead' in e) change.endArrowhead = e.endArrowhead ?? null;
+      if (e.roundness && !el.elbowed) change.roundness = e.roundness;
     }
     if (Object.keys(change).length) patch(el.id, change);
     if (label && e.type !== 'arrow' && e.type !== 'line') {
@@ -1069,14 +1144,9 @@ const idsOf = (args: any, field = 'id') => {
   return ids as string[];
 };
 
-// Re-routes an arrow joining two elements after either moved, and moves its label.
-function reroute(scene: El[], arrowId: string): El[] {
-  const arrow = scene.find(e => e.id === arrowId)!;
-  const a = arrow.startBinding && scene.find(e => e.id === arrow.startBinding.elementId && !e.isDeleted);
-  const b = arrow.endBinding && scene.find(e => e.id === arrow.endBinding.elementId && !e.isDeleted);
-  if (!a || !b) return scene;
-  const { start, end } = arrowEnds(a, b);
-  const moved = bump(arrow, {
+function straight(from: El, to: El): El {
+  const { start, end } = arrowEnds(from, to);
+  return {
     x: start.x,
     y: start.y,
     width: Math.abs(end.x - start.x),
@@ -1085,7 +1155,27 @@ function reroute(scene: El[], arrowId: string): El[] {
       [0, 0],
       [end.x - start.x, end.y - start.y],
     ],
-  });
+  };
+}
+
+// Re-routes an arrow joining two elements after either moved, and moves its label.
+function reroute(scene: El[], arrowId: string): El[] {
+  const arrow = scene.find(e => e.id === arrowId)!;
+  const a = arrow.startBinding && scene.find(e => e.id === arrow.startBinding.elementId && !e.isDeleted);
+  const b = arrow.endBinding && scene.find(e => e.id === arrow.endBinding.elementId && !e.isDeleted);
+  if (!a || !b) return scene;
+  // A stepped arrow stays on the sides it is held on, as it does when someone drags what it joins.
+  const moved = bump(
+    arrow,
+    arrow.elbowed
+      ? stepped(
+          a,
+          b,
+          sideHeld(arrow.startBinding.fixedPoint) ?? undefined,
+          sideHeld(arrow.endBinding.fixedPoint) ?? undefined,
+        )
+      : straight(a, b),
+  );
   return scene.map(e => {
     if (e.id === arrow.id) return moved;
     if (e.containerId === arrow.id && e.type === 'text') return bump(e, placeArrowLabel(moved, e));
@@ -1110,6 +1200,9 @@ const UPDATABLE = [
   'screen',
   'from',
   'to',
+  'route',
+  'fromSide',
+  'toSide',
   'locked',
   'color',
   'stroke',
@@ -1120,11 +1213,40 @@ const UPDATABLE = [
   'rounded',
 ];
 
+// What decides the way an arrow takes.
+const ROUTING = ['from', 'to', 'route', 'fromSide', 'toSide'];
+
 function update(input: El[], args: any, ctx: Ctx): Run {
   const ids = idsOf(args);
   const touched = new Set<string>();
   let scene = input.slice();
   const find = finder(() => scene);
+  // An arrow's way after its ends, its route or its sides change. A new end or route picks the sides again.
+  const routed = (arrow: El, change: any): El => {
+    const [route, fromSide, toSide] = [routeOf(change), sideOf(change, 'fromSide'), sideOf(change, 'toSide')];
+    if (route !== 'stepped' && !(arrow.elbowed && route === undefined)) {
+      if (fromSide || toSide)
+        throw new ToolError(`${arrow.id}: fromSide and toSide are for a stepped arrow: add route: "stepped"`);
+      if (!arrow.elbowed) return {};
+      const joined = (binding: El | null) => binding && joinTo({ id: binding.elementId });
+      return {
+        elbowed: false,
+        fixedSegments: null,
+        startBinding: joined(arrow.startBinding),
+        endBinding: joined(arrow.endBinding),
+      };
+    }
+    const [a, b] = [arrow.startBinding, arrow.endBinding].map(
+      binding => binding && live(scene).find(e => e.id === binding.elementId),
+    );
+    if (!a || !b) {
+      if (route === undefined && !fromSide && !toSide) return {};
+      throw new ToolError(`${arrow.id}: a stepped arrow joins two elements: give it \`from\` and \`to\``);
+    }
+    const again = change.from !== undefined || change.to !== undefined || !arrow.elbowed;
+    const held = (binding: El) => (again ? undefined : (sideHeld(binding.fixedPoint) ?? undefined));
+    return stepped(a, b, fromSide ?? held(arrow.startBinding), toSide ?? held(arrow.endBinding));
+  };
   const set = (id: string, patch: El) => {
     touched.add(id);
     scene = scene.map(e => (e.id === id ? bump(e, patch) : e));
@@ -1175,10 +1297,11 @@ function update(input: El[], args: any, ctx: Ctx): Run {
       patch.customData = { ...(patch.customData ?? el.customData), viewport: screen.width };
       if (args.width === undefined) patch.width = box.width; // its height, how much shows, stays
     }
-    if ((args.from !== undefined || args.to !== undefined) && el.type !== 'arrow')
-      throw new ToolError(`${id}: from and to apply to arrows`);
+    if (ROUTING.some(key => args[key] !== undefined) && el.type !== 'arrow')
+      throw new ToolError(`${id}: ${ROUTING.join(', ')} apply to arrows`);
     if (args.from !== undefined) patch.startBinding = joinTo(find(args.from, 'from'));
     if (args.to !== undefined) patch.endBinding = joinTo(find(args.to, 'to'));
+    if (ROUTING.some(key => args[key] !== undefined)) Object.assign(patch, routed({ ...el, ...patch }, args));
     if (args.fontSize !== undefined && el.type === 'text') {
       patch.fontSize = num(args.fontSize, 'fontSize');
       Object.assign(patch, measureText(el.text, patch.fontSize));
@@ -1262,7 +1385,7 @@ function update(input: El[], args: any, ctx: Ctx): Run {
     // An arrow joined to something that changed follows it.
     for (const arrowId of new Set([
       ...arrowsTouching(scene, new Set([el.id])),
-      ...(el.type === 'arrow' && (args.from !== undefined || args.to !== undefined) ? [el.id] : []),
+      ...(el.type === 'arrow' && ROUTING.some(key => args[key] !== undefined) ? [el.id] : []),
     ])) {
       scene = reroute(scene, arrowId);
       touched.add(arrowId);
@@ -1391,6 +1514,7 @@ function describe(scene: El[], args: any, ctx: Ctx) {
     if (el.type === 'arrow') {
       out.from = el.startBinding?.elementId ?? null;
       out.to = el.endBinding?.elementId ?? null;
+      if (el.elbowed) out.route = 'stepped';
     }
     if (isArtifact(el)) {
       const path = ctx.linkPath?.(el.link) ?? el.link;
