@@ -11,7 +11,7 @@ const prototype = t => {
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   return dir;
 };
-const save = (dir, options) => saveImage(dir, { name: 'wall.png', limitKB: 750, ...options });
+const save = (dir, options) => saveImage(dir, { folder: 'images', name: 'wall.png', limitKB: 750, ...options });
 
 test('an image is named by what it is, not by what it was called', t => {
   const dir = prototype(t);

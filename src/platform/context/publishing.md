@@ -54,6 +54,10 @@ The command serves the build on that machine, takes what's missing and adds it t
 
 It fails after adding what it has, so a workflow can publish anyway (`continue-on-error`).
 
+## Hosted media
+
+With [Media](../modules/media/README.md#publishing) on, the build downloads the studio's large files, so it needs access to the repository: a GitHub Actions job with `id-token: write`, or a `GITHUB_TOKEN` elsewhere. It stops when it can't get one, rather than publish without it.
+
 ## Social link previews
 
 The initial HTML includes Open Graph and Twitter large-image metadata. The studio's card is declared in `studio.config.json` as `share`: an image in `public/` (a PNG or JPEG at 1200 × 630) and its `alt`, shown with the studio's `name` and `tagline`. Without it, the card is Design Studio's own artwork, `public/images/design-studio-social.png`; asset variants and editable artwork are listed in the [Studio system README](../systems/studio/README.md#platform-brand-assets).

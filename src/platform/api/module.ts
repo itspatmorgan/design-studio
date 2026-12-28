@@ -17,6 +17,8 @@ export type {
 } from '../core/modules/routes.ts';
 /** The default export of a module's check.ts, run by pnpm check while the module is enabled. */
 export type { ModuleCheck } from '../core/modules/index.ts';
+/** The default export of a module's uses.ts: what still needs the module, which keeps it from being turned off or removed. */
+export type { ModuleUses } from '../core/modules/index.ts';
 /** The default export of a module's build.ts: the data it adds to the manifest, folders the dev server watches, and the source files it exposes. */
 export type { ModuleBuild } from '../core/modules/index.ts';
 /** The platform contract version this copy offers; a module's `requires` names the oldest it works with. */

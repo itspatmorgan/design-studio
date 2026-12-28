@@ -79,7 +79,8 @@ import {
   systemOf,
   versionOf,
 } from './files/paths.js';
-import { MAX_IMAGE_BYTES, saveImage } from './files/images.js';
+import { IMAGE_FOLDER, MAX_IMAGE_BYTES, saveImage } from './files/images.js';
+import { moduleBuilds } from '../lib/module-builds.js';
 import { readBytes, readJson, sameOrigin, send } from './files/http.js';
 import { canChange, canWriteSource, ownedPrototype, ownerError, owns } from './files/policy.js';
 import { reveal, runOp, trash } from './files/ops.js';
@@ -278,9 +279,16 @@ export default function filesPlugin() {
             const owned = ownedPrototype(contributor, prototype, me());
             if (owned.error) return send(res, owned.status, { error: owned.error });
             if (!bytes) return send(res, 413, { error: 'This image is over 25 MB. Make it smaller and add it again.' });
+            // A module that keeps files outside Git takes it when it can; otherwise it's committed like any other file.
+            const kept = moduleBuilds().find(([, build]) => build.keeps?.takesFiles())?.[1].keeps;
             try {
-              const { assetLimitKB } = readPersistedStudioConfig(ROOT).config;
-              return send(res, 200, { path: saveImage(owned.dir, { name, bytes, limitKB: assetLimitKB }) });
+              const saved = saveImage(owned.dir, {
+                folder: kept?.folder ?? IMAGE_FOLDER,
+                name,
+                bytes,
+                limitKB: kept ? MAX_IMAGE_BYTES / 1024 : readPersistedStudioConfig(ROOT).config.assetLimitKB,
+              });
+              return send(res, 200, { path: saved });
             } catch (e) {
               return send(res, 400, { error: e.message });
             }

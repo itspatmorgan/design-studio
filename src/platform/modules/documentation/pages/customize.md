@@ -25,7 +25,7 @@ You own the code. Ask your agent to explain the scope and make the result review
 
 Open **Studio settings** from the local gear icon or search. Registered contributors can view settings; Admins can edit them.
 
-**General** controls the name, tagline, personal or team use, default system, and the largest file size a commit may add (750 KB in a new studio; see [large files](/documentation/context/platform.core/context/assets#large-files)). **Modules** controls installed optional capabilities. Changing the default through settings preserves existing prototype assignments.
+**General** controls the name, tagline, personal or team use, default system, and the largest file size a commit may add (750 KB in a new studio; see [large files](/documentation/context/platform.core/context/assets#large-files)). For video and other files too large for that, ask your agent to set up Media, which keeps them in storage your team owns. **Modules** controls installed optional capabilities. Changing the default through settings preserves existing prototype assignments.
 
 To link names in the tagline, such as your team's, list them under `taglineLinks` in `studio.config.json`, or ask your agent to.
 

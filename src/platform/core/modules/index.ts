@@ -81,6 +81,11 @@ export type { ModuleRoutes } from './routes.ts';
 // root folder and returns a sentence for each problem it finds, or an empty list. It runs only while the module is on.
 export type ModuleCheck = (context: { root: string }) => string[] | Promise<string[]>;
 
+// What still needs a module (<module folder>/uses.ts, default export), beyond code importing its library: a sentence for
+// each, saying how to release it, or an empty list. While any remain, turning the module off and removing it are refused.
+// Synchronous, since Settings and the CLI run it while planning the change.
+export type ModuleUses = (context: { root: string }) => string[];
+
 /**
  * A module can contribute to the build (<module folder>/build.ts, default export) while it is enabled. `manifest` gets
  * the repo root, the IDs of the enabled modules, and a logger. It runs on every manifest build and returns the module's
@@ -93,6 +98,14 @@ export type BuildAsset = {
   load(context: { root: string; enabled: string[] }): unknown | Promise<unknown>;
 };
 export type ModuleBuild<Data = unknown> = {
+  /** Runs once before the manifest is built for the dev server or the production build, before anything reads the
+   *  working tree, such as downloading files kept outside Git that other modules' builds check for. */
+  prepare?(context: {
+    root: string;
+    /** This build is for publishing, so it should stop, by throwing, rather than go on without something. */
+    deploy: boolean;
+    out: { log(...args: unknown[]): void; warn(...args: unknown[]): void };
+  }): void | Promise<void>;
   assets?: Record<string, BuildAsset>;
   manifest?(context: {
     root: string;
@@ -101,6 +114,11 @@ export type ModuleBuild<Data = unknown> = {
   }): { data: Data; errors: number };
   watch?: string[];
   sourceFiles?(data: Data | undefined, context: { root: string }): string[];
+  /** A folder name whose files it keeps somewhere besides Git, and the file in such a folder that says what they are,
+   *  which Git holds. Where the platform fingerprints a folder (a picture's key), that file stands for the rest, since a
+   *  clone may not have them all. `takesFiles` says whether a file put in such a folder now would be kept, such as once
+   *  its bucket is set up: the platform then saves an image given to the app there, and commits it otherwise. */
+  keeps?: { folder: string; manifest: string; takesFiles(): boolean };
 };
 
 const ID = /^[a-z][a-z0-9-]*$/;

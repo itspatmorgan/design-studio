@@ -1,0 +1,128 @@
+// `pnpm media test`: whether a gateway does what Media needs of it (README.md, Another host). It says nothing about how the
+// gateway is built or where its files are, so it's the test for one written for another host, and what setup runs last.
+import crypto from 'node:crypto';
+import { authorization } from './media.ts';
+
+export type Access = { read: boolean; write: boolean; remove: boolean; public: boolean; version?: string };
+export type Result = { rule: string; problem?: string /** Why this couldn't be tried from here. */; untried?: string };
+
+// Always the same bytes, so testing twice leaves at most one stored copy.
+const SAMPLE = Buffer.from('Design Studio tests its media gateway with this file.\n');
+const hashOf = (bytes: Buffer) => crypto.createHash('sha256').update(bytes).digest('hex');
+
+/** What the gateway says a caller may do. */
+export async function readAccess(gateway: string, headers: Record<string, string> = {}): Promise<Access> {
+  const res = await fetch(`${gateway}/access`, { headers });
+  const said = (await res.json().catch(() => undefined)) as Record<string, unknown> | undefined;
+  const whole = said && ['read', 'write', 'remove', 'public'].every(key => typeof said[key] === 'boolean');
+  if (!res.ok || !whole)
+    throw new Error(
+      `GET /access should answer { read, write, remove, public }, each true or false, and answered ${res.status}.`,
+    );
+  return said as Access;
+}
+
+/** Tries every rule and returns each with what went wrong. Needs this machine's GitHub access to allow uploading. */
+export async function testGateway(gateway: string, visibility: 'private' | 'public'): Promise<Result[]> {
+  const results: Result[] = [];
+  const rule = async (name: string, run: () => Promise<string | undefined>) => {
+    let problem: string | undefined;
+    try {
+      problem = await run();
+    } catch (e) {
+      problem = (e as Error).message;
+    }
+    results.push(problem ? { rule: name, problem } : { rule: name });
+    return !problem;
+  };
+  const me = await authorization(gateway);
+  const at = (hash: string) => `${gateway}/files/${hash}`;
+  const put = (hash: string, bytes: Buffer, headers: Record<string, string>) =>
+    fetch(at(hash), {
+      method: 'PUT',
+      headers: { ...headers, 'content-length': String(bytes.length) },
+      body: new Uint8Array(bytes),
+    });
+  const refused = (status: number) => status === 401 || status === 403;
+  const sample = hashOf(SAMPLE);
+  let mine: Access | undefined;
+
+  await rule('Says what a caller may do', async () => {
+    mine = await readAccess(gateway, me);
+    if (!mine.read || !mine.write) return 'Your GitHub access should allow reading and uploading, and doesn’t here.';
+  });
+  if (!mine?.write) return results;
+
+  // Some cloud agents' networks add the person's credential to every request to the gateway, so a request without one can't
+  // be made there. A gateway that lets anyone in would look the same, so say it wasn't tried instead of guessing.
+  const proxied = Boolean(process.env.HTTPS_PROXY || process.env.https_proxy);
+  const known = proxied && (await readAccess(gateway).catch(() => undefined))?.write;
+  const untried = (rule: string) =>
+    void results.push({
+      rule,
+      untried:
+        'This network may add your credential to every request. Run `pnpm media test` on a computer to check it.',
+    });
+
+  if (known) untried('Refuses an upload from someone unknown');
+  else
+    await rule('Refuses an upload from someone unknown', async () => {
+      const theirs = await readAccess(gateway);
+      if (theirs.write || theirs.remove) return '/access lets anyone upload or delete.';
+      const { status } = await put(sample, SAMPLE, {});
+      if (!refused(status)) return `An upload with no credential got ${status}; it should get 401 or 403.`;
+    });
+  await rule('Refuses bytes that aren’t the file named', async () => {
+    const hash = hashOf(crypto.randomBytes(32));
+    const { ok } = await put(hash, SAMPLE, me);
+    const stored = await fetch(at(hash), { method: 'HEAD', headers: me });
+    if (ok || stored.status !== 404) return 'A file was stored under a hash that isn’t its own.';
+  });
+  const kept = await rule('Stores a file and gives back the same bytes', async () => {
+    const sent = await put(sample, SAMPLE, me);
+    if (!sent.ok) return `The upload got ${sent.status}: ${(await sent.text()).slice(0, 200)}`;
+    const head = await fetch(at(sample), { method: 'HEAD', headers: me });
+    if (!head.ok) return `HEAD for a stored file got ${head.status}.`;
+    const got = await fetch(at(sample), { headers: me });
+    if (!got.ok || !Buffer.from(await got.arrayBuffer()).equals(SAMPLE))
+      return `The file came back different (${got.status}).`;
+  });
+  if (!kept) return results;
+  const reader = visibility === 'private' ? 'Refuses a reader who is unknown' : 'Lets anyone read';
+  if (known) untried(reader);
+  else
+    await rule(reader, async () => {
+      const { status } = await fetch(at(sample));
+      if (visibility === 'private' && !refused(status))
+        return `Reading with no credential got ${status}; it should get 401 or 403.`;
+      if (visibility === 'public' && status !== 200)
+        return `Reading with no credential got ${status}; it should get 200.`;
+    });
+  // Only an Admin may list and delete. For anyone else, cleanup takes the test file later.
+  if (mine.remove)
+    await rule('Lists what’s stored, and deletes', async () => {
+      let found = false;
+      let cursor: string | null = '';
+      while (cursor !== null && !found) {
+        const res: Response = await fetch(`${gateway}/files${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`, {
+          headers: me,
+        });
+        if (!res.ok) return `GET /files got ${res.status}.`;
+        const page = (await res.json()) as {
+          files: { sha256: string; size: number; uploaded: string }[];
+          cursor: string | null;
+        };
+        const listed = page.files.find(file => file.sha256 === sample);
+        if (listed && (listed.size !== SAMPLE.length || Number.isNaN(Date.parse(listed.uploaded))))
+          return 'GET /files should give each file’s size, and when it was uploaded as a date.';
+        found = Boolean(listed);
+        cursor = page.cursor;
+      }
+      if (!found) return 'A stored file isn’t in GET /files.';
+      const { ok, status } = await fetch(at(sample), { method: 'DELETE', headers: me });
+      if (!ok) return `DELETE got ${status}.`;
+      const gone = await fetch(at(sample), { method: 'HEAD', headers: me });
+      if (gone.status !== 404) return `A deleted file still answers ${gone.status}.`;
+    });
+  return results;
+}

@@ -8,12 +8,15 @@
 // - The studio's own code (what #studio/* and the platform's modules give a view) counts only as being used: it runs a
 //   page more than it draws one, and following it would tie every picture to the app.
 // - A glob counts as the whole folder it looks in.
+// - A file kept outside Git (ModuleBuild.keeps) counts as its manifest's entry, so it needn't be here.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import type { ModuleBuild } from '../../core/modules/index.ts';
 import { dependencyResolver, inside } from './imports.js';
+import { moduleBuilds } from './module-builds.js';
 
 const ROOT = fs.realpathSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..'));
 const PLATFORM = path.join(ROOT, 'src', 'platform');
@@ -161,13 +164,37 @@ const readStyles = perFile((file): Read => {
   return { hash: sha(css), links, globs: [] };
 });
 
-function folderLines(dir: string, lines: string[] = []): string[] {
+// Folders whose files a module keeps somewhere besides Git, and the file in each that says what they are.
+const keptFolders = () =>
+  new Map(
+    (moduleBuilds() as [string, ModuleBuild][]).flatMap(([, { keeps }]) =>
+      keeps ? [[keeps.folder, keeps.manifest] as const] : [],
+    ),
+  );
+const manifestOf = perFile(file => JSON.parse(fs.readFileSync(file, 'utf8')) as { files?: Record<string, unknown> });
+
+// A file in a kept folder: its entry in the folder's manifest, whether or not it's here.
+function keptLine(file: string, kept: ReadonlyMap<string, string>): string | undefined {
+  const parts = nameOf(file).split('/');
+  const at = parts.findIndex(part => kept.has(part));
+  if (at < 0) return undefined;
+  const manifest = path.join(ROOT, ...parts.slice(0, at + 1), kept.get(parts[at]!)!);
+  if (!exists(manifest)) return `${nameOf(file)}\0not kept`;
+  const entry = manifestOf(manifest).files?.[parts.slice(at + 1).join('/')];
+  return `${nameOf(file)}\0${entry ? JSON.stringify(entry) : bytesOf(manifest)}`;
+}
+
+function folderLines(dir: string, kept: ReadonlyMap<string, string>, lines: string[] = []): string[] {
   if (!exists(dir)) return lines;
   for (const entry of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
     if (SKIP.has(entry.name)) continue;
     const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) folderLines(full, lines);
-    else if (entry.isFile()) lines.push(`${nameOf(full)}\0${bytesOf(full)}`);
+    if (entry.isDirectory()) {
+      const manifest = kept.get(entry.name);
+      if (!manifest) folderLines(full, kept, lines);
+      else if (exists(path.join(full, manifest)))
+        lines.push(`${nameOf(path.join(full, manifest))}\0${bytesOf(path.join(full, manifest))}`);
+    } else if (entry.isFile()) lines.push(`${nameOf(full)}\0${bytesOf(full)}`);
   }
   return lines;
 }
@@ -243,13 +270,17 @@ function find(source: string, from: string): { file: string } | { line: string }
 /** The contents of the files and folders something is drawn from, as lines that are the same on every machine. A code or
  * style file brings everything it imports. */
 export function drawnFrom(inputs: string[]): string[] {
+  const kept = keptFolders();
   const lines = new Set<string>();
   const seen = new Set<string>();
 
   const follow = (source: string, from: string, names: string[]) => {
     const found = resolve(source, from);
-    if ('line' in found) lines.add(found.line);
-    else if (inside(found.file, PLATFORM) && !inside(found.file, path.join(PLATFORM, 'systems')))
+    if ('line' in found) {
+      // A kept file that hasn't been fetched is known by its manifest.
+      const beside = path.resolve(path.dirname(from), withoutQuery(source));
+      lines.add((source.startsWith('.') && keptLine(beside, kept)) || found.line);
+    } else if (inside(found.file, PLATFORM) && !inside(found.file, path.join(PLATFORM, 'systems')))
       lines.add(`platform\0${source}`);
     else visit(found.file, names);
   };
@@ -261,10 +292,13 @@ export function drawnFrom(inputs: string[]): string[] {
         .split('*')[0]!
         .replace(/[^/]*$/, '');
       const dir = folder.startsWith('/') ? path.join(ROOT, 'src', folder) : path.resolve(path.dirname(file), folder);
-      for (const each of folderLines(dir)) lines.add(each);
+      const line = keptLine(path.join(dir, '*'), kept);
+      for (const each of line ? [line] : folderLines(dir, kept)) lines.add(each);
     }
   };
   const visit = (file: string, names: string[]) => {
+    const line = keptLine(file, kept);
+    if (line) return void lines.add(line);
     const read = CODE.test(file) ? readCode(file) : file.endsWith('.css') ? readStyles(file) : undefined;
     if (!read) return void lines.add(`${nameOf(file)}\0${bytesOf(file)}`);
     if (read.passes && !names.includes(ALL)) {
@@ -286,7 +320,7 @@ export function drawnFrom(inputs: string[]): string[] {
 
   for (const input of inputs) {
     if (!exists(input)) lines.add(`${nameOf(input)}\0missing`);
-    else if (statOf(input).isDirectory()) for (const line of folderLines(input)) lines.add(line);
+    else if (statOf(input).isDirectory()) for (const line of folderLines(input, kept)) lines.add(line);
     else visit(input, [ALL]);
   }
   return [...lines].sort();

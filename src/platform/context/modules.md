@@ -65,7 +65,7 @@ Permanent address helpers validate ID-based public addresses; they do not resolv
 `API_POLICY` in `src/platform/core/modules/boundaries.ts` is the single inventory of entries and executable environments:
 
 - **Application:** Studio's browser contributions and system overviews.
-- **Node:** module declarations, `type.ts`, `server.ts`, `check.ts`, `build.ts`, `references.ts`, `cli.ts`, module `node/` helpers, and system declarations.
+- **Node:** module declarations, `type.ts`, `server.ts`, `check.ts`, `uses.ts`, `build.ts`, `references.ts`, `cli.ts`, module `node/` helpers, and system declarations.
 - **Runtime:** prototype code, system components and libraries, shared utilities, and public module libraries. Existing runtime scopes still apply. `#studio/runtime` is the narrow executable entry for these consumers; application services and Node tooling remain unavailable.
 
 Explicit type-only imports and re-exports from public entries are available in every environment. They do not load the implementation. Private imports remain invalid even when they import only types.
@@ -103,7 +103,8 @@ These source contracts are 0.x. Review release guidance when updating them.
 | `server.ts` | Local routes at `POST /__studio/<module>/<route>`, declared with `defineRoutes`. See [Module routes](#module-routes). |
 | `check.ts` | Module validation while enabled. |
 | `vite.ts` | Default export: a function returning Vite plugins, added to the dev server and build while the module is on and read once as Vite starts, such as DialKit's helper that saves tuned values into source. Experimental. |
-| `build.ts` | Optional manifest contribution while enabled: `manifest({ root, enabled, out })` returns `{ data, errors }`, stored as `manifest.contributions[<id>]` (its printed problems count as manifest errors); `watch` lists folders whose Markdown changes rebuild the manifest in development; `sourceFiles(data, { root })` lists repo-relative files the Documentation surface may edit. Experimental. |
+| `uses.ts` | What still needs the module, as sentences. While there are any, turning it off and removing it are refused. |
+| `build.ts` | Optional work in the build while enabled: `prepare` runs before anything reads the files; `manifest({ root, enabled, out })` returns `{ data, errors }`, stored as `manifest.contributions[<id>]` (its printed problems count as manifest errors); `watch` lists folders whose Markdown changes rebuild the manifest in development; `sourceFiles(data, { root })` lists repo-relative files the Documentation surface may edit. Experimental. |
 | `lib/index.ts(x)` | Public entry exposed when `lib: true`. |
 | `lib/off.ts(x)` | The public entry while the module is off: the same exports with no Studio behavior. |
 | `detach.ts` | Node: default export `(source: string) => string` that rewrites one file's use of the library into plain code, run by removal. |
@@ -184,6 +185,8 @@ Platform code reads what modules contribute one way, `extensions(point)` in `src
 | `manifest` | node | experimental | Returns the module's data for the manifest, read in the app with `contribution<Data>`. |
 | `watch` | dev server | experimental | Folders whose Markdown changes rebuild the manifest. |
 | `sourceFiles` | node | experimental | Files of its data the Documentation surface may open for editing. |
+| `prepare` | node | experimental | Runs once before the manifest is built, for `pnpm dev` and `pnpm build`, such as downloading files kept outside Git. With `deploy` true, throwing stops the build. |
+| `keeps` | node | experimental | A folder name whose files it keeps outside Git, and the manifest in each that Git holds. An image given to the app goes there once `takesFiles()` says so, and a card's picture counts such a file by its manifest entry. |
 | `assets` | node | experimental | Named JSON assets built apart from the manifest and loaded lazily in the app (`loadModuleAsset`). |
 
 ### Files the platform runs whole
@@ -193,6 +196,7 @@ Platform code reads what modules contribute one way, `extensions(point)` in `src
 | `type.ts` | node | 0.x | A file type it owns: its extensions, capabilities, checks and template (`defineFileType`). |
 | `server.ts` | dev server | 0.x | Local routes at `POST /__studio/<module>/<route>` (`defineRoutes`): who may call each, its input check, and its work with the asker, its item and the section's files. Reloads on edit; the published site has no server. |
 | `check.ts` | node | 0.x | Its own problems, added to `pnpm check` while it is on. |
+| `uses.ts` | node | 0.x | What still needs it, as sentences saying how to let go. While there are any, turning it off and removing it are refused. |
 | `vite.ts` | dev server and build | experimental | A default export returning Vite plugins, added while it is on and read once as Vite starts, such as DialKit's helper that saves tuned values into source. |
 | `references.ts` | node | 0.x | How moving or copying a file rewrites references in the source formats it adds. |
 | `detach.ts` | node | 0.x | Rewrites one file's use of its library into plain code, run by removal. |
