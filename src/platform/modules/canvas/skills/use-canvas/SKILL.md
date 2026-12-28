@@ -9,7 +9,7 @@ This skill applies when Canvases is enabled. The module README ([src/platform/mo
 
 - Keep embedded artifacts within the canvas's own prototype. Copy another prototype's artifact before embedding it.
 - Show a picture from the prototype's own files with the `image` type, by its path from the canvas (`./images/wall.webp`). Never store an image's bytes in a canvas, and embed the working view rather than a screenshot of it.
-- Leave a view's `height` out: it is as tall as its page and follows it. Give a number only to crop it on purpose.
+- Leave a view's `height` out: it is as tall as its page and follows it. Give a number only to crop it on purpose. When someone asks to show views whole, such as ones placed before Design Studio 0.8, `update` their `ids` with `height: "page"`: `describe` lists each view's height, and `whole` on those already shown whole.
 - Prefer native Excalidraw tools for canvas composition: text for annotations, with shapes, lines, arrows, and frames as needed. Sticky notes (the `note` kind, Excalidraw's `stickynote`) are optional, not the default for screen annotations.
 - To draw a flowchart, sequence, class, state or ER diagram as shapes the person can rearrange, use the `mermaid` tool. For a diagram that stays Mermaid, make a diagram artifact and embed it instead.
 - A view is shown at one of its system's screens (`artifacts` lists them; the first is the default). Show a view at another screen, or the same view at several screens side by side, only when the person asks: `screen` on `create` or `update`. Keep the default size, a third of the screen, so views compare at one scale.

@@ -23,7 +23,7 @@ Design Studio opens on the work now. Home leads with your best prototypes, every
 ### Canvases
 
 - A canvas full of long pages moves smoothly in every browser, and no longer gets stuck in Safari. Each view shows a sharp picture of its page, and the one you select runs live, on a phone too. Before, every page near the screen was a running page: in our test, with twelve long ones and no graphics card, a single step of a pan took Safari's engine about four seconds, and now takes about 0.04. Studio takes the pictures itself while it runs, the canvas you have open first, and a view it has none of yet is live until then.
-- A view on a canvas is as tall as its page, from the moment you drop it, and follows the page as it changes, making room for itself. Before, each opened at one height, so long pages were cut off and short ones left a gap. Drag a corner to scale one, or its top or bottom edge to crop it. Views already on your canvases keep their size until you ask your agent to show them whole.
+- A view on a canvas is as tall as its page, from the moment you drop it, and follows the page as it changes, making room for itself. Before, each opened at one height, so long pages were cut off and short ones left a gap. Drag a corner to scale one, or its top or bottom edge to crop it. Views already on your canvases keep their size until you say (see Updating from 0.7.1, below).
 - The pictures need Chrome, or the small browser that `pnpm studio covers --browser` gets. There is nothing else to install and no account to make. Without one a canvas still works, with its views live, and says why it may be slow.
 - A canvas takes images. Paste or drop one, or press **9** to insert it, and crop it there, all with Excalidraw's own tools. Studio makes each image smaller and saves it as a file in the prototype's `images` folder, so the canvas file stays small, a view or a document can use the same image, and duplicates, downloads and the published studio carry it. Agents place one with the canvas tool's `image` type.
 - The studio serves a canvas's fonts itself, so a canvas looks right offline and on a network that blocks font CDNs. Chinese, Japanese and Korean text on a canvas, and a downloaded prototype, still fetch theirs.
@@ -72,7 +72,7 @@ Design Studio opens on the work now. Home leads with your best prototypes, every
 
 ### Updating from 0.7.1
 
-Follow the [manual upgrade guidance](src/platform/context/ownership.md#updating-a-studio), then:
+Ask your agent to update your studio to Design Studio 0.8.0. It follows the [upgrade guidance](src/platform/context/ownership.md#updating-a-studio) and these steps:
 
 - Add `"frame": { "local": "studio", "published": "immersive" }` to `studio.config.json`. If you've changed your studio's tagline, Git reports a conflict there: keep your tagline and add `frame` below it. `pnpm check` asks for it until it's there. To keep the published site's navigation docked, use `"published": "studio"`.
 - In your own modules, remove `standalone` from a section, and `places` and `paletteOrder` from `app.tsx`. Search lists a module's section by itself. Draw palette entries with `PaletteItem`, without dividers.
@@ -80,7 +80,9 @@ Follow the [manual upgrade guidance](src/platform/context/ownership.md#updating-
 - Add `"cover": "auto"` to the `meta.json` of each prototype that should show a picture in the gallery. Without it, a prototype has no cover. New prototypes come with it.
 - A module's block on Home is now as wide as the page. In your own modules, show its items as cards there (`CollectionCard` in a `HomeSection`); a list of `ItemRow`s still works but looks sparse. Systems no longer has a block, since Home links to it.
 - To publish with every picture ready, run `pnpm studio covers --deploy --into dist --last --within 240` after `pnpm build` in the publishing workflow ([Cards' pictures](src/platform/context/publishing.md#cards-pictures)). Without it, published cards draw their pages live.
-- So canvases are smooth for everyone who edits, run `pnpm studio covers --browser` on a computer without Chrome. If publishing takes pictures, the first time takes longer, since each view on a canvas has one too: raise `--within` if the log says some are left.
+- Canvases need no changes to get smooth. Each view's picture is taken the first time you open its canvas in a running studio. That needs Chrome, or run `pnpm studio covers --browser` once on a computer without it.
+- Views already on a canvas keep the height they had, so a long page still looks cut off. Ask your agent to "show the views on my canvases whole". It leaves alone the ones you resized, unless you say otherwise, and moves what's below out of the way. Each person does this for their own canvases, or an Admin for everyone's.
+- Published canvases are smooth once publishing takes pictures, as above. The first time takes longer, since each view on a canvas has one too: raise `--within` if the log says some are left. On a host with no browser, canvases stay as they were.
 - If your studio's own README shows `public/images/design-studio-readme-share.jpg` or `design-studio-product-*.jpg`, point it at the pictures in `.github/images/`, or at your own.
 
 ## 0.7.1 (2026-12-21)

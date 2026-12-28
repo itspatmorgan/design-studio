@@ -15,9 +15,14 @@ import { ITEM_CARD_HEIGHT } from '@/platform/app/artifacts/ArtifactCard';
 import { appPathOf } from '@/platform/app/artifacts/artifactLinks';
 import { screenBox } from './tools';
 
-import { EMBED_PICTURE_MOST, coverPictureName, embedPictureId, smallPictureName } from '@/platform/core/cover';
+import {
+  EMBED_PICTURE_MOST,
+  coverPictureName,
+  embedPictureId,
+  nextWindow,
+  smallPictureName,
+} from '@/platform/core/cover';
 import { pictureSrc } from '@/platform/app/items/ItemCover';
-import { nextWindow } from '@/platform/modules/view/preview/overflow';
 import { fitPages, isWhole, type PageHeight, isRounding, settleView, type Settled } from './pageFit';
 import { BORDER, HEADER_HEIGHT, SCREEN_HEIGHT, viewPage } from './viewPage';
 

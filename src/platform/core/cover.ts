@@ -61,6 +61,19 @@ export const EMBED_PICTURE_MOST = 16_000;
 export const embedPictureId = (artifactId: string, { width, height }: { width: number; height?: number }) =>
   height === undefined ? `${artifactId}@${width}` : `${artifactId}@${width}x${height}`;
 
+// A page that still grows with its window after this many looks has no height of its own.
+const MOST_LOOKS = 5;
+
+/** The next window to look at a page in, to show it whole: `more` is what the last one, `height` tall, left out, on the
+ * `look`th try. Parts of a page may grow with its window, so it takes a few. A page that keeps growing is shown as one
+ * `screen`, and one taller than `most` as its top. `done` says there's no more to look at. */
+export function nextWindow(at: { look: number; height: number; more: number; screen: number; most: number }) {
+  const { look, height, more, screen, most } = at;
+  if (more <= 1) return { height, done: true };
+  if (look >= MOST_LOOKS || (height + more > most && look > 1 && more > screen)) return { height: screen, done: true };
+  return height + more >= most ? { height: most, done: true } : { height: height + more, done: false };
+}
+
 /** A picture a card wants: what to draw, at what size, under which key. */
 export type CoverRequest = {
   key: string;
