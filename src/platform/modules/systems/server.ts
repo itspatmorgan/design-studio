@@ -1,40 +1,37 @@
-import { fileURLToPath } from 'node:url';
-import type { ModuleServer } from '../../core/modules/index.ts';
+import { defineRoutes, RouteError, type RouteAllow } from '#studio/module';
 import { createSystem } from './node/create-system.js';
 import { systemRoute } from './node/routes.js';
 import { systemAction } from '../../node/lib/system-actions.js';
-const root = fileURLToPath(new URL('../../../../', import.meta.url));
-const route =
-  (name: string): ModuleServer[string] =>
-  async ({ me, body }) => {
-    try {
-      return await systemRoute(root, name, me, body);
-    } catch (error) {
-      const status =
-        error instanceof Error && 'status' in error && typeof error.status === 'number' ? error.status : 400;
-      return { status, body: { error: error instanceof Error ? error.message : 'Could not access Systems.' } };
+
+// Each route keeps its own checks of who may change which system (canWriteSource, canPerform); `allow` is the least
+// each needs. Their errors carry the status to answer with.
+const passThrough = (body: unknown) => body;
+const sourceRoute = (name: string) => ({
+  allow: 'anyone' as RouteAllow,
+  input: passThrough,
+  // systemRoute answers with a status and a body; a failure keeps its other fields (a 409's code).
+  run: async ({ asker, input, root }: { asker: { key: string | null }; input: unknown; root: string }) => {
+    const answer = (await systemRoute(root, name, asker.key, input)) as { status?: number; body: object };
+    if (answer.status && answer.status >= 400) {
+      const { error, ...detail } = answer.body as { error?: string };
+      throw new RouteError(error ?? 'Could not access Systems.', answer.status, detail);
     }
-  };
-export default {
-  source: route('source'),
-  skill: route('skill'),
-  'component-docs': route('component-docs'),
-  action: async ({ me, body }) => {
-    try {
-      return { body: await systemAction(root, me, body) };
-    } catch (error) {
-      const status =
-        error instanceof Error && 'status' in error && typeof error.status === 'number' ? error.status : 400;
-      return { status, body: { error: error instanceof Error ? error.message : 'Could not update the system.' } };
-    }
+    return answer.body;
   },
-  create: async ({ me, body }) => {
-    try {
-      return { body: await createSystem(root, me, body) };
-    } catch (error) {
-      const status =
-        error instanceof Error && 'status' in error && typeof error.status === 'number' ? error.status : 400;
-      return { status, body: { error: error instanceof Error ? error.message : 'Could not create the system.' } };
-    }
+});
+
+export default defineRoutes({
+  source: sourceRoute('source'),
+  skill: sourceRoute('skill'),
+  'component-docs': sourceRoute('component-docs'),
+  action: {
+    allow: 'contributor',
+    input: passThrough,
+    run: ({ asker, input, root }) => systemAction(root, asker.key, input),
   },
-} satisfies ModuleServer;
+  create: {
+    allow: 'admin',
+    input: passThrough,
+    run: ({ asker, input, root }) => createSystem(root, asker.key, input),
+  },
+});

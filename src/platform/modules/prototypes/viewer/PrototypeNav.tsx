@@ -10,7 +10,7 @@ import { isSectionKey } from '@/platform/core/roots';
 import { SectionNav } from '@/platform/app/shell/nav';
 import PrototypeHeader from '@/platform/modules/prototypes/viewer/PrototypeHeader';
 import { FileTree, navLinkClass, navLinkStyle } from '#studio/ui';
-import { contributedArtifactActions } from '@/platform/app/modules';
+import { contributedArtifactActions } from '@/platform/app/extensions';
 import { prototypeFileTreePolicy } from './fileTreePolicy';
 
 // Its files' menus also carry what other modules add to them (ModuleApp.artifactActions).

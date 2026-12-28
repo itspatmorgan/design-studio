@@ -2,7 +2,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowExpand01Icon, Home01Icon, Search01Icon, Settings01Icon } from '@hugeicons/core-free-icons';
 import { useOpenPalette } from '@/platform/app/shell/paletteContext';
 import { Logo } from '@/platform/app/shell/Logo';
-import { inSection, moduleApps, sectionPath } from '@/platform/app/modules';
+import { inSection, installedModules, sectionPath } from '@/platform/app/extensions';
 import { usePageHasSearch } from '@/platform/app/shell/pageSearch';
 import type { Where } from '@/platform/app/shell/places';
 import { APP_NAME } from '@/platform/app/data/config';
@@ -32,7 +32,7 @@ export default function MainNav({ sectionNav, phone, where }: MainNavProps) {
   const pageSearch = usePageHasSearch();
   const { pathname, places } = where;
   const moduleLinks = (place: 'top' | 'bottom') =>
-    moduleApps
+    installedModules()
       .filter(({ app }) => app.rail === place)
       .map(({ spec, app }) => (
         <RailLink

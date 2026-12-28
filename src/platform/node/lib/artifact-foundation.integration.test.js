@@ -222,7 +222,7 @@ test('disabled adapters retain source and missing systems preserve repair access
       import {Readable} from 'node:stream';
       import filesPlugin from './src/platform/node/build/vite-files-plugin.js';
       import {readDeclaration} from './src/platform/core/declarations.ts';
-      import {editDeclaration} from './src/platform/node/lib/studio-setup.js';
+      import {pathToFileURL} from 'node:url'; import {editDeclaration} from './src/platform/node/lib/studio-setup.js';
       import {writeProfiles} from './src/platform/node/lib/fixtures/contributors.js';
       const configFile='studio.config.json', previous=fs.readFileSync(configFile,'utf8');
       const systemFile='src/systems/fixture-system/system.ts', declaration=fs.readFileSync(systemFile,'utf8');
@@ -233,7 +233,7 @@ test('disabled adapters retain source and missing systems preserve repair access
       config.systemMaintainers[systemId]=[JSON.parse(fs.readFileSync('contributors/artifact-fixture.json')).studioId];
       const save=()=>fs.writeFileSync(configFile,JSON.stringify(config)); save();
       let handler;
-      await filesPlugin().configureServer({middlewares:{use:(_path,fn)=>{handler=fn;}},watcher:{on(){}},ws:{send(){}},config:{logger:{error(){}}}});
+      await filesPlugin().configureServer({middlewares:{use:(_path,fn)=>{handler=fn;}},watcher:{on(){}},ws:{send(){}},config:{logger:{error(){}}},ssrLoadModule:file=>import(pathToFileURL(file).href)});
       const request=async(url,body)=>{
         const req=Readable.from(body?[JSON.stringify(body)]:[]);
         req.method=body?'POST':'GET';req.url=url;req.headers={'sec-fetch-site':'same-origin'};

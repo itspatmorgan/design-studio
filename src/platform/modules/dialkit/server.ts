@@ -1,4 +1,4 @@
-import type { ModuleServer } from '../../core/modules/index.ts';
+import { defineRoutes, objectInput, RouteError } from '#studio/module';
 import { addDials, removeDials, type PanelValues } from './node/source.ts';
 
 const MAX_SOURCE = 750 * 1024;
@@ -11,25 +11,36 @@ const panelsOf = (value: unknown): PanelValues[] => {
     value.length > 64 ||
     !value.every(p => record(p) && typeof p.name === 'string' && record(p.values))
   )
-    throw new Error('Invalid DialKit values.');
+    throw new RouteError('Invalid DialKit values.', 422);
   return value as PanelValues[];
 };
 
 // Prepares a view's new source; the caller writes it through Studio's ordinary, version-checked save, so this
 // route never reads or writes files itself.
-export default {
-  transform: ({ body }) => {
-    try {
-      if (!record(body) || typeof body.source !== 'string' || body.source.length > MAX_SOURCE)
-        throw new Error('Invalid DialKit request.');
-      if (body.action === 'add') {
-        if (typeof body.group !== 'string' || !body.group.trim()) throw new Error('Invalid DialKit request.');
-        return { body: { content: addDials(body.source, body.group) } };
+export default defineRoutes({
+  transform: {
+    allow: 'anyone',
+    input: (body: unknown) => {
+      const input = objectInput(body, 'DialKit request');
+      if (typeof input.source !== 'string' || input.source.length > MAX_SOURCE)
+        throw new RouteError('Invalid DialKit request.', 422);
+      if (input.action === 'add' && (typeof input.group !== 'string' || !input.group.trim()))
+        throw new RouteError('Invalid DialKit request.', 422);
+      if (input.action !== 'add' && input.action !== 'remove') throw new RouteError('Invalid DialKit request.', 422);
+      return {
+        action: input.action,
+        source: input.source,
+        group: input.group as string,
+        panels: input.action === 'add' ? [] : panelsOf(input.panels),
+      };
+    },
+    run: ({ input: { action, source, group, panels } }) => {
+      try {
+        if (action === 'add') return { content: addDials(source, group) };
+        return { content: removeDials(source, panels) };
+      } catch (error) {
+        throw new RouteError(error instanceof Error ? error.message : 'Couldn’t change this view.', 422);
       }
-      if (body.action === 'remove') return { body: { content: removeDials(body.source, panelsOf(body.panels)) } };
-      throw new Error('Invalid DialKit request.');
-    } catch (error) {
-      return { status: 422, body: { error: error instanceof Error ? error.message : 'Couldn’t change this view.' } };
-    }
+    },
   },
-} satisfies ModuleServer;
+});

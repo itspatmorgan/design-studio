@@ -18,7 +18,8 @@ import {
 } from '@/platform/systems/studio/components/command';
 import { PaletteItem, paletteFilter } from '@/platform/app/shell/PaletteItem';
 import { useWhere } from '@/platform/app/shell/places';
-import { moduleApps, type PaletteContext } from '@/platform/app/modules';
+import type { PaletteContext } from '@/platform/app/modules';
+import { installedModules } from '@/platform/app/extensions';
 import type { Artifact, Prototype } from '@/platform/app/data/types';
 import { allPrototypes } from '@/platform/app/data/manifest';
 import { ColorModeContext, usePhone, type ColorPreference } from '@/platform/app/shell/appPrefs';
@@ -79,7 +80,7 @@ function PaletteGroups({ close, ...context }: PaletteContext & { close: () => vo
         ))}
       </CommandGroup>
 
-      {moduleApps
+      {installedModules()
         .filter(({ app }) => app.palette)
         .map(({ spec, app: { palette: Palette } }) => (
           <Fragment key={spec.id}>

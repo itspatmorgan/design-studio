@@ -9,6 +9,7 @@ import { compatible, type ModuleSpec } from '@/platform/core/modules';
 import type { Artifact, Manifest, Prototype, PrototypeInfo } from '@/platform/app/data/types';
 import type { ArtifactAction, ArtifactActionContext } from '@/platform/app/data/fileTypeModule';
 import { MODULES } from '@/platform/app/data/modules';
+import { installModuleApps } from '@/platform/app/extensions';
 import { isEnabled } from '@/platform/app/data/config';
 
 // What the palette gives a module to draw its entries: the manifest, the open prototype or section item and the open
@@ -74,7 +75,7 @@ const idOf = (path: string) => path.split('/').at(-2)!;
 export type InstalledModule = { spec: ModuleSpec; app: ModuleApp };
 
 // The modules that are installed, on, work with this platform, and have an app, in order.
-export const moduleApps: InstalledModule[] = Object.entries(apps)
+const moduleApps: InstalledModule[] = Object.entries(apps)
   .flatMap(([path, app]) => {
     const spec = MODULES.find(m => m.id === idOf(path));
     return spec && isEnabled(spec.id) && compatible(spec) && (!app.localOnly || import.meta.env.DEV)
@@ -83,24 +84,5 @@ export const moduleApps: InstalledModule[] = Object.entries(apps)
   })
   .sort((a, b) => a.app.order - b.app.order);
 
-// The modules that have something for the front page, in the order they show there.
-export const homeApps = (local: boolean): InstalledModule[] =>
-  moduleApps
-    .filter(({ app }) => app.overview)
-    .sort(
-      (a, b) =>
-        (a.app.homeOrder?.[local ? 'local' : 'deployed'] ?? a.app.order) -
-        (b.app.homeOrder?.[local ? 'local' : 'deployed'] ?? b.app.order),
-    );
-
-// The address a module's section opens at, like "/examples".
-export const sectionPath = (spec: ModuleSpec) => `/${spec.section!.key}`;
-// Whether a pathname is inside the module's section: /examples and /examples/sample.
-export const inSection = (spec: ModuleSpec, pathname: string) =>
-  Boolean(spec.section) && (pathname === sectionPath(spec) || pathname.startsWith(`${sectionPath(spec)}/`));
-
-// What the enabled modules add to an item's menu (ModuleApp.artifactActions), keeping each to its own IDs.
-export const contributedArtifactActions = (context: ArtifactActionContext, manifest: Manifest) =>
-  moduleApps.flatMap(({ spec, app }) =>
-    (app.artifactActions?.({ ...context, manifest }) ?? []).filter(action => action.id.startsWith(`${spec.id}.`)),
-  );
+// Readers get them through extensions.ts, so nothing else imports this file and every module's app with it.
+installModuleApps(moduleApps);

@@ -53,12 +53,16 @@ export type ModuleSpec = {
   // it). Without one, nobody can: the module's files are changed in the repo.
   // `byPerson` is for the one section whose folders are grouped by the person who owns them
   // (src/prototypes/<person>/<id>/, opening at /prototypes/<person>/<id>), where the others have one folder per id.
+  // `owns` names files at the top of the section folder that the module keeps, such as what it features: studio-wide
+  // files only the studio's Admins change, in the app, in its routes (content, routes.ts) and in CI (check-scope.js).
+  // An edit to one rebuilds the manifest in the dev server, as an edit to an item's meta.json does.
   section?: {
     key: string;
     folder?: string;
     items?: 'prototypes';
     policy?: 'maintainers' | 'open';
     byPerson?: boolean;
+    owns?: readonly string[];
   };
   // Prototypes may import the module's lib/index.ts as `@module/<id>`, the one way a prototype can reach into a
   // module when lib is true (the import guard allows exactly that). Removing an imported module is refused.
@@ -70,17 +74,8 @@ export type ModuleSpec = {
   dependencies?: Record<string, string>;
 };
 
-// A module can add routes to the dev server (<module folder>/server.ts, served by
-// src/platform/node/build/vite-files-plugin.js at POST /__studio/<id>/<route>). A handler gets who is asking (their
-// contributor key, or null) and the request's JSON, and returns what to send back; a manifest it returns
-// is sent to the open app. It throws an Error to answer with that message. Dev only: the deployed site has no server.
-export type ServerRoute = (request: {
-  me: string | null;
-  body: unknown;
-}) =>
-  | { status?: number; body: object; manifest?: unknown }
-  | Promise<{ status?: number; body: object; manifest?: unknown }>;
-export type ModuleServer = Record<string, ServerRoute>;
+// A module's dev-server routes (<module folder>/server.ts) follow the route contract in routes.ts.
+export type { ModuleRoutes } from './routes.ts';
 
 // A module can add its own check to `pnpm check` (<module folder>/check.ts, default export): it gets the repo's
 // root folder and returns a sentence for each problem it finds, or an empty list. It runs only while the module is on.
@@ -235,6 +230,20 @@ export function moduleProblems(spec: unknown, folder: string, dir = `${TEAM_MODU
     const byPerson = (m.section as { byPerson?: unknown }).byPerson;
     if (byPerson !== undefined && (byPerson !== true || items !== 'prototypes'))
       problems.push(`${where}: section.byPerson is true, and only for a section with items: "prototypes".`);
+    const owns = (m.section as { owns?: unknown }).owns;
+    if (
+      owns !== undefined &&
+      (typeof dir !== 'string' ||
+        !Array.isArray(owns) ||
+        !owns.length ||
+        owns.some(
+          name => typeof name !== 'string' || !/^[a-z0-9][a-z0-9.-]*\.[a-z0-9]+$/.test(name) || name === 'meta.json',
+        ) ||
+        new Set(owns).size !== owns.length)
+    )
+      problems.push(
+        `${where}: section.owns lists file names at the top of the section folder, like ["featured.json"], once each.`,
+      );
     if ('standalone' in m.section)
       problems.push(
         `${where}: section.standalone was removed: a page opens on its own in the immersive frame, which studio.config.json "frame" declares.`,

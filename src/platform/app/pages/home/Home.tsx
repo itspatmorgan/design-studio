@@ -11,7 +11,7 @@ import { cn } from '#studio/runtime';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Search01Icon } from '@hugeicons/core-free-icons';
 import { APP_NAME, TAGLINE_PARTS } from '@/platform/app/data/config';
-import { homeApps, moduleApps, sectionPath } from '@/platform/app/modules';
+import { homeExtensions, installedModules, sectionPath } from '@/platform/app/extensions';
 import { useMyName } from '@/platform/app/data/files';
 import { useOwnSearch } from '@/platform/app/shell/pageSearch';
 import { MarkGrid } from './MarkGrid';
@@ -73,7 +73,7 @@ export default function Home() {
     return () => observer.disconnect();
   }, []);
   useEffect(() => void loadSearch(), []);
-  const places = moduleApps.filter(({ app }) => app.rail === 'top');
+  const places = installedModules().filter(({ app }) => app.rail === 'top');
   return (
     <main data-full-bleed='' className='relative w-full'>
       {/* Not clipped: the search's results hang below it. */}
@@ -113,7 +113,9 @@ export default function Home() {
         </MarkGrid>
       </section>
       <div className='flex flex-col gap-12 pb-20'>
-        {homeApps(local).map(({ spec, app }) => app.overview && <app.overview key={spec.id} manifest={manifest} />)}
+        {homeExtensions(local).map(
+          ({ spec, app }) => app.overview && <app.overview key={spec.id} manifest={manifest} />,
+        )}
       </div>
       <span ref={end} aria-hidden className='absolute bottom-20 h-px w-px' />
       <div

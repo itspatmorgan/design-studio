@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Module authors: a module's local routes (`server.ts`) say who may call each one, check their input, and write only what the asker may change, with the platform holding them to the rules `pnpm check` and CI apply. An edit to a route takes effect without restarting the dev server, and `callRoute` from `#studio/server` runs one in a module's own tests. See [Module routes](src/platform/context/modules.md#module-routes). **Breaking:** `ModuleServer` and `ServerRoute` are gone (below).
+- Module authors: every point where a module can add to Design Studio is listed in one place, with where it runs and how settled it is ([Extension points](src/platform/context/modules.md#extension-points)). A section can name the studio-wide files it keeps with `owns`, which only Admins change.
+
+### Updating from 0.8.0
+
+- In your own modules, declare the routes in `server.ts` with `defineRoutes` from `#studio/module`, in place of an object that `satisfies ModuleServer`. `{ me, body }` becomes `allow`, `input` and `run`: `asker.key` is `me`, `run` returns the body itself, and a refusal is `throw new RouteError(sentence, status)`. A route no longer returns the manifest; the dev server rebuilds it when a file changes. The type check names each file to change.
+
 ## 0.8.0 (2026-12-27)
 
 Design Studio opens on the work now. Home leads with your best prototypes, every prototype has an overview of what's in it, cards show pictures of the real thing, and a canvas stays smooth however many pages are on it.

@@ -123,6 +123,15 @@ try {
 } catch {
   /* No trusted declarations grant no section authority. */
 }
+// Files a section's module owns at its top (section.owns): studio-wide, so only Admins
+// change them, as in the app and in the module's routes (node/lib/module-routes.ts).
+const OWNED = new Set(
+  beforeModules.flatMap(m =>
+    m?.section?.folder && Array.isArray(m.section.owns)
+      ? m.section.owns.map(name => `${m.section.folder}/${name}`)
+      : [],
+  ),
+);
 const MAINTAINED = beforeModules
   .filter(m => m?.section?.policy === 'maintainers' && m.section.items === 'prototypes' && m.section.folder)
   .map(m => m.section.folder);
@@ -207,7 +216,7 @@ console.log(`Scope check (${who}): ${inScope.length} in scope, ${platform.length
 if (!key) console.log('  Not registered in contributors/, so every file counts as out of scope.');
 for (const f of platform)
   console.log(
-    `  ${SYSTEM_ROOTS.some(systemsRoot => f.startsWith(systemsRoot + '/')) ? 'system' : MODULE_ROOTS.some(modulesRoot => f.startsWith(modulesRoot + '/')) ? 'module' : f.startsWith('src/prototypes/') ? 'prototype' : 'platform'}: ${f}`,
+    `  ${OWNED.has(f) ? 'studio file (Admins)' : SYSTEM_ROOTS.some(systemsRoot => f.startsWith(systemsRoot + '/')) ? 'system' : MODULE_ROOTS.some(modulesRoot => f.startsWith(modulesRoot + '/')) ? 'module' : f.startsWith('src/prototypes/') ? 'prototype' : 'platform'}: ${f}`,
   );
 
 if (worktree)

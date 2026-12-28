@@ -1,12 +1,14 @@
 import { Link, getRouteApi } from '@tanstack/react-router';
 import { NavHeader, NavTitle, NavTabs, navTabClass } from '@/platform/app/shell/nav';
 
-import { moduleApps } from '@/platform/app/modules';
+import { extensions } from '@/platform/app/extensions';
 
 const rootApi = getRouteApi('__root__');
 export default function DocumentationHeader({ reference = false }: { reference?: boolean }) {
   const manifest = rootApi.useLoaderData();
-  const manualHref = moduleApps.find(({ spec }) => spec.id === 'documentation')?.app.landing?.(manifest);
+  const manualHref = extensions('landing')
+    .find(({ spec }) => spec.id === 'documentation')
+    ?.value(manifest);
   return (
     <NavHeader>
       <NavTitle>Documentation</NavTitle>

@@ -105,6 +105,18 @@ test('a section that still declares standalone is told where that moved', () => 
   );
 });
 
+test('files a section owns are named once each, at the top of its folder', () => {
+  const owning = (owns: unknown, folder: string | undefined = 'src/examples') =>
+    moduleProblems(
+      { ...examples, section: { key: 'examples', ...(folder && { folder }), owns } as typeof examples.section },
+      'examples',
+    );
+  assert.deepEqual(owning(['featured.json']), []);
+  for (const owns of [[], 'featured.json', ['a/b.json'], ['../x.json'], ['meta.json'], ['a.json', 'a.json']])
+    assert.match(owning(owns).join(' '), /section\.owns/, JSON.stringify(owns));
+  assert.match(owning(['featured.json'], '').join(' '), /section\.owns/);
+});
+
 test('items must be a known kind, in a folder directly under src', () => {
   assert.deepEqual(
     moduleProblems(
