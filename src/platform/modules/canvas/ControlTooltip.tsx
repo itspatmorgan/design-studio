@@ -6,9 +6,9 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 const SHOW_DELAY_MS = 120;
 const ROOTS = [
   '.App-toolbar [title]',
-  '.App-menu_top__left [title]',
-  '.layer-ui__wrapper__footer [title]',
-  '.layer-ui__wrapper__top-right [title]',
+  '.exc-region-top-left [title]',
+  '.exc-region-bottom [title]',
+  '.exc-region-top-right [title]',
   '.sidebar-trigger[title]',
   '.help-icon[title]',
 ];

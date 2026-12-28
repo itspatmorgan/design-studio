@@ -2,18 +2,18 @@
 
 Applied by pnpm on install (`patchedDependencies` in `pnpm-workspace.yaml`).
 
-## `@excalidraw__excalidraw@0.18.0-3c916c5.patch`
+## `@excalidraw__excalidraw@0.18.0-6917251.patch`
 
-Hides the link icon on canvas items. Applied to both `dist/dev` and `dist/prod`, in two places each.
+Hides the link icon on canvas items. Applied in two places each in `dist/dev/index.js` and `dist/prod/index.js`.
 
 **What:**
 
 ```diff
-# renderLinkIcon (paints the icon), in a chunk file: dist/dev/chunk-TYJERDXG.js, dist/prod/chunk-S5GO2OD2.js
+# renderLinkIcon (paints the icon)
 - if (element.link && !appState.selectedElementIds[element.id]) {
 + if (element.link && !appState.selectedElementIds[element.id] && !element.customData?.hideLinkIcon) {
 
-# getElementLinkAtPosition (hit-tests the icon's spot), in dist/dev/index.js and dist/prod/index.js
+# getElementLinkAtPosition (hit-tests the icon's spot)
 - if (element.link && index >= hitElementIndex && isPointHittingLink(
 + if (element.link && !element.customData?.hideLinkIcon && index >= hitElementIndex && isPointHittingLink(
 ```
@@ -33,14 +33,11 @@ and their title bar is the link instead.
 
 1. `pnpm patch @excalidraw/excalidraw@<new-version>`
 2. In the printed folder, find `renderLinkIcon` and `getElementLinkAtPosition` (`grep -l` across `dist/dev` and
-   `dist/prod`; the chunk file names are hashed and change between versions) and add the condition to each.
-3. `pnpm patch-commit <folder>`, delete the old patch and update the `packageExtensions` versions in
-   `pnpm-workspace.yaml`. Check a canvas shows no icon and hovering a view's top-right corner shows no URL tooltip.
+   `dist/prod`; some versions keep one in a chunk file, whose name is hashed and changes) and add the condition to each.
+3. `pnpm patch-commit <folder>`, delete the old patch, and update the version in
+   `package.json` and the canvas module's `module.ts`. Check that the classes `canvas.css` and `ControlTooltip.tsx`
+   name still exist. Check a canvas shows no icon and hovering a view's top-right corner shows no URL tooltip.
+4. If the asset size check stops the commit, drop the unchanged minified lines from the start of the patch's `dist/prod`
+   hunk and correct its `@@` line, then `pnpm install`. They're context only, hundreds of KB long.
 
 **Remove when** Excalidraw offers a built-in way to hide the icon.
-
-## `packageExtensions` for Excalidraw
-
-The Excalidraw build imports `@excalidraw/fractional-indexing` and `@excalidraw/math` from packages that don't
-declare them. They resolve only when hoisted, and this repo doesn't hoist, so `pnpm-workspace.yaml` declares them.
-**Remove when** Excalidraw declares them itself.

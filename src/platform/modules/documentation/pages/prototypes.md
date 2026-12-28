@@ -109,6 +109,8 @@ View and diagram previews follow their source. A view shows its design system's 
 
 Paste or drop an image onto a canvas, or choose **Insert image** (**9**) under the toolbar's **⋮**. Double-click one to crop it. Studio makes the image smaller and saves it as a file in the prototype, in its `images` folder (`hosted-media` once Media is set up), so views and documents can use it too. Deleting an image from a canvas keeps that file.
 
+To find your way around a large canvas, turn on the **Minimap** beside the zoom level. Drag in it to move around. Click the zoom level to zoom in or out or fit everything.
+
 Canvases embed artifacts from their own prototype. Changes save automatically locally. Other contributors' and published canvases are read-only. Importing **Mermaid to Excalidraw** creates independent shapes, not a synchronized diagram.
 
 ## Can I try a different appearance or system?
