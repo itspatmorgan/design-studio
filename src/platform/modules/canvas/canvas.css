@@ -373,7 +373,66 @@
 }
 
 /* Narrow canvases: the app often sits beside other panels. Excalidraw always uses its desktop layout here
-   (`getFormFactor` in menu.tsx), and moves the tools that don't fit into "More tools". */
+   (`getFormFactor` in menu.tsx), and moves the tools that don't fit into "More tools". The toolbar then reaches
+   from the menu to the far edge, with the same 12px around it as every floating control. */
+
+/* The space between the menu and the toolbar belongs to the menu's column: a gap would also be kept beside the
+   empty column on the right. */
+.canvas .excalidraw .exc-region-columns {
+  column-gap: 0;
+}
+
+.canvas .excalidraw .exc-region-column-left {
+  padding-inline-end: var(--editor-container-padding);
+}
+
+/* Tools fold one at a time, which leaves up to a tool's width over. The toolbar's surface covers it, and the lock and
+   "More tools" move to its ends. Excalidraw measures the toolbar's width to decide what fits, so that has to stay
+   the same: the surface is a layer behind it, and the ends move without taking space. */
+.canvas .excalidraw .exc-region-top-center {
+  container-type: inline-size;
+}
+
+.canvas .excalidraw .App-toolbar {
+  position: relative;
+  isolation: isolate;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.canvas .excalidraw .App-toolbar::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 min(0px, (100% - 100cqw) / 2);
+  border-radius: inherit;
+  background: var(--chrome-surface);
+  backdrop-filter: blur(var(--blur-xs));
+  box-shadow: var(--shadow-island);
+}
+
+/* A flex row, so the percentages below are of the row (in Excalidraw's grid they'd be of each tool's cell). */
+.canvas .excalidraw .App-toolbar > .Stack_horizontal {
+  display: flex;
+}
+
+.canvas .excalidraw .App-toolbar > .Stack_horizontal > * {
+  flex: none;
+}
+
+/* 12px: the toolbar's own padding, on both sides. */
+.canvas .excalidraw .App-toolbar .App-toolbar__divider:has(~ .App-toolbar__divider),
+.canvas .excalidraw .App-toolbar > .Stack_horizontal > :has(~ .App-toolbar__divider ~ .App-toolbar__divider) {
+  position: relative;
+  left: min(0px, (100% + 12px - 100cqw) / 2);
+}
+
+.canvas .excalidraw .App-toolbar .App-toolbar__divider ~ .App-toolbar__divider,
+.canvas .excalidraw .App-toolbar .App-toolbar__extra-tools-trigger {
+  position: relative;
+  left: max(0px, (100cqw - 100% - 12px) / 2);
+}
 
 /* Scene and previews keep laying out while the quiet opening surface is visible. */
 .canvas .canvas-scene {
