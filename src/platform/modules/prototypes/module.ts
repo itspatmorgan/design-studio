@@ -19,5 +19,12 @@ export default {
   version: '0.1.0',
   requires: '0.1.0',
   description: 'What your team is designing, one folder each: screens, notes and canvases.',
-  section: { key: 'prototypes', folder: 'src/prototypes', items: 'prototypes', byPerson: true },
+  section: {
+    key: 'prototypes',
+    folder: 'src/prototypes',
+    items: 'prototypes',
+    byPerson: true,
+    // What the front page's board shows (featured/featured.ts): the Admins'.
+    owns: ['featured.json'],
+  },
 } satisfies ModuleSpec;

@@ -4,7 +4,7 @@
 // page, so from a Manual page there is nothing to step up to. The router says which, so nothing has to declare it twice.
 import { Home01Icon, Settings01Icon } from '@hugeicons/core-free-icons';
 import { useRouter, useRouterState } from '@tanstack/react-router';
-import { inSection, moduleApps, sectionPath } from '@/platform/app/modules';
+import { inSection, installedModules, sectionPath } from '@/platform/app/extensions';
 
 export type Place = { key: string; to: string; label: string; icon: typeof Home01Icon; active: boolean };
 
@@ -27,7 +27,7 @@ export function useWhere(): Where {
   const places: Place[] = [
     { key: 'home', to: '/', label: 'Home', icon: Home01Icon, active: pathname === '/' },
     ...(['top', 'bottom'] as const).flatMap(rail =>
-      moduleApps
+      installedModules()
         .filter(({ app }) => app.rail === rail)
         .map(({ spec, app }) => ({
           key: spec.id,

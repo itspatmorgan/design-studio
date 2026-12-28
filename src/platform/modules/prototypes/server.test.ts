@@ -1,15 +1,16 @@
-// The front page's board (featured/featured.ts): changing its file, and what the manifest makes of it, in a made-up
-// studio.
+// The front page's board (featured/featured.ts): its route, run the way the dev server runs it (callRoute), and what the
+// manifest makes of its file, in a made-up studio.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { writeProfiles } from '../../../node/lib/fixtures/contributors.js';
-import { writeFixtureConfig } from '../../../node/lib/fixtures/identities.js';
-import { FeaturedError, changeFeaturedFile, featuredItems } from './featured.ts';
+import { callRoute } from '../../node/lib/module-routes.ts';
+import { featuredItems } from './node/featured.ts';
+import routes from './server.ts';
 
-const SAM = 's'.repeat(16);
+const ADA = { key: 'ada', id: 'a'.repeat(16), role: 'admin' as const };
+const SAM = { key: 'sam', id: 's'.repeat(16), role: 'contributor' as const };
 const LAUNCH = 'p'.repeat(16);
 const OLD = 'q'.repeat(16);
 const HOME = 'h'.repeat(16);
@@ -17,16 +18,18 @@ const HERO = 'e'.repeat(16);
 
 function studio() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'featured-'));
-  writeProfiles(root, { ada: { name: 'Ada' }, sam: { name: 'Sam', studioId: SAM } });
-  writeFixtureConfig(root, {
-    name: 'Launchpad',
-    usage: 'team',
-    admins: ['ada'],
-    systems: ['kit'],
-    systemMaintainers: { kit: [] },
-    defaultSystem: 'kit',
-    modules: {},
-  });
+  fs.mkdirSync(path.join(root, 'contributors'));
+  fs.writeFileSync(
+    path.join(root, 'contributors/sam.json'),
+    JSON.stringify({
+      formatVersion: 1,
+      studioId: SAM.id,
+      name: 'Sam',
+      github: '',
+      email: '',
+      preferences: { onboarding: { welcomeDismissed: false } },
+    }),
+  );
   for (const [id, studioId, status] of [
     ['launch', LAUNCH],
     ['old', OLD, 'archived'],
@@ -35,7 +38,7 @@ function studio() {
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(
       path.join(dir, 'meta.json'),
-      JSON.stringify({ formatVersion: 1, studioId, ownerContributorId: SAM, title: id, status }),
+      JSON.stringify({ formatVersion: 1, studioId, ownerContributorId: SAM.id, title: id, status }),
     );
   }
   const file = path.join(root, 'src/prototypes/featured.json');
@@ -43,50 +46,46 @@ function studio() {
     root,
     list: () => JSON.parse(fs.readFileSync(file, 'utf8')).featured,
     write: (featured: object[]) => fs.writeFileSync(file, JSON.stringify({ formatVersion: 1, featured })),
-    // The HTTP status a change gets: 200, or the refusal's.
-    change: (me: string | null, body: object) => {
-      try {
-        changeFeaturedFile(root, me, body);
-        return 200;
-      } catch (error) {
-        if (error instanceof FeaturedError) return error.status;
-        throw error;
-      }
-    },
+    call: (asker: typeof ADA | typeof SAM, body: object) =>
+      callRoute(routes, 'featured', {
+        root,
+        section: { folder: 'src/prototypes', owns: ['featured.json'] },
+        asker,
+        body,
+      }),
   };
 }
 
-test('only Admins change what the front page features', () => {
-  const { list, change } = studio();
-  assert.equal(change('sam', { op: 'add', prototype: LAUNCH }), 403);
-  assert.equal(change(null, { op: 'add', prototype: LAUNCH }), 403);
-  assert.equal(change('ada', { op: 'add', prototype: LAUNCH }), 200);
+test('only Admins change what the front page features', async () => {
+  const { list, call } = studio();
+  assert.equal((await call(SAM, { op: 'add', prototype: LAUNCH })).status, 403);
+  assert.equal((await call(ADA, { op: 'add', prototype: LAUNCH })).status, 200);
   assert.deepEqual(list(), [{ prototype: LAUNCH }]);
 });
 
-test('a prototype and one of its artifacts are entries of their own, moved, worded and taken off by ID', () => {
-  const { list, change } = studio();
-  change('ada', { op: 'add', prototype: LAUNCH });
-  change('ada', { op: 'add', prototype: LAUNCH });
-  change('ada', { op: 'add', prototype: LAUNCH, artifact: HERO });
+test('a prototype and one of its artifacts are entries of their own, moved, worded and taken off by ID', async () => {
+  const { list, call } = studio();
+  await call(ADA, { op: 'add', prototype: LAUNCH });
+  await call(ADA, { op: 'add', prototype: LAUNCH });
+  await call(ADA, { op: 'add', prototype: LAUNCH, artifact: HERO });
   assert.deepEqual(
     list(),
     [{ prototype: LAUNCH }, { prototype: LAUNCH, artifact: HERO }],
     'adding it again changes nothing',
   );
-  assert.equal(change('ada', { op: 'move', id: HERO, by: -1 }), 200);
-  assert.equal(change('ada', { op: 'edit', id: HERO, words: { title: 'Hello', links: null } }), 200);
+  assert.equal((await call(ADA, { op: 'move', id: HERO, by: -1 })).status, 200);
+  assert.equal((await call(ADA, { op: 'edit', id: HERO, words: { title: 'Hello', links: null } })).status, 200);
   assert.deepEqual(list(), [{ prototype: LAUNCH, artifact: HERO, title: 'Hello' }, { prototype: LAUNCH }]);
-  assert.equal(change('ada', { op: 'remove', id: LAUNCH }), 200);
+  assert.equal((await call(ADA, { op: 'remove', id: LAUNCH })).status, 200);
   assert.deepEqual(list(), [{ prototype: LAUNCH, artifact: HERO, title: 'Hello' }]);
-  assert.equal(change('ada', { op: 'move', id: HERO, by: 2 }), 400);
-  assert.equal(change('ada', { op: 'remove', id: LAUNCH }), 404);
+  assert.equal((await call(ADA, { op: 'move', id: HERO, by: 2 })).status, 400);
+  assert.equal((await call(ADA, { op: 'remove', id: LAUNCH })).status, 404);
 });
 
-test('the board refuses an archived prototype, and one that isn’t here', () => {
-  const { change } = studio();
-  assert.equal(change('ada', { op: 'add', prototype: OLD }), 400);
-  assert.equal(change('ada', { op: 'add', prototype: 'z'.repeat(16) }), 404);
+test('the board refuses an archived prototype, and one that isn’t here', async () => {
+  const { call } = studio();
+  assert.equal((await call(ADA, { op: 'add', prototype: OLD })).status, 400);
+  assert.equal((await call(ADA, { op: 'add', prototype: 'z'.repeat(16) })).status, 404);
 });
 
 test('the manifest plays a prototype’s cover, or the artifact named, and leaves out archived and deleted work', () => {
@@ -133,11 +132,11 @@ test('the manifest plays a prototype’s cover, or the artifact named, and leave
   assert.equal(build().errors, 1);
 });
 
-test('a board file that can’t be read stops the build and is never written over', () => {
-  const { root, change } = studio();
+test('a board file that can’t be read stops the build and is never written over', async () => {
+  const { root, call } = studio();
   const file = path.join(root, 'src/prototypes/featured.json');
   fs.writeFileSync(file, '{ "featured": ');
-  assert.equal(change('ada', { op: 'add', prototype: LAUNCH }), 400);
+  assert.equal((await call(ADA, { op: 'add', prototype: LAUNCH })).status, 400);
   assert.equal(fs.readFileSync(file, 'utf8'), '{ "featured": ');
   const out = { warn: () => undefined, error: () => undefined };
   assert.equal(featuredItems({ root, prototypes: [], out }).errors, 1);

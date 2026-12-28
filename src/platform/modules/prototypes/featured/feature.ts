@@ -2,9 +2,8 @@
 // artifact's, and Move earlier, Move later and Remove on a tile's menu on the board (Board.tsx). Each writes
 // src/prototypes/featured.json through the module's route (server.ts, featured), for the studio's Admins.
 import { StarIcon, StarOffIcon } from '@hugeicons/core-free-icons';
-import { callModuleMutation, isAdmin, useMe } from '@/platform/app/data/files';
+import { callModule, isAdmin, useMe } from '@/platform/app/data/files';
 import type { MenuAction } from '@/platform/app/items/ActionMenu';
-import type { Manifest } from '@/platform/app/data/types';
 import { useManifest } from '@/platform/app/data/useManifest';
 import { toast } from '@/platform/systems/studio/components/toast';
 
@@ -28,7 +27,7 @@ export type FeaturedChange =
 // Resolves whether the change was saved.
 export async function changeFeatured(change: FeaturedChange) {
   try {
-    await callModuleMutation<{ manifest: Manifest }>('prototypes', 'featured', change);
+    await callModule<{ ok: true }>('prototypes', 'featured', change);
     if (change.op === 'add') toast.add({ title: 'Added to Featured' });
     if (change.op === 'remove') toast.add({ title: 'Removed from Featured' });
     if (change.op === 'edit') toast.add({ title: 'Saved' });

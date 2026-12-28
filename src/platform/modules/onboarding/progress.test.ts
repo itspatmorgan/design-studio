@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { claimWelcome } from './node/progress.js';
 import server from './server.ts';
+import { callRoute } from '#studio/server';
 import { contributorPreferenceProblems } from '../../core/modules/preferences.ts';
 import { readContributors } from '../../node/lib/contributors.js';
 import { writeProfiles } from '../../node/lib/fixtures/contributors.js';
@@ -142,7 +143,8 @@ test('Welcome route rejects arbitrary paths and unsupported actions', async () =
     { action: 'claim', path: '/tmp/elsewhere' },
     { action: 'claim', contributor: 'owner' },
   ]) {
-    assert.equal((await server.progress({ me: null, body })).status, 400);
+    const asker = { key: null, id: null, role: null };
+    assert.equal((await callRoute(server, 'progress', { root: os.tmpdir(), asker, body })).status, 400);
   }
 });
 

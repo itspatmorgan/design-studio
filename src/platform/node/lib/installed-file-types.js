@@ -11,7 +11,11 @@ export const INSTALLED_FILE_TYPES = Object.fromEntries(
       .filter(module => module && fs.existsSync(path.join(ROOT, MODULE_DIRS[module.id], 'type.ts')))
       .map(async module => [
         module.id,
-        defineFileType((await import(pathToFileURL(path.join(ROOT, MODULE_DIRS[module.id], 'type.ts')).href)).default),
+        defineFileType(
+          // Found on disk, so Vite, which loads module routes, has nothing to analyze.
+          (await import(/* @vite-ignore */ pathToFileURL(path.join(ROOT, MODULE_DIRS[module.id], 'type.ts')).href))
+            .default,
+        ),
       ]),
   ),
 );

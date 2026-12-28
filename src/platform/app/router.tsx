@@ -40,7 +40,9 @@ import type { Artifact, Manifest, Prototype } from '@/platform/app/data/types';
 import { createRefreshQueue } from '@/platform/app/data/refreshQueue';
 import { TAB_ID } from '@/platform/app/data/files';
 import { onMutation } from '@/platform/app/data/mutations';
-import { moduleApps } from '@/platform/app/modules';
+// Installs the enabled modules' apps, before this file reads their routes through extensions.ts.
+import '@/platform/app/modules';
+import { extensions } from '@/platform/app/extensions';
 import { downloaded } from '@/platform/app/data/downloaded';
 import { APP_NAME } from '@/platform/app/data/config';
 import { loadReference } from '@/platform/app/docs/loadReference';
@@ -112,7 +114,9 @@ const documentationRoute = createRoute({
   path: 'documentation',
   beforeLoad: async () => {
     const manifest = await loadManifest();
-    const landing = moduleApps.map(({ app }) => app.landing?.(manifest)).find(Boolean);
+    const landing = extensions('landing')
+      .map(({ value }) => value(manifest))
+      .find(Boolean);
     throw redirect({
       to: (landing ?? '/documentation/context/platform.core') as never,
       replace: true,
@@ -508,7 +512,7 @@ const coreRoutes = [
 const routeTree = rootRoute.addChildren([
   ...coreRoutes,
   ...(import.meta.env.DEV ? [settingsRoute] : []),
-  ...moduleApps.flatMap(({ app }) => app.routes?.(rootRoute) ?? []),
+  ...extensions('routes').flatMap(({ value }) => value(rootRoute)),
 ] as unknown as typeof coreRoutes);
 
 export const router = createRouter({
