@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- With Media on, a build no longer fails with `ETIMEDOUT` when it is too busy to notice that the media host answered. Before, running it again was the only way through.
+
 ## 0.10.0 (2026-12-28)
 
 Canvases are better at showing how a prototype flows, and a published studio opens faster on a phone.

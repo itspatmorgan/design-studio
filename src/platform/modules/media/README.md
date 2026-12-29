@@ -153,7 +153,7 @@ Hosted files live only in the bucket, so with Media off a clone without them cou
 - `node/kept.ts`: which versions this copy has already uploaded or downloaded, to tell new work from what a branch left behind.
 - `node/links.ts`: which files a published site plays from the gateway, and their addresses.
 - `node/pictures.ts`: fetches and keeps cards' pictures for the platform (`pictures` in `build.ts`).
-- `node/network.ts`: uses the proxy a cloud agent's network names.
+- `node/network.ts`: how requests reach the gateway: through the proxy a cloud agent's network names, and with time to connect while a build keeps Node busy.
 - `node/config.ts`: the settings. `node/setup.ts` and `node/cloudflare.ts`: setup, and what it asks of Cloudflare. `node/conformance.ts`: the gateway's test. `node/cleanup.ts`: `prune` and `purge`. `node/cli.ts`: `pnpm media`.
 - `build.ts` downloads before the manifest is built (`prepare`), and tells the platform which folders it keeps (`keeps`). `vite.ts` uploads on save, gives a build the addresses of what the gateway plays, and keeps the bookkeeping files out of `dist/`. `check.ts` and `uses.ts` are above.
 - `workflows/media-cleanup.yml` is copied into the studio by setup and is the studio's from then on.
