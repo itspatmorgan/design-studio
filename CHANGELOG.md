@@ -7,6 +7,7 @@
 - A visual's card, link and export never show a version you rejected while another is still in the running. Before, they showed the newest version, even a rejected one.
 - A visual's list of versions shows a picture of each one that moves, and plays it while you point at it. Before, opening the page ran every version at once.
 - Saving a canvas no longer makes the studio rebuild all its styles, and saving a note in a prototype's `_` folder no longer rebuilds its index.
+- Packages with known security problems move to fixed versions. None of the problems was found to affect a studio.
 
 ## 0.10.0 (2026-12-28)
 
