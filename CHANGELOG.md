@@ -2,12 +2,20 @@
 
 ## Unreleased
 
-- With Media on, a build no longer fails with `ETIMEDOUT` when it is too busy to notice that the media host answered. Before, running it again was the only way through.
-- With Media on, two identical files in one `hosted-media` folder download together. Before, the download stopped with an error.
-- A visual's card, link and export never show a version you rejected while another is still in the running. Before, they showed the newest version, even a rejected one.
+## 0.10.1 (2026-12-30)
+
+Fixes for Visuals, Media and saving, with updated packages.
+
+- A visual's card, link and export no longer show a version you rejected while another is still in the running. Before, they showed the newest version, even a rejected one.
 - A visual's list of versions shows a picture of each one that moves, and plays it while you point at it. Before, opening the page ran every version at once.
 - Saving a canvas no longer makes the studio rebuild all its styles, and saving a note in a prototype's `_` folder no longer rebuilds its index.
+- With Media on, two identical files in one `hosted-media` folder download together. Before, the download stopped with an error.
+- With Media on, a build no longer fails with `ETIMEDOUT` when it is too busy to notice that the media host answered. Before, running it again was the only way through.
 - Packages with known security problems move to fixed versions. None of the problems was found to affect a studio.
+
+### Updating from 0.10.0
+
+- Run `pnpm install`, since several packages move to newer versions.
 
 ## 0.10.0 (2026-12-28)
 
