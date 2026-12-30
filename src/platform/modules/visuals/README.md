@@ -39,7 +39,7 @@ export default function Hero() {
 
 - A **visual is a folder** of versions (`v01.tsx`, `v02.tsx`…), named by its folder: `launch-post` shows as "Launch Post". It's renamed, moved, deleted and ordered in the navigation like any folder, with its links kept. It holds only its versions, since the navigation shows it as one row; the build refuses anything else in it. A folder with no versions groups visuals.
 - A **version** is a view that exports `visual`, made with `defineVisual`. Each declares its own facts there, so there is no record to keep in step with the files. A prototype's other numbered views (`early/v01.tsx`) aren't visuals: only a folder whose versions declare one is.
-- Every version has a permanent ID, as any view does. A link to a visual is a link to the version that stands for it: its pick, or its newest while it has none.
+- Every version has a permanent ID, as any view does. A link to a visual is a link to the version that stands for it: its pick, or while it has none, its newest that isn't rejected.
 
 What a version declares (`lib/visual.ts`), read and changed in place by `declaration.ts`:
 
@@ -95,7 +95,7 @@ The module comes with six, in `skills/`, for every prototype. **A team's own typ
 
 **Put to use**, on a pick that isn't live, copies the job for an agent (`putToUsePrompt` in `shared.tsx`), since moving a drawing into a system or a site is code. Picking never changes what's in use by itself.
 
-Only the stage plays. Thumbnails hold still, and cards show pictures the platform takes ([Covers](../prototypes/README.md#covers)), asked for by `build.ts`.
+Only the stage plays. A thumbnail of a version that moves is a picture, so a list of them runs and downloads nothing, and it plays while it's pointed at. Thumbnails and cards show pictures the platform takes ([Covers](../prototypes/README.md#covers)), asked for by `build.ts`.
 
 ### Playback
 

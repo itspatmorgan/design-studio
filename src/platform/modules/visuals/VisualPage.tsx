@@ -10,7 +10,7 @@
 //   strip, and it can be dragged taller within bounds. Keys do the routine: ← newer, → older, P S X U flag, C compare,
 //   D direction. Flags and directions show at once and save to the version's own defineVisual through the module's route (server.ts).
 //
-// Performance: only the stage plays; thumbnails are still.
+// Performance: only the stage plays. A thumbnail is a picture, and one of a moving version plays while it's pointed at.
 import {
   useCallback,
   useEffect,
@@ -160,7 +160,7 @@ function useSave(proto: Prototype) {
   };
 }
 
-// One version drawn to fit a box at its true shape. Thumbnails stay inert; the stage is `interactive`, so the visual can
+// One version drawn to fit a box at its true shape. Thumbnails take no input, and a moving one plays while it's pointed at; the stage is `interactive`, so the visual can
 // be hovered, played and picked apart with an element selector to point an agent at one part of it.
 function Fitted({
   visual,
@@ -187,8 +187,15 @@ function Fitted({
   const item = proto.artifacts.find(a => a.studioId === version.studioId);
   const width = Math.max(0, format.width * scale);
   const height = Math.max(0, format.height * scale);
+  // Resting on it plays it. Passing over it doesn't start anything.
+  const [pointed, setPointed] = useState(false);
+  const rest = useRef<number>(undefined);
+  useEffect(() => () => window.clearTimeout(rest.current), []);
+  const plays = still && version.still !== undefined;
   return (
     <div
+      onPointerEnter={plays ? () => (rest.current = window.setTimeout(setPointed, 200, true)) : undefined}
+      onPointerLeave={plays ? () => (window.clearTimeout(rest.current), setPointed(false)) : undefined}
       className={cn('shrink-0 overflow-hidden rounded-lg bg-muted/50 ring-1 ring-foreground/[0.07]', className)}
       style={{ width, height }}
     >
@@ -199,7 +206,7 @@ function Fitted({
           origin={{ proto, item }}
           width={width}
           height={height}
-          still={still}
+          still={still && !pointed}
           interactive={interactive}
           at={at}
         />

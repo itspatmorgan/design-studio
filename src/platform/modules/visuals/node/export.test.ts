@@ -55,6 +55,13 @@ test('a prototype or visual draws the version its card shows: its pick, or its n
   assert.equal(chooseVersions(index, ['sam/launch', 'sam/launch/card']).length, 2, 'a version is drawn once');
 });
 
+test('a visual whose newest version was rejected shows the newest still in the running', () => {
+  const lead = (...versions: VisualVersion[]) =>
+    chooseVersions({ ...index, visuals: [{ ...scene, versions }] }, [scene.id])[0]!.version.studioId[0];
+  assert.equal(lead(version('c', 1), version('e', 2), version('f', 3, 'rejected')), 'e');
+  assert.equal(lead(version('c', 1, 'rejected'), version('e', 2, 'rejected')), 'e');
+});
+
 test('a version’s ID draws that version, picked or not', () => {
   const [chosen] = chooseVersions(index, ['c'.repeat(16)]);
   assert.equal(chosen!.visual.id, 'sam/launch/scenes/hero');
