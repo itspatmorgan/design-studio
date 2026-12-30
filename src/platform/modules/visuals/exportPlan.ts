@@ -41,8 +41,9 @@ const versionFile = (version: VisualVersion) =>
     .at(-1)!
     .replace(/\.tsx$/, '');
 
-/** The version a prototype or visual stands for: the one its card shows, its pick or else its newest. */
-export const leadOf = (visual: Visual) => visual.selected ?? visual.versions.at(-1)!;
+/** The version a prototype or visual stands for: the one its card shows, its pick, or else its newest that isn't rejected. */
+export const leadOf = (visual: Visual) =>
+  visual.selected ?? visual.versions.findLast(v => v.status !== 'rejected') ?? visual.versions.at(-1)!;
 
 /** A file's name: the visual's folder (its slashes as dashes), the version, the format when the version has more than
  * one, the format's size, then the theme and scale when they aren't the default. scenes/team-control's v03 at 1120 × 720,

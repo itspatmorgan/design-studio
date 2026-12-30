@@ -15,7 +15,7 @@
 //     [--scale 1|2|both] [--theme light|dark|both] [--url http://localhost:5173]
 //
 // `what` is a prototype (its folder or ID), a visual (ana/onboarding/hero) or a version's ID. A prototype or visual draws the
-// version its card shows: its pick, or its newest version while it has none. A version drawn at several formats
+// version its card shows: its pick, or while it has none, its newest that isn't rejected. A version drawn at several formats
 // (defineVisual `alsoAt`) gives a file for each, drawn with `?format=` in its address, which useFormat reads. The type is
 // WebP unless named. Run it against a running studio: `pnpm dev`, or `pnpm build && pnpm preview` (port 4173).
 import fs from 'node:fs';

@@ -74,7 +74,7 @@ node src/platform/modules/visuals/node/export.ts <what…> (--out <folder> | --s
 ```
 
 `<what>` is a prototype (`ana/launch`), a visual (`ana/launch/hero`) or a version's studio ID. A prototype or visual gives
-the version its card shows: its pick, or its newest. Options are `--type webp|jpeg|png`, `--scale 1|2|both`,
+the version its card shows: its pick, or its newest that isn't rejected. Options are `--type webp|jpeg|png`, `--scale 1|2|both`,
 `--theme light|dark|both`, and `--url` when the studio isn't on port 5173.
 
 `--out` writes the files to a folder and keeps nothing. `--save` keeps them with the prototype for everyone with access to
