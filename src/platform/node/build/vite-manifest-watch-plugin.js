@@ -8,6 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { knowledgeOwners, skillCatalog, syncSkillAdapters } from '../lib/agent-skills.js';
+import { isHelper } from '../../core/fileTypes.ts';
 import { MODULE_ROOTS, SYSTEM_ROOTS } from '../../core/roots.ts';
 import { SYSTEM_SPECS } from '../../modules/systems/node/systems.js';
 import { fileURLToPath } from 'node:url';
@@ -87,8 +88,10 @@ const hasFidelity = file => {
   return Boolean(id && FILE_TYPES[id].capabilities.fidelity);
 };
 
-// A file saved over without its identity (an agent rewriting a new view whole) needs one again.
+// A file saved over without its identity (an agent rewriting a new view whole) needs one again. One in a helper folder
+// (`_notes/plan.md`) never has one, so an edit to it isn't a reason to rebuild.
 const lacksIdentity = file => {
+  if (relativePath(file).split('/').some(isHelper)) return false;
   const identity = FILE_TYPES[fileTypeOf(file)]?.identity;
   try {
     return Boolean(identity) && identity.read(fs.readFileSync(file, 'utf8')) === null;
