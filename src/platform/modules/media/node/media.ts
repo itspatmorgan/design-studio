@@ -305,7 +305,8 @@ export async function pull(root: string, { gateway, log = console.log }: Options
       throw new Error(`Downloading ${path.relative(root, full)} failed: ${res.status}. ${accessHint(res.status)}`);
     }
     fs.mkdirSync(path.dirname(full), { recursive: true });
-    const partial = path.join(path.dirname(full), `.media-${entry.sha256}`);
+    // Named for the file, not only its contents: two files alike in one folder arrive at the same time.
+    const partial = path.join(path.dirname(full), `.media-${entry.sha256.slice(0, 16)}-${path.basename(full)}`);
     await pipeline(Readable.fromWeb(res.body as never), fs.createWriteStream(partial));
     if ((await hashFile(partial)) !== entry.sha256) {
       fs.rmSync(partial);

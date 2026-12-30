@@ -249,3 +249,19 @@ test('hosted files keep Media from being turned off; an empty studio does not', 
   const [reason] = uses({ root });
   assert.match(reason, /hosts 1 file in src\/prototypes\/someone\/demo\/hosted-media/);
 });
+
+test('files that are alike in one folder all arrive', async t => {
+  const gw = await gateway();
+  t.after(gw.close);
+  const { root, folder, clip } = studio();
+  const names = Array.from({ length: 8 }, (_, i) => path.join(folder, `same-${i}.mp4`));
+  for (const file of names) fs.copyFileSync(clip, file);
+  await push(root, { gateway: gw.url, log: quiet });
+  for (const file of names) fs.rmSync(file);
+  assert.equal(await pull(root, { gateway: gw.url, log: quiet }), names.length);
+  for (const file of names) assert.deepEqual(fs.readFileSync(file), fs.readFileSync(clip));
+  assert.deepEqual(
+    fs.readdirSync(folder).filter(name => name.startsWith('.media-')),
+    [],
+  );
+});

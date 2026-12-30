@@ -3,6 +3,7 @@
 ## Unreleased
 
 - With Media on, a build no longer fails with `ETIMEDOUT` when it is too busy to notice that the media host answered. Before, running it again was the only way through.
+- With Media on, two identical files in one `hosted-media` folder download together. Before, the download stopped with an error.
 
 ## 0.10.0 (2026-12-28)
 
